@@ -3,12 +3,14 @@ package dev.sargunv.ink.internal.epd
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.AnyThread
 import androidx.annotation.MainThread
 
 /**
- * Process-wide panel policy on top of [Epd]: reference-counted REGAL, coalesced full refreshes, and
- * fast mode bookkeeping. All methods must be called on the main thread.
+ * Process-wide panel policy on top of [Epd]: REGAL around transient windows, coalesced full
+ * refreshes, and fast mode bookkeeping. All methods must be called on the main thread. Unbalanced
+ * calls are logged and ignored, never thrown, so a bookkeeping slip cannot crash the app.
  *
  * The panel state these calls change is global to the device, not to a window, so one session is
  * shared by every window of the process.
@@ -20,27 +22,38 @@ internal class EpdSession(
   private val postDelayed: (delayMillis: Long, action: () -> Unit) -> Unit = { delay, action ->
     mainHandler.postDelayed(action, delay)
   },
+  private val warn: (String) -> Unit = { Log.w(EpdLogTag, it) },
 ) {
-  private var regalHolders = 0
+  private var transientWindows = 0
   private var lastFullRefreshAt: Long? = null
   private var fastModeHolders = 0
 
   val isEink: Boolean
     get() = epd.isEink
 
-  /** Enables REGAL while at least one transient window (dialog, menu, sheet) is showing. */
-  fun acquireRegal(reason: String) {
-    if (regalHolders++ == 0) epd.setRegal(true, reason)
+  /**
+   * Records that a transient window (dialog, menu, sheet) is showing. The first one turns REGAL
+   * off, as Onyx's own dialogs do when they show; REGAL is on by default for normal app updates.
+   */
+  fun transientWindowShown(reason: String) {
+    if (transientWindows++ == 0) epd.setRegal(false, reason)
   }
 
   /**
-   * Releases a hold taken with [acquireRegal]. The release is delayed by [RegalReleaseDelayMillis]
-   * so the frame that uncovers the content below a closing window still uses REGAL.
+   * Records that a window from [transientWindowShown] went away. When the last one is gone REGAL is
+   * turned back on, as Onyx's dialogs do on dismiss. The change is delayed by
+   * [RegalRestoreDelayMillis] so the frame that uncovers the content below a closing window still
+   * draws with the window's waveform, and so a menu that opens a dialog does not toggle REGAL
+   * twice.
    */
-  fun releaseRegal(reason: String) {
-    postDelayed(RegalReleaseDelayMillis) {
-      check(regalHolders > 0) { "releaseRegal without acquireRegal" }
-      if (--regalHolders == 0) epd.setRegal(false, reason)
+  fun transientWindowDismissed(reason: String) {
+    postDelayed(RegalRestoreDelayMillis) {
+      if (transientWindows <= 0) {
+        warn("transientWindowDismissed without transientWindowShown")
+        transientWindows = 0
+        return@postDelayed
+      }
+      if (--transientWindows == 0) epd.setRegal(true, reason)
     }
   }
 
@@ -72,7 +85,11 @@ internal class EpdSession(
 
   /** Returns a hold taken with [enterFastMode]. */
   fun exitFastMode(repaint: Boolean, reason: String) {
-    check(fastModeHolders > 0) { "exitFastMode without enterFastMode" }
+    if (fastModeHolders <= 0) {
+      warn("exitFastMode without enterFastMode")
+      fastModeHolders = 0
+      return
+    }
     if (--fastModeHolders == 0) epd.clearTransientUpdate(repaint, reason)
   }
 
@@ -80,7 +97,7 @@ internal class EpdSession(
   @AnyThread fun waitForUpdateFinished(reason: String) = epd.waitForUpdateFinished(reason)
 
   companion object {
-    const val RegalReleaseDelayMillis: Long = 250
+    const val RegalRestoreDelayMillis: Long = 250
     const val FullRefreshCoalesceMillis: Long = 300
 
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }

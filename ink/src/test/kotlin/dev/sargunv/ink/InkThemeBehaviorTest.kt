@@ -10,16 +10,22 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import dev.sargunv.ink.internal.LocalEpdSession
-import dev.sargunv.ink.internal.ScrollRefreshController
+import dev.sargunv.ink.internal.MotionRefreshController
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +63,7 @@ class InkThemeBehaviorTest {
     rule.mainClock.advanceTimeByFrame()
     assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
 
-    rule.mainClock.advanceTimeBy(ScrollRefreshController.DefaultSettleDelayMillis * 3)
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
     assertEquals(
       listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
       test.epd.calls,
@@ -70,12 +76,12 @@ class InkThemeBehaviorTest {
     rule.mainClock.autoAdvance = false
 
     rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(ScrollRefreshController.DefaultSettleDelayMillis / 4)
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis / 4)
     rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(ScrollRefreshController.DefaultSettleDelayMillis / 2)
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis / 2)
     assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
 
-    rule.mainClock.advanceTimeBy(ScrollRefreshController.DefaultSettleDelayMillis * 3)
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
     assertEquals(
       listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
       test.epd.calls,
@@ -87,12 +93,12 @@ class InkThemeBehaviorTest {
     test.epd.systemFastMode = true
     scrollingList()
     rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(ScrollRefreshController.DefaultSettleDelayMillis * 3)
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
     assertEquals(emptyList<String>(), test.epd.calls)
   }
 
   @Test
-  fun dialogsHoldRegalWhileShowing() {
+  fun dialogsTurnRegalOffWhileShowing() {
     var showing by mutableStateOf(true)
     setInkContent {
       if (showing) {
@@ -104,12 +110,12 @@ class InkThemeBehaviorTest {
       }
     }
     rule.waitForIdle()
-    assertEquals(listOf("enableRegal"), test.epd.calls)
+    assertEquals(listOf("disableRegal"), test.epd.calls)
 
     showing = false
     rule.waitForIdle()
     test.advanceBy(1_000)
-    assertEquals(listOf("enableRegal", "disableRegal"), test.epd.calls)
+    assertEquals(listOf("disableRegal", "enableRegal"), test.epd.calls)
   }
 
   @Test
@@ -161,8 +167,124 @@ class InkThemeBehaviorTest {
       }
     }
     rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(ScrollRefreshController.DefaultSettleDelayMillis * 3)
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
     assertTrue(test.epd.calls.count { it == "applyTransientUpdate" } == 1)
     assertTrue(test.epd.calls.count { it == "applyGCOnce" } == 1)
+  }
+
+  @Test
+  fun aSmallScrollRepaintsWithoutFlashing() {
+    scrollingList()
+    rule.mainClock.autoAdvance = false
+
+    rule.onNodeWithTag("list").performTouchInput {
+      swipeUp(startY = bottom - 10f, endY = bottom - 60f, durationMillis = 1_000)
+    }
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
+    assertEquals(listOf("applyTransientUpdate", "clearTransientUpdate(true)"), test.epd.calls)
+  }
+
+  @Test
+  fun aListLeavingMidFlingStillSettles() {
+    var showList by mutableStateOf(true)
+    setInkContent {
+      if (showList) {
+        LazyColumn(Modifier.fillMaxSize().testTag("list")) {
+          items(2_000) { Text("Item $it", Modifier.height(48.dp)) }
+        }
+      } else {
+        Text("Detail")
+      }
+    }
+    rule.mainClock.autoAdvance = false
+
+    rule.onNodeWithTag("list").performTouchInput { swipeUp(durationMillis = 50) }
+    rule.mainClock.advanceTimeByFrame()
+    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
+    showList = false
+    rule.mainClock.advanceTimeByFrame()
+
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
+    assertEquals(
+      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
+      test.epd.calls,
+    )
+  }
+
+  @Test
+  fun reportedMotionUsesFastModeAndSettlesEvenWithoutAnEnd() {
+    lateinit var display: InkDisplay
+    setInkContent {
+      display = LocalInkDisplay.current
+      Text("Web content")
+    }
+    rule.mainClock.autoAdvance = false
+
+    rule.runOnIdle { repeat(10) { display.reportMotion(-50f) } }
+    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
+
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis - 100)
+    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
+    rule.mainClock.advanceTimeBy(200)
+    assertEquals(
+      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
+      test.epd.calls,
+    )
+  }
+
+  @Test
+  fun reportedMotionEndSettlesAfterTheShortDelay() {
+    lateinit var display: InkDisplay
+    setInkContent {
+      display = LocalInkDisplay.current
+      Text("Web content")
+    }
+    rule.mainClock.autoAdvance = false
+
+    rule.runOnIdle {
+      repeat(10) { display.reportMotion(50f) }
+      display.reportMotionEnded()
+    }
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis + 100)
+    assertEquals(
+      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
+      test.epd.calls,
+    )
+  }
+
+  @Test
+  fun tapsInsideABottomSheetDoNotDismissIt() {
+    var dismissals = 0
+    setInkContent {
+      ModalBottomSheet(onDismissRequest = { dismissals++ }) {
+        Text("Sheet body", Modifier.height(48.dp).testTag("body"))
+      }
+    }
+    rule.onNodeWithTag("body").performClick()
+    rule.waitForIdle()
+    assertEquals(0, dismissals)
+
+    rule.onNodeWithContentDescription("Close sheet").performTouchInput {
+      click(Offset(centerX, top + 10f))
+    }
+    rule.waitForIdle()
+    assertEquals(1, dismissals)
+  }
+
+  @Test
+  fun aPlainDialogWrappedInInkThemeGetsItsOwnDisplay() {
+    lateinit var outer: InkDisplay
+    lateinit var inner: InkDisplay
+    setInkContent {
+      outer = LocalInkDisplay.current
+      Dialog(onDismissRequest = {}) {
+        InkTheme {
+          inner = LocalInkDisplay.current
+          Text("Plain dialog")
+        }
+      }
+    }
+    rule.waitForIdle()
+    assertNotSame(outer, inner)
   }
 }

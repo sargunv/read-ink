@@ -1,5 +1,6 @@
 package dev.sargunv.ink.internal
 
+import android.view.View
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -11,8 +12,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
+import dev.sargunv.ink.FlashDistance
 import dev.sargunv.ink.LocalWindowInkDisplay
 import dev.sargunv.ink.WindowInkDisplay
 import dev.sargunv.ink.internal.epd.EpdSession
@@ -20,43 +23,50 @@ import dev.sargunv.ink.internal.epd.EpdSession
 /** The panel session ink uses. Tests replace it with one backed by a fake panel. */
 internal val LocalEpdSession = staticCompositionLocalOf { EpdSession.Default }
 
+/**
+ * The view of the window whose [InkWindow] is nearest above this point, or null. Composition locals
+ * flow into `Dialog` and `Popup` content, so comparing it with `LocalView` tells whether the
+ * current window has its own installation.
+ */
+internal val LocalInkWindowView = staticCompositionLocalOf<View?> { null }
+
 /** Whether the current window already has an [InkWindow] installed above this point. */
-internal val LocalInkWindowInstalled = staticCompositionLocalOf { false }
+@Composable
+internal fun isInkWindowInstalled(): Boolean = LocalInkWindowView.current === LocalView.current
 
 /**
- * Installs ink's per-window e-ink behavior around [content]: a [ScrollRefreshController] on the
+ * Installs ink's per-window e-ink behavior around [content]: a [MotionRefreshController] on the
  * window's nested scroll chain, and an [dev.sargunv.ink.InkDisplay] bound to the window's view.
  *
  * Compose renders each window (activity, dialog, popup) into its own view with its own nested
  * scroll tree, so every window needs its own installation. [dev.sargunv.ink.InkTheme] installs one
- * for the main window; ink's dialogs, menus and sheets install one for theirs.
+ * for any window that lacks one; ink's dialogs, menus and sheets install one for theirs.
  *
- * @param transientKind for transient windows (dialogs, menus, sheets), a name for logs. The window
- *   holds the REGAL waveform while it is showing, as Onyx's own dialogs do. Null for the main
- *   window.
+ * @param transientKind for transient windows (dialogs, menus, sheets), a name for logs. While the
+ *   window is showing REGAL is turned off, as Onyx's own dialogs do. Null for other windows.
  */
 @Composable
 internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) {
   val session = LocalEpdSession.current
   val view = LocalView.current
   val scope = rememberCoroutineScope()
-  val display = remember(session, view) { WindowInkDisplay(session, view) }
-  val scrollController =
-    remember(session, scope, display) {
-      ScrollRefreshController(session, scope, onSettled = display::invalidateWindow)
+  val flashDistancePx = with(LocalDensity.current) { FlashDistance.toPx() }
+  val display =
+    remember(session, view, scope, flashDistancePx) {
+      WindowInkDisplay(session, view, scope, flashDistancePx)
     }
-  DisposableEffect(scrollController) { onDispose { scrollController.dispose() } }
+  DisposableEffect(display) { onDispose { display.dispose() } }
   if (transientKind != null) {
     DisposableEffect(session) {
-      session.acquireRegal("$transientKind shown")
-      onDispose { session.releaseRegal("$transientKind dismissed") }
+      session.transientWindowShown("$transientKind shown")
+      onDispose { session.transientWindowDismissed("$transientKind dismissed") }
     }
   }
   CompositionLocalProvider(
     LocalWindowInkDisplay provides display,
-    LocalInkWindowInstalled provides true,
+    LocalInkWindowView provides view,
   ) {
-    Box(Modifier.nestedScroll(scrollController), propagateMinConstraints = true) { content() }
+    Box(Modifier.nestedScroll(display.motion), propagateMinConstraints = true) { content() }
   }
 }
 

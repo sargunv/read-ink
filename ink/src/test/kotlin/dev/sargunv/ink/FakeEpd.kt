@@ -35,6 +35,7 @@ internal class FakeEpd(var systemFastMode: Boolean = false) : Epd {
 /** A session over [epd] whose clock and delayed actions the test controls. */
 internal class TestSession(val epd: FakeEpd = FakeEpd()) {
   var now = 0L
+  val warnings = mutableListOf<String>()
   private val pending = mutableListOf<Pair<Long, () -> Unit>>()
 
   val session =
@@ -42,6 +43,7 @@ internal class TestSession(val epd: FakeEpd = FakeEpd()) {
       epd,
       uptimeMillis = { now },
       postDelayed = { delay, action -> pending += (now + delay) to action },
+      warn = { warnings += it },
     )
 
   fun advanceBy(millis: Long) {

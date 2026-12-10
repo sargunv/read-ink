@@ -15,7 +15,8 @@ import androidx.compose.ui.unit.sp
  * Weights run one step heavier than Material's defaults (body text is medium, titles and labels are
  * semibold): thin strokes lose contrast on e-ink, especially under a front light.
  *
- * Use [withFontFamily] to apply a custom or downloaded font to every role.
+ * Use [withFontFamily] to apply a custom or downloaded font to every role. Instances with the same
+ * styles are equal, so building typography during composition does not invalidate the theme.
  */
 @Immutable
 public class InkTypography(
@@ -94,6 +95,45 @@ public class InkTypography(
   /** Returns a copy of this typography that sets every style in [fontFamily]. */
   public fun withFontFamily(fontFamily: FontFamily): InkTypography = map {
     it.copy(fontFamily = fontFamily)
+  }
+
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is InkTypography) return false
+    return displayLarge == other.displayLarge &&
+      displayMedium == other.displayMedium &&
+      displaySmall == other.displaySmall &&
+      headlineLarge == other.headlineLarge &&
+      headlineMedium == other.headlineMedium &&
+      headlineSmall == other.headlineSmall &&
+      titleLarge == other.titleLarge &&
+      titleMedium == other.titleMedium &&
+      titleSmall == other.titleSmall &&
+      bodyLarge == other.bodyLarge &&
+      bodyMedium == other.bodyMedium &&
+      bodySmall == other.bodySmall &&
+      labelLarge == other.labelLarge &&
+      labelMedium == other.labelMedium &&
+      labelSmall == other.labelSmall
+  }
+
+  override fun hashCode(): Int {
+    var result = displayLarge.hashCode()
+    result = 31 * result + displayMedium.hashCode()
+    result = 31 * result + displaySmall.hashCode()
+    result = 31 * result + headlineLarge.hashCode()
+    result = 31 * result + headlineMedium.hashCode()
+    result = 31 * result + headlineSmall.hashCode()
+    result = 31 * result + titleLarge.hashCode()
+    result = 31 * result + titleMedium.hashCode()
+    result = 31 * result + titleSmall.hashCode()
+    result = 31 * result + bodyLarge.hashCode()
+    result = 31 * result + bodyMedium.hashCode()
+    result = 31 * result + bodySmall.hashCode()
+    result = 31 * result + labelLarge.hashCode()
+    result = 31 * result + labelMedium.hashCode()
+    result = 31 * result + labelSmall.hashCode()
+    return result
   }
 
   override fun toString(): String =

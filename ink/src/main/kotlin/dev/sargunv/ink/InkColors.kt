@@ -31,6 +31,9 @@ import androidx.compose.ui.unit.dp
  * Avoid alpha-blended colors on top of these roles: partial transparency renders as dithered gray.
  * Use [onSurfaceVariant] for secondary text and [disabled] for inactive content instead.
  *
+ * Instances with the same values are equal, so building colors during composition does not
+ * invalidate the theme.
+ *
  * @property background Behind scrollable content and screens.
  * @property onBackground Text and icons on [background].
  * @property surface Containers such as bars, cards, dialogs, menus and sheets.
@@ -105,6 +108,47 @@ public class InkColors(
       disabled = disabled,
       isDark = isDark,
     )
+
+  override fun equals(other: Any?): Boolean {
+    if (this === other) return true
+    if (other !is InkColors) return false
+    return background == other.background &&
+      onBackground == other.onBackground &&
+      surface == other.surface &&
+      onSurface == other.onSurface &&
+      surfaceVariant == other.surfaceVariant &&
+      onSurfaceVariant == other.onSurfaceVariant &&
+      primary == other.primary &&
+      onPrimary == other.onPrimary &&
+      inverseSurface == other.inverseSurface &&
+      inverseOnSurface == other.inverseOnSurface &&
+      outline == other.outline &&
+      outlineVariant == other.outlineVariant &&
+      error == other.error &&
+      onError == other.onError &&
+      disabled == other.disabled &&
+      isDark == other.isDark
+  }
+
+  override fun hashCode(): Int {
+    var result = background.hashCode()
+    result = 31 * result + onBackground.hashCode()
+    result = 31 * result + surface.hashCode()
+    result = 31 * result + onSurface.hashCode()
+    result = 31 * result + surfaceVariant.hashCode()
+    result = 31 * result + onSurfaceVariant.hashCode()
+    result = 31 * result + primary.hashCode()
+    result = 31 * result + onPrimary.hashCode()
+    result = 31 * result + inverseSurface.hashCode()
+    result = 31 * result + inverseOnSurface.hashCode()
+    result = 31 * result + outline.hashCode()
+    result = 31 * result + outlineVariant.hashCode()
+    result = 31 * result + error.hashCode()
+    result = 31 * result + onError.hashCode()
+    result = 31 * result + disabled.hashCode()
+    result = 31 * result + isDark.hashCode()
+    return result
+  }
 
   override fun toString(): String =
     "InkColors(background=$background, onBackground=$onBackground, surface=$surface, " +

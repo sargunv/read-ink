@@ -8,10 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.graphics.Color
 import dev.sargunv.ink.internal.InkIndication
 import dev.sargunv.ink.internal.InkWindow
-import dev.sargunv.ink.internal.LocalInkWindowInstalled
+import dev.sargunv.ink.internal.isInkWindowInstalled
 
 /**
  * Applies the ink design system to [content]: monochrome [colors], [typography] and [shapes], plus
@@ -19,19 +18,24 @@ import dev.sargunv.ink.internal.LocalInkWindowInstalled
  *
  * Read the current values with [InkTheme.colors], [InkTheme.typography] and [InkTheme.shapes]. Nest
  * another `InkTheme` to override part of the theme for a subtree; parameters default to the
- * enclosing theme's values.
+ * enclosing theme's values. A nested theme with different colors also resets [LocalContentColor] to
+ * its `onBackground`, so text inside it is readable without a [Surface].
+ *
+ * Pass values that are stable across recompositions (or equal ones: the theme classes compare by
+ * value). Theme values are read throughout the tree, and a changed value recomposes all of it.
  *
  * Besides the theme values, `InkTheme` sets up e-ink behavior for everything inside it:
  * - **Static press feedback.** Clickable elements invert while pressed instead of showing a ripple.
  * - **No overscroll effect.** Lists stop at their edges instead of stretching.
- * - **Fast mode while scrolling.** The outermost `InkTheme` of a window watches every scrollable
+ * - **Fast mode while scrolling.** The outermost `InkTheme` in each window watches every scrollable
  *   inside it. Once content moves a few pixels the panel switches to its fast waveform, and about a
  *   second after scrolling stops it returns to normal and flashes once to clear ghosting. It backs
  *   off when the user or system already chose a fast refresh mode.
  *
  * On devices without an Onyx e-ink panel the panel calls are no-ops, so the same UI runs anywhere.
- * Ink's own windows (dialogs, menus, sheets) set up the same behavior for themselves; content in a
- * plain `Dialog` or `Popup` does not get fast mode, so prefer ink's components for new windows.
+ * Ink's own windows (dialogs, menus, sheets) set up the same behavior for themselves. Content in a
+ * plain `Dialog` or `Popup` gets fast mode and its own [LocalInkDisplay] only if it is wrapped in
+ * an `InkTheme` of its own; prefer ink's components for new windows.
  *
  * The outermost `InkTheme` of a window places [content] in a `Box` that passes its constraints
  * through, so give it a single root layout, as with `setContent`.
@@ -43,12 +47,11 @@ public fun InkTheme(
   shapes: InkShapes = InkTheme.shapes,
   content: @Composable () -> Unit,
 ) {
+  val installsWindow = !isInkWindowInstalled()
+  val providesContentColor = installsWindow || colors != LocalInkColors.current
   val selectionColors =
     remember(colors) {
-      TextSelectionColors(
-        handleColor = colors.primary,
-        backgroundColor = if (colors.isDark) Color(0xFF555555) else Color(0xFFBBBBBB),
-      )
+      TextSelectionColors(handleColor = colors.primary, backgroundColor = colors.outlineVariant)
     }
   CompositionLocalProvider(
     LocalInkColors provides colors,
@@ -59,12 +62,16 @@ public fun InkTheme(
     LocalTextSelectionColors provides selectionColors,
   ) {
     ProvideTextStyle(typography.bodyLarge) {
-      if (LocalInkWindowInstalled.current) {
-        content()
-      } else {
-        CompositionLocalProvider(LocalContentColor provides colors.onBackground) {
-          InkWindow(transientKind = null, content = content)
+      val themed: @Composable () -> Unit =
+        if (installsWindow) {
+          { InkWindow(transientKind = null, content = content) }
+        } else {
+          content
         }
+      if (providesContentColor) {
+        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = themed)
+      } else {
+        themed()
       }
     }
   }

@@ -1,5 +1,7 @@
 package dev.sargunv.ink
 
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocal
@@ -8,21 +10,28 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.AndroidUiDispatcher
+import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.internal.MotionRefreshController
 import dev.sargunv.ink.internal.epd.EpdSession
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 
 /**
- * The e-ink panel as seen from the current window, for the rare cases where an app needs to steer
+ * The e-ink panel as seen from the current window, for the cases where an app needs to steer
  * refreshes itself. Read it with [LocalInkDisplay].
  *
- * Most e-ink behavior is automatic: scrolling switches to fast mode and flashes once it settles,
- * dialogs, menus and sheets use the low-ghosting REGAL waveform, and press feedback is static. Use
- * this handle for app-specific moments such as a page turn or a large image appearing, or use
- * [FullRefreshEffect] to flash whenever some state changes.
+ * Most e-ink behavior is automatic: Compose scrolling switches to fast mode and flashes once it
+ * settles, dialogs, menus and sheets get the waveform Onyx's own dialogs use, and press feedback is
+ * static. Use this handle for app-specific moments such as a page turn or a large image appearing
+ * (or [FullRefreshEffect] to flash whenever some state changes), and to report motion that Compose
+ * scrolling does not see.
  *
  * On devices without an Onyx e-ink panel every call is a no-op. Every panel call is logged at debug
- * level under the logcat tag `InkEpd`.
+ * level under the logcat tag `InkEpd`. Methods may be called from any thread; panel work is moved
+ * to the main thread.
  */
 @Stable
 public sealed class InkDisplay {
@@ -37,6 +46,29 @@ public sealed class InkDisplay {
   public abstract fun requestFullRefresh()
 
   internal abstract fun requestFullRefresh(reason: String)
+
+  /**
+   * Reports [deltaPx] pixels of continuous motion that ink cannot observe itself: a scrolling
+   * `WebView` or other Android view, a `draggable` or swipe gesture, pinch zoom, or a programmatic
+   * scroll animation. Ink treats it like a Compose scroll: after a few pixels the panel switches to
+   * its fast waveform, and once motion ends it returns to normal and, after a large move, flashes
+   * once to clear ghosting.
+   *
+   * Call [reportMotionEnded] when the motion stops. If it is never called, motion that stays quiet
+   * for a few seconds settles anyway. For example, for a `WebView`:
+   * ```
+   * webView.setOnScrollChangeListener { _, _, y, _, oldY -> display.reportMotion((y - oldY).toFloat()) }
+   * // and, from its touch listener, on ACTION_UP or ACTION_CANCEL:
+   * display.reportMotionEnded()
+   * ```
+   */
+  public abstract fun reportMotion(deltaPx: Float)
+
+  /**
+   * Reports that motion from [reportMotion] stopped. The panel settles about a second later unless
+   * more motion arrives, so it is fine to call this when a finger lifts even if a fling follows.
+   */
+  public abstract fun reportMotionEnded()
 
   /**
    * Suspends until the panel finishes the update in progress. Call it before dismissing a progress
@@ -79,16 +111,31 @@ public fun FullRefreshEffect(vararg keys: Any?) {
   }
 }
 
-internal class WindowInkDisplay(private val session: EpdSession, private val view: View?) :
-  InkDisplay() {
+/**
+ * The [InkDisplay] for one window, which also owns that window's [MotionRefreshController]. Call
+ * [dispose] when the window goes away.
+ */
+internal class WindowInkDisplay(
+  private val session: EpdSession,
+  private val view: View?,
+  scope: CoroutineScope,
+  flashDistancePx: Float,
+) : InkDisplay() {
+  val motion =
+    MotionRefreshController(session, scope, flashDistancePx, onSettled = ::invalidateWindow)
+
   override val isEink: Boolean
     get() = session.isEink
 
   override fun requestFullRefresh() = requestFullRefresh("app request")
 
-  override fun requestFullRefresh(reason: String) {
+  override fun requestFullRefresh(reason: String) = onMainThread {
     if (session.fullRefresh(reason)) invalidateWindow()
   }
+
+  override fun reportMotion(deltaPx: Float) = onMainThread { motion.onMotion(deltaPx) }
+
+  override fun reportMotionEnded() = onMainThread { motion.onMotionEnded() }
 
   /**
    * Redraws the whole window, so that a refresh requested with `applyGCOnce`, which applies to the
@@ -98,10 +145,31 @@ internal class WindowInkDisplay(private val session: EpdSession, private val vie
     if (session.isEink) view?.invalidate()
   }
 
+  fun dispose() = motion.dispose()
+
   override suspend fun awaitUpdateFinished() {
     withContext(Dispatchers.IO) { session.waitForUpdateFinished("app request") }
   }
+
+  private inline fun onMainThread(crossinline block: () -> Unit) {
+    if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post { block() }
+  }
+
+  private companion object {
+    val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+  }
 }
 
+/** Flash only after motion of at least this distance; smaller nudges just repaint. */
+internal val FlashDistance = 200.dp
+
 internal val LocalWindowInkDisplay =
-  staticCompositionLocalOf<InkDisplay> { WindowInkDisplay(EpdSession.Default, view = null) }
+  staticCompositionLocalOf<InkDisplay> {
+    // Outside any ink window: still drives the panel, but cannot redraw a window.
+    WindowInkDisplay(
+      EpdSession.Default,
+      view = null,
+      scope = CoroutineScope(SupervisorJob() + AndroidUiDispatcher.Main),
+      flashDistancePx = Float.MAX_VALUE,
+    )
+  }

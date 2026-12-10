@@ -8,19 +8,33 @@ import org.junit.Test
 
 class EpdSessionTest {
   @Test
-  fun regalIsHeldWhileAnyTransientWindowIsShowing() {
+  fun regalIsOffWhileAnyTransientWindowIsShowing() {
     val test = TestSession()
-    test.session.acquireRegal("dialog")
-    test.session.acquireRegal("menu")
-    test.session.releaseRegal("menu")
-    test.advanceBy(EpdSession.RegalReleaseDelayMillis)
-    assertEquals(listOf("enableRegal"), test.epd.calls)
+    test.session.transientWindowShown("dialog")
+    test.session.transientWindowShown("menu")
+    test.session.transientWindowDismissed("menu")
+    test.advanceBy(EpdSession.RegalRestoreDelayMillis)
+    assertEquals(listOf("disableRegal"), test.epd.calls)
 
-    test.session.releaseRegal("dialog")
-    test.advanceBy(EpdSession.RegalReleaseDelayMillis - 1)
-    assertEquals(listOf("enableRegal"), test.epd.calls)
+    test.session.transientWindowDismissed("dialog")
+    test.advanceBy(EpdSession.RegalRestoreDelayMillis - 1)
+    assertEquals(listOf("disableRegal"), test.epd.calls)
     test.advanceBy(1)
-    assertEquals(listOf("enableRegal", "disableRegal"), test.epd.calls)
+    assertEquals(listOf("disableRegal", "enableRegal"), test.epd.calls)
+  }
+
+  @Test
+  fun unbalancedCallsAreIgnoredInsteadOfThrowing() {
+    val test = TestSession()
+    test.session.transientWindowDismissed("dialog")
+    test.advanceBy(EpdSession.RegalRestoreDelayMillis)
+    test.session.exitFastMode(repaint = false, reason = "scroll")
+    assertEquals(emptyList<String>(), test.epd.calls)
+    assertEquals(2, test.warnings.size)
+
+    // The counters stay balanced afterwards.
+    test.session.transientWindowShown("dialog")
+    assertEquals(listOf("disableRegal"), test.epd.calls)
   }
 
   @Test

@@ -22,8 +22,9 @@ Decompiled Onyx code is not committed to this repository.
   framework methods by reflection and sends raw binder transactions to
   SurfaceFlinger.
 - Apps use a small set of idioms on top of that: choose a waveform per view, go
-  fast (A2-like) while things move, use REGAL for transient UI, force a full GC
-  flash after big changes, and wait for the panel before dismissing things.
+  fast (A2-like) while things move, turn REGAL off for transient UI, force a
+  full GC flash after big changes, and wait for the panel before dismissing
+  things.
 - **All stock Boox apps are View-based.** None of them use Jetpack Compose, so
   mapping these idioms onto Compose is our own design (see
   [Compose implications](#compose-implications)).
@@ -131,10 +132,15 @@ bundled in every app. The recurring idioms:
 1. **Per-view waveform.** `setViewDefaultUpdateMode(view, mode)` is the most
    common call: pick the waveform for a view's future invalidations, and
    `resetUpdateMode(view)` to restore the default.
-2. **REGAL for transient UI.** `OnyxBaseDialog` and the alert dialog fragments
-   call `enableRegal()` when shown and `disableRegal()` when dismissed. Popups
-   update with the low-ghosting partial waveform, so they leave no residue when
-   they disappear.
+2. **REGAL off for transient UI.** REGAL (the low-ghosting partial waveform) is
+   on by default: `EpdController.isRegalEnabled` starts `true`, and the
+   framework's per-app refresh setup enables it. `OnyxBaseDialog.show()` and the
+   alert dialog fragments' `show()` call `disableRegal()`, and their
+   `dismiss()`/`cancel()` call `enableRegal()` again
+   (`kui/dialog/OnyxBaseDialog.java`, `OnyxAlertDialogFragment.java`,
+   `fragment/BaseSupportDialogFragment.java`). Turning it back on is the
+   dismiss-side call, so a dialog that only enables REGAL on show would leave it
+   off for the rest of the session once dismissed.
 3. **Fast mode while moving.** `FastModeController` calls
    `applyTransientUpdate(UpdateMode.ANIMATION_QUALITY)` once a drag moves at
    least 5px (`MIN_A2_TRIGGER_DISTANCE`), and `clearTransientUpdate(true)` 3
@@ -181,8 +187,9 @@ per-`View` APIs therefore apply to a whole window, not to a single composable:
 
 So the design system encapsulates the idioms at the component level: scrolling
 containers drive fast mode and a settle-time full refresh, dialogs and popups
-use REGAL, navigation changes trigger a full refresh, and the theme is designed
-for a monochrome panel. App code never calls `EpdController` directly.
+turn REGAL off while showing, navigation changes trigger a full refresh, and the
+theme is designed for a monochrome panel. App code never calls `EpdController`
+directly.
 
 ## Reproducing this
 
