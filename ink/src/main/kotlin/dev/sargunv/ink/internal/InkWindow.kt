@@ -75,6 +75,10 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
 /**
  * Turns off the platform dialog window's enter and exit animations and its dimmed backdrop. Both
  * animate over many frames, which an e-ink panel shows as smearing and ghosting.
+ *
+ * It also makes the window resize for the keyboard instead of panning. Compose content does not
+ * tell the platform it can scroll, so a tall dialog would otherwise slide up under the status bar
+ * and behind the keyboard; resized, a dialog's scrollable body shrinks to fit.
  */
 @Composable
 internal fun StaticDialogWindow() {
@@ -83,5 +87,8 @@ internal fun StaticDialogWindow() {
     val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
     window.setWindowAnimations(0)
     window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+    val state = window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE
+    @Suppress("DEPRECATION") // Still how a window that fits system windows resizes for the IME.
+    window.setSoftInputMode(state or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
   }
 }
