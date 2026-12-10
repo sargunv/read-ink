@@ -92,7 +92,7 @@ public fun CheckMark(
 
 /** Default values for [Radio]. */
 public object RadioDefaults {
-  /** 22 dp, the ring's outer diameter ([InkSize.radio]). */
+  /** 22 dp, the ring's outer diameter. */
   public val Size: Dp = 22.dp
 
   /** 12 dp, the chosen dot's diameter. */

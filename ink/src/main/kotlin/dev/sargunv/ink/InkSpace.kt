@@ -36,7 +36,10 @@ public class InkSpace internal constructor() {
   /** 12 dp between the parts of a row (text, value, end control). */
   public val rowGap: Dp = 12.dp
 
-  /** 16 dp from a dialog or toast to the screen's sides (and a toast to its bottom). */
+  /**
+   * 16 dp from a toast to the screen's sides and bottom. A dialog sits on the rule extent instead
+   * ([ruleInset] from the sides), so its border covers the ends of the page's hairlines.
+   */
   public val popupMargin: Dp = 16.dp
 
   /** 24 dp of padding inside a dialog, on every side. */
@@ -112,30 +115,6 @@ internal constructor(public val icon: Dp, public val iconInline: Dp, public val 
 
   /** 48 dp, a menu item. */
   public val menuItem: Dp = 48.dp
-
-  /** 46 dp, a button's height. */
-  public val button: Dp = 46.dp
-
-  /** 22 dp of padding at a button's sides. */
-  public val buttonPadding: Dp = 22.dp
-
-  /** 50 dp, a text field's height. */
-  public val textField: Dp = 50.dp
-
-  /** 46 dp, a switch's width. */
-  public val switchWidth: Dp = 46.dp
-
-  /** 26 dp, a switch's height. */
-  public val switchHeight: Dp = 26.dp
-
-  /** 22 dp, a radio button's diameter. */
-  public val radio: Dp = 22.dp
-
-  /** 18 dp, a slider knob's diameter. */
-  public val sliderKnob: Dp = 18.dp
-
-  /** 72 dp, a list thumbnail's side. */
-  public val thumbnail: Dp = 72.dp
 
   override fun equals(other: Any?): Boolean =
     other is InkSize &&

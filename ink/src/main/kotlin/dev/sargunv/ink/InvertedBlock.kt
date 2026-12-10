@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.dp
  */
 public fun Modifier.invertedBlock(
   inverted: Boolean,
-  start: Dp = 12.dp,
-  end: Dp = 12.dp,
+  start: Dp = InkSpaceDefaults.ruleInset,
+  end: Dp = InkSpaceDefaults.ruleInset,
   bottom: Dp = 0.dp,
 ): Modifier = this then InvertedBlockElement(inverted, start, end, bottom)
 

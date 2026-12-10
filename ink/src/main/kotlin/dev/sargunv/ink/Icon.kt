@@ -9,6 +9,7 @@ import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
@@ -64,7 +65,29 @@ public fun Icon(
         imageVector.snappedTo(unitPx, if (unitPx == gridPx) barStroke else iconStrokePx(unitPx))
       }
     }
-  val painter = rememberVectorPainter(snapped)
+  Icon(rememberVectorPainter(snapped), contentDescription, modifier, tint, size)
+}
+
+/**
+ * Draws [painter] tinted with [tint], at [size]: for a glyph that is not an [ImageVector], such as
+ * a brand mark from a drawable. Paper's own glyphs should use the [ImageVector] overload, which
+ * keeps their strokes on whole pixels.
+ *
+ * @param painter the glyph.
+ * @param contentDescription text for accessibility services, or null for a decorative glyph.
+ * @param modifier the [Modifier] for this icon.
+ * @param tint the color, [LocalContentColor] by default; [Color.Unspecified] draws the painter's
+ *   own colors, as a multi-colored brand mark needs.
+ * @param size the glyph's width and height.
+ */
+@Composable
+public fun Icon(
+  painter: Painter,
+  contentDescription: String?,
+  modifier: Modifier = Modifier,
+  tint: Color = LocalContentColor.current,
+  size: Dp = InkTheme.size.icon,
+) {
   val colorFilter = remember(tint) { if (tint.isSpecified) ColorFilter.tint(tint) else null }
   val semantics =
     if (contentDescription != null) {

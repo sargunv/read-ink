@@ -24,8 +24,9 @@ import androidx.compose.ui.unit.sp
  * text has no letter-spacing and no capitals.
  *
  * Roles carry no color. Draw [meta], [source] and [caption] in [InkColors.ink2]; everything else in
- * [InkColors.ink]. Counts and times should use tabular lining figures: add [TabularFigures] as the
- * style's `fontFeatureSettings`.
+ * [InkColors.ink]. Counts and times use tabular lining figures, so they line up: [label], [meta],
+ * [source] and [tool], the roles that carry them, have [TabularFigures] built in; add it to another
+ * role's `fontFeatureSettings` where needed.
  *
  * Line heights are distributed evenly above and below the text, with no font padding, as in CSS, so
  * a row's height is exactly its text's line heights plus its padding. No role ever synthesizes a
@@ -103,7 +104,8 @@ public class InkType(
   public val item: TextStyle = role(interfaceFace, 17, 22.0, FontWeight.Normal)
 
   /** 16/20, 400. Tabs (the chosen tab takes 600) and values at a row's end. */
-  public val label: TextStyle = role(interfaceFace, 16, 20.0, FontWeight.Normal)
+  public val label: TextStyle =
+    role(interfaceFace, 16, 20.0, FontWeight.Normal).copy(fontFeatureSettings = TabularFigures)
 
   /** 16/20, 600. Button labels and text actions ("Cancel", "Undo"). */
   public val action: TextStyle = role(interfaceFace, 16, 20.0, FontWeight.SemiBold)
@@ -115,15 +117,18 @@ public class InkType(
    * 15/20, 400, drawn in [InkColors.ink2]. Descriptions, counts and help text. Two-line article
    * summaries use a 21 sp line height.
    */
-  public val meta: TextStyle = role(interfaceFace, 15, 20.0, FontWeight.Normal)
+  public val meta: TextStyle =
+    role(interfaceFace, 15, 20.0, FontWeight.Normal).copy(fontFeatureSettings = TabularFigures)
 
   /**
    * 14/18, 400, drawn in [InkColors.ink2]. The source and age over a headline; bar status lines.
    */
-  public val source: TextStyle = role(interfaceFace, 14, 18.0, FontWeight.Normal)
+  public val source: TextStyle =
+    role(interfaceFace, 14, 18.0, FontWeight.Normal).copy(fontFeatureSettings = TabularFigures)
 
   /** 13/16, 400. Toolbar labels under a glyph, always regular; the smallest size Paper uses. */
-  public val tool: TextStyle = role(interfaceFace, 13, 16.0, FontWeight.Normal)
+  public val tool: TextStyle =
+    role(interfaceFace, 13, 16.0, FontWeight.Normal).copy(fontFeatureSettings = TabularFigures)
 
   /** Italic 14/19, 400, drawn in [InkColors.ink2]. Image captions. */
   public val caption: TextStyle = role(interfaceFace, 14, 19.0, FontWeight.Normal, FontStyle.Italic)

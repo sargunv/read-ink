@@ -96,10 +96,10 @@ public fun Switch(
 
 /** Default values for [Switch]. */
 public object SwitchDefaults {
-  /** 46 dp, the pill's width ([InkSize.switchWidth]). */
+  /** 46 dp, the pill's width. */
   public val Width: Dp = 46.dp
 
-  /** 26 dp, the pill's height ([InkSize.switchHeight]). */
+  /** 26 dp, the pill's height. */
   public val Height: Dp = 26.dp
 
   /** 14 dp, the ink knob's diameter when off. */

@@ -51,7 +51,9 @@ public object TopBarDefaults {
 
   /**
    * Whether a top bar draws its 2 px rule: true, except for the top bar of a [Page] with tabs,
-   * where the tabs carry the rule so the chrome has one line.
+   * where the tabs carry the rule so the chrome has one line. [Page] tells its top bar so; a top
+   * bar placed over [Tabs] outside a [Page] must pass `rule = false` itself, or the chrome draws
+   * two lines.
    */
   public val rule: Boolean
     @Composable @ReadOnlyComposable get() = !LocalPageHasTabs.current
@@ -241,11 +243,7 @@ public fun TopBarMasthead(
         text = status,
         modifier = Modifier.padding(top = InkTheme.space.sectionBelow),
         color = InkTheme.colors.ink2,
-        style =
-          type.source.copy(
-            lineHeight = StatusLineHeight,
-            fontFeatureSettings = InkType.TabularFigures,
-          ),
+        style = type.source.copy(lineHeight = StatusLineHeight),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )

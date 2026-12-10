@@ -107,9 +107,7 @@ public fun ReaderFooter(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     CompositionLocalProvider(LocalContentColor provides InkTheme.colors.ink2) {
-      ProvideTextStyle(
-        InkTheme.type.tool.copy(fontFeatureSettings = InkType.TabularFigures),
-      ) {
+      ProvideTextStyle(InkTheme.type.tool) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { start() }
         end()
       }

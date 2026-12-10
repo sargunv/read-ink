@@ -171,7 +171,7 @@ private fun RowScope.ToolbarItemLayout(
   val colors = InkTheme.colors
   val color = if (enabled) colors.ink else colors.ink2
   Column(
-    Modifier.weight(1f).fillMaxHeight().then(modifier),
+    modifier.weight(1f).fillMaxHeight(),
     verticalArrangement = Arrangement.Center,
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
@@ -229,10 +229,7 @@ public fun BottomBar(
         .windowInsetsPadding(windowInsets),
       contentAlignment = Alignment.Center,
     ) {
-      ProvideTextStyle(
-        InkTheme.type.label.copy(fontFeatureSettings = InkType.TabularFigures),
-        status,
-      )
+      ProvideTextStyle(InkTheme.type.label, status)
     }
   }
 }
