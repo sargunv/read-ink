@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.room)
     alias(libs.plugins.hilt)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.roborazzi)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.kotlin.parcelize)
 }
@@ -113,6 +114,7 @@ android {
         resources.excludes.add("rome-utils-*.jar")
     }
     androidResources { generateLocaleConfig = true }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     composeCompiler { featureFlags = setOf(ComposeFeatureFlag.PausableComposition) }
     namespace = "me.ash.reader"
 }
@@ -203,4 +205,12 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.junit.jupiter)
     testImplementation(libs.mockito.kotlin)
+
+    // Read Ink: screenshot tests of screens at the BOOX Palma's size (Robolectric + Roborazzi)
+    testImplementation(platform(libs.compose.bom.alpha))
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.androidx.ui.test.manifest)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
 }
