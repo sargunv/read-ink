@@ -125,22 +125,17 @@ dependencies {
 
     // AboutLibraries
     implementation(libs.aboutlibraries.core)
-    implementation(libs.aboutlibraries.compose)
 
     // Compose
-    implementation(libs.compose.html)
     implementation(platform(libs.compose.bom.alpha))
     implementation(libs.androidx.ui.graphics)
     androidTestImplementation(platform(libs.compose.bom.stable))
     implementation(libs.compose.animation.graphics)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.util)
-    implementation(libs.compose.material)
     implementation(libs.compose.material.icons.extended)
-    implementation(libs.compose.ui.tooling)
     implementation(libs.compose.ui.tooling.preview)
     androidTestImplementation(libs.compose.ui.test.junit4)
-    implementation(libs.compose.material3)
 
     // Coil
     implementation(libs.coil.base)
@@ -188,7 +183,6 @@ dependencies {
     implementation(libs.appcompat)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.appwidget.preview)
-    implementation(libs.glance.material3)
     implementation(libs.glance.preview)
 
     implementation(libs.navigation3.runtime)
