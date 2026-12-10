@@ -11,13 +11,27 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
+import dev.sargunv.ink.InkFonts
+import dev.sargunv.ink.InkType
 import dev.sargunv.ink.legacy.InkTypography
 import java.text.Bidi
 import me.ash.reader.R
 
 // TODO: Rename file to Typography.kt and add @Stable
 
-/** Ink's type scale in the platform font. */
+/**
+ * Read Ink's Paper type: Literata (text and display optical sizes) for what you read, Source Sans 3
+ * for what you operate, Source Code Pro for code. The same in light and dark.
+ */
+val AppInkType =
+    InkType(
+        reading = InkFonts.Literata,
+        readingDisplay = InkFonts.LiterataDisplay,
+        interfaceFace = InkFonts.SourceSans3,
+        code = InkFonts.SourceCodePro,
+    )
+
+/** The legacy ink type scale in the platform font, for screens not yet on Paper. */
 val SystemTypography = InkTypography()
 
 internal fun TextStyle.applyTextDirection(textDirection: TextDirection = TextDirection.Content) =
