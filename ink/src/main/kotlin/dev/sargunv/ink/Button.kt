@@ -97,7 +97,7 @@ public object ButtonDefaults {
  * @param modifier the [Modifier] for the button's touch target.
  * @param kind [ButtonKind.Primary] (filled) or [ButtonKind.Secondary] (outlined).
  * @param enabled whether the button responds to taps.
- * @param contentPadding the padding inside the box, around [content].
+ * @param contentPadding the padding inside the box's 2 px edge, around [content].
  * @param interactionSource an optional source of the button's interactions, for observing them.
  * @param content the label, usually a [Text]; drawn in [InkType.action].
  */
@@ -133,6 +133,8 @@ public fun Button(
         .then(
           if (filled) Modifier.background(edge) else Modifier.borderPx(rulePx, edge, colors.paper),
         )
+        // The edge is outside the content padding, filled or not, so both kinds are one width.
+        .padding(horizontal = InkTheme.stroke.rule)
         .padding(contentPadding),
       horizontalArrangement =
         Arrangement.spacedBy(ButtonDefaults.IconSpacing, Alignment.CenterHorizontally),
