@@ -45,6 +45,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.eventFlow
 import androidx.work.WorkInfo
+import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.IconButton
 import dev.sargunv.ink.InkTheme
@@ -163,6 +164,11 @@ fun FeedsPage(
     fun collapseAllGroups() {
         groupWithFeedList.forEach { groupWithFeed -> groupsVisible[groupWithFeed.group.id] = false }
     }
+
+    // A new filter replaces the whole list once its feeds load: flash then, as FlowPage does, to
+    // clear what the old list leaves behind. The filter shown changes only with the list.
+    val shownFilter = remember(groupWithFeedList) { filterState.filter }
+    FullRefreshEffect(shownFilter)
 
     val groupDrawerState = rememberModalBottomSheetState()
     val feedDrawerState = rememberModalBottomSheetState()
