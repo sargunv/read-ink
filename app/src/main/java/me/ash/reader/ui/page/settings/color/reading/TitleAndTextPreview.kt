@@ -1,10 +1,6 @@
 package me.ash.reader.ui.page.settings.color.reading
 
-import androidx.compose.foundation.LocalOverscrollConfiguration
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -18,6 +14,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LocalTextStyle
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.ui.component.reader.bodyStyle
@@ -52,8 +51,8 @@ fun TitleAndTextPreview() {
                 .fillMaxWidth()
                 .padding(horizontal = textHorizontalPadding().dp),
             text = if (titleUpperCase.value) titleUpperCaseString else stringResource(id = R.string.title),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.headlineLarge.copy(
+            color = InkTheme.colors.onSurface,
+            style = InkTheme.typography.headlineLarge.copy(
                 fontFamily = LocalReadingFonts.current.asFontFamily(context),
                 fontWeight = if (titleBold.value) FontWeight.Bold else FontWeight.Medium,
             ),

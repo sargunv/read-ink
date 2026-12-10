@@ -1,7 +1,7 @@
 package me.ash.reader.ui.page.settings.color.reading
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,18 +12,16 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
@@ -35,7 +33,6 @@ import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.webview.RYWebView
-import me.ash.reader.ui.theme.palette.onLight
 
 @Composable
 fun BoldCharactersPage(
@@ -49,12 +46,12 @@ fun BoldCharactersPage(
     val boldCharacters = LocalReadingBoldCharacters.current
 
     RYScaffold(
-        containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = InkTheme.colors.background,
         navigationIcon = {
             FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = InkTheme.colors.onSurface,
                 onClick = onBack
             )
         },
@@ -70,10 +67,8 @@ fun BoldCharactersPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp, vertical = 24.dp)
-                            .background(
-                                MaterialTheme.colorScheme.surfaceContainerLow,
-                                shape = RoundedCornerShape(24.dp)
-                            )
+                            .background(InkTheme.colors.surface, InkTheme.shapes.extraLarge)
+                            .border(1.dp, InkTheme.colors.outline, InkTheme.shapes.extraLarge)
                             .padding(vertical = 48.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically

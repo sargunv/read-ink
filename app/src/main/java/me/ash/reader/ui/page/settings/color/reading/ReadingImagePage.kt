@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding
 import me.ash.reader.infrastructure.preference.LocalReadingImageMaximize
@@ -38,7 +38,6 @@ import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.base.Subtitle
 import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.page.settings.SettingItem
-import me.ash.reader.ui.theme.palette.onLight
 
 @Composable
 fun ReadingImagePage(
@@ -60,12 +59,12 @@ fun ReadingImagePage(
     var horizontalPaddingValue: Int? by remember { mutableStateOf(horizontalPadding) }
 
     RYScaffold(
-        containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = InkTheme.colors.background,
         navigationIcon = {
             FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = InkTheme.colors.onSurface,
                 onClick = onBack
             )
         },
@@ -81,12 +80,9 @@ fun ReadingImagePage(
 //                        modifier = Modifier
 //                            .fillMaxWidth()
 //                            .padding(horizontal = 24.dp)
-//                            .clip(RoundedCornerShape(24.dp))
-//                            .background(
-//                                MaterialTheme.colorScheme.inverseOnSurface
-//                                        onLight MaterialTheme.colorScheme.surface.copy(0.7f)
-//                            )
-//                            .clickable { },
+//                            .clip(InkTheme.shapes.extraLarge)
+//                            .background(InkTheme.colors.surface)
+//                            .border(1.dp, InkTheme.colors.outline, InkTheme.shapes.extraLarge),
 //                        horizontalArrangement = Arrangement.Center,
 //                        verticalAlignment = Alignment.CenterVertically
 //                    ) {

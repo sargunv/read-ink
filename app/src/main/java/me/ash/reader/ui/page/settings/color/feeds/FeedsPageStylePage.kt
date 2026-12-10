@@ -1,13 +1,11 @@
 package me.ash.reader.ui.page.settings.color.feeds
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,11 +13,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.page.settings.SettingItem
-import me.ash.reader.ui.theme.palette.onLight
 
 @Composable
 fun FeedsPageStylePage(
@@ -37,19 +35,17 @@ fun FeedsPageStylePage(
 
     var filterBarStyleDialogVisible by remember { mutableStateOf(false) }
     var filterBarPaddingDialogVisible by remember { mutableStateOf(false) }
-    var filterBarTonalElevationDialogVisible by remember { mutableStateOf(false) }
-    var topBarTonalElevationDialogVisible by remember { mutableStateOf(false) }
     var groupListTonalElevationDialogVisible by remember { mutableStateOf(false) }
 
     var filterBarPaddingValue: Int? by remember { mutableStateOf(filterBarPadding) }
 
     RYScaffold(
-        containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = InkTheme.colors.background,
         navigationIcon = {
             FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = InkTheme.colors.onSurface,
                 onClick = onBack
             )
         },
@@ -65,12 +61,9 @@ fun FeedsPageStylePage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(
-                                MaterialTheme.colorScheme.inverseOnSurface
-                                        onLight MaterialTheme.colorScheme.surface.copy(0.7f)
-                            )
-                            .clickable { },
+                            .clip(InkTheme.shapes.extraLarge)
+                            .background(InkTheme.colors.surface)
+                            .border(1.dp, InkTheme.colors.outline, InkTheme.shapes.extraLarge),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -86,22 +79,7 @@ fun FeedsPageStylePage(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
-                // Top Bar
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.top_bar)
-                    )
-                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${topBarTonalElevation.value}dp",
-                        onClick = {
-                            topBarTonalElevationDialogVisible = true
-                        },
-                    ) {}
-//                    Tips(text = stringResource(R.string.tips_top_bar_tonal_elevation))
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
+                // Top Bar: its only setting was tonal elevation, which e-ink does not draw.
 
                 // Group List
                 item {
@@ -151,13 +129,7 @@ fun FeedsPageStylePage(
                             filterBarPaddingDialogVisible = true
                         },
                     ) {}
-                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${filterBarTonalElevation.value}dp",
-                        onClick = {
-                            filterBarTonalElevationDialogVisible = true
-                        },
-                    ) {}
+                    // E-ink does not draw tonal elevation, so it is not offered for the filter bar.
                 }
                 item {
                     Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -197,36 +169,6 @@ fun FeedsPageStylePage(
             filterBarPaddingDialogVisible = false
         }
     )
-
-    RadioDialog(
-        visible = filterBarTonalElevationDialogVisible,
-        title = stringResource(R.string.tonal_elevation),
-        options = FeedsFilterBarTonalElevationPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == filterBarTonalElevation,
-            ) {
-                it.put(context, scope)
-            }
-        }
-    ) {
-        filterBarTonalElevationDialogVisible = false
-    }
-
-    RadioDialog(
-        visible = topBarTonalElevationDialogVisible,
-        title = stringResource(R.string.tonal_elevation),
-        options = FeedsTopBarTonalElevationPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == topBarTonalElevation,
-            ) {
-                it.put(context, scope)
-            }
-        }
-    ) {
-        topBarTonalElevationDialogVisible = false
-    }
 
 /*    RadioDialog(
         visible = groupListTonalElevationDialogVisible,

@@ -1,13 +1,11 @@
 package me.ash.reader.ui.page.settings.color.flow
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,11 +13,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.page.settings.SettingItem
-import me.ash.reader.ui.theme.palette.onLight
 
 @Composable
 fun FlowPageStylePage(
@@ -47,9 +45,6 @@ fun FlowPageStylePage(
 
     var filterBarStyleDialogVisible by remember { mutableStateOf(false) }
     var filterBarPaddingDialogVisible by remember { mutableStateOf(false) }
-    var filterBarTonalElevationDialogVisible by remember { mutableStateOf(false) }
-    var topBarTonalElevationDialogVisible by remember { mutableStateOf(false) }
-    var articleListTonalElevationDialogVisible by remember { mutableStateOf(false) }
     var articleListReadIndicatorDialogVisible by remember { mutableStateOf(false) }
     var showArticleListDescDialog by remember { mutableStateOf(false) }
     var showPullToLoadDialog by remember { mutableStateOf(false) }
@@ -58,13 +53,16 @@ fun FlowPageStylePage(
 
     var filterBarPaddingValue: Int? by remember { mutableStateOf(filterBarPadding) }
 
+    // E-ink does not draw tonal elevation, so the top bar, article list and filter bar tonal
+    // elevation settings are not offered. Their preferences are kept.
+
     RYScaffold(
-        containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = InkTheme.colors.background,
         navigationIcon = {
             FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = InkTheme.colors.onSurface,
                 onClick = onBack
             )
         },
@@ -80,12 +78,9 @@ fun FlowPageStylePage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(
-                                MaterialTheme.colorScheme.inverseOnSurface
-                                        onLight MaterialTheme.colorScheme.surface.copy(0.7f)
-                            )
-                            .clickable { },
+                            .clip(InkTheme.shapes.extraLarge)
+                            .background(InkTheme.colors.surface)
+                            .border(1.dp, InkTheme.colors.outline, InkTheme.shapes.extraLarge),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -113,14 +108,6 @@ fun FlowPageStylePage(
                         enabled = false,
                         onClick = {},
                     ) {}
-                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${topBarTonalElevation.value}dp",
-                        onClick = {
-                            topBarTonalElevationDialogVisible = true
-                        },
-                    ) {}
-                    Tips(text = stringResource(R.string.tips_top_bar_tonal_elevation))
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
@@ -210,15 +197,6 @@ fun FlowPageStylePage(
                             showPullToLoadDialog = true
                         },
                     )
-
-                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${articleListTonalElevation.value}dp",
-                        onClick = {
-                            articleListTonalElevationDialogVisible = true
-                        },
-                    ) {}
-                    Tips(text = stringResource(R.string.tips_article_list_tonal_elevation))
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
@@ -241,13 +219,6 @@ fun FlowPageStylePage(
                         onClick = {
                             filterBarPaddingValue = filterBarPadding
                             filterBarPaddingDialogVisible = true
-                        },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${filterBarTonalElevation.value}dp",
-                        onClick = {
-                            filterBarTonalElevationDialogVisible = true
                         },
                     ) {}
                 }
@@ -290,51 +261,6 @@ fun FlowPageStylePage(
             filterBarPaddingDialogVisible = false
         }
     )
-
-    RadioDialog(
-        visible = filterBarTonalElevationDialogVisible,
-        title = stringResource(R.string.tonal_elevation),
-        options = FlowFilterBarTonalElevationPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == filterBarTonalElevation,
-            ) {
-                it.put(context, scope)
-            }
-        }
-    ) {
-        filterBarTonalElevationDialogVisible = false
-    }
-
-    RadioDialog(
-        visible = topBarTonalElevationDialogVisible,
-        title = stringResource(R.string.tonal_elevation),
-        options = FlowTopBarTonalElevationPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == topBarTonalElevation,
-            ) {
-                it.put(context, scope)
-            }
-        }
-    ) {
-        topBarTonalElevationDialogVisible = false
-    }
-
-    RadioDialog(
-        visible = articleListTonalElevationDialogVisible,
-        title = stringResource(R.string.tonal_elevation),
-        options = FlowArticleListTonalElevationPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == articleListTonalElevation,
-            ) {
-                it.put(context, scope)
-            }
-        }
-    ) {
-        articleListTonalElevationDialogVisible = false
-    }
 
     RadioDialog(
         visible = showArticleListDescDialog,

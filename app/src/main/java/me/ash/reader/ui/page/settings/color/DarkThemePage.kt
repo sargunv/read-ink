@@ -4,41 +4,35 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.RadioButton
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.DarkThemePreference
-import me.ash.reader.infrastructure.preference.LocalAmoledDarkTheme
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
-import me.ash.reader.infrastructure.preference.not
 import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.page.settings.SettingItem
-import me.ash.reader.ui.theme.palette.onLight
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DarkThemePage(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val darkTheme = LocalDarkTheme.current
-    val amoledDarkTheme = LocalAmoledDarkTheme.current
     val scope = rememberCoroutineScope()
 
     RYScaffold(
-        containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = InkTheme.colors.background,
         navigationIcon = {
             FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = InkTheme.colors.onSurface,
                 onClick = onBack
             )
         },
@@ -55,25 +49,12 @@ fun DarkThemePage(
                                 it.put(context, scope)
                             },
                         ) {
-                            RadioButton(selected = it == darkTheme, onClick = {
-                                it.put(context, scope)
-                            })
+                            // Display-only: the row handles the click and inverts as a whole.
+                            RadioButton(selected = it == darkTheme, onClick = null)
                         }
                     }
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.other),
-                    )
-                    SettingItem(
-                        title = stringResource(R.string.amoled_dark_theme),
-                        onClick = {
-                            (!amoledDarkTheme).put(context, scope)
-                        },
-                    ) {
-                        RYSwitch(activated = amoledDarkTheme.value) {
-                            (!amoledDarkTheme).put(context, scope)
-                        }
-                    }
+                    // Dark mode on e-ink is a pure black and white inversion, so the AMOLED
+                    // option of upstream is not offered.
                 }
                 item {
                     Spacer(modifier = Modifier.height(24.dp))
