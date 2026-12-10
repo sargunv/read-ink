@@ -14,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.RadioButton
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LanguagesPreference
 import me.ash.reader.infrastructure.preference.LocalLanguages
@@ -25,6 +24,7 @@ import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.ui.page.settings.SettingItemRadioButton
 import java.util.Locale
 
 @Composable
@@ -81,7 +81,7 @@ fun LanguagesPage(
                                 it.put(context, scope)
                             },
                         ) {
-                            RadioButton(selected = it == languages, onClick = null)
+                            SettingItemRadioButton(selected = it == languages)
                         }
                     }
                 }

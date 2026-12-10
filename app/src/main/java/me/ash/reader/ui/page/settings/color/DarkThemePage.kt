@@ -11,12 +11,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.RadioButton
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.DarkThemePreference
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.ui.component.base.*
 import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.ui.page.settings.SettingItemRadioButton
 
 @Composable
 fun DarkThemePage(
@@ -50,7 +50,7 @@ fun DarkThemePage(
                             },
                         ) {
                             // Display-only: the row handles the click and inverts as a whole.
-                            RadioButton(selected = it == darkTheme, onClick = null)
+                            SettingItemRadioButton(selected = it == darkTheme)
                         }
                     }
                     // Dark mode on e-ink is a pure black and white inversion, so the AMOLED
