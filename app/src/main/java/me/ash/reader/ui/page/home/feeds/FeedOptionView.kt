@@ -3,9 +3,6 @@ package me.ash.reader.ui.page.home.feeds
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Add
@@ -209,36 +206,22 @@ private fun AddToGroup(
     )
     Spacer(modifier = Modifier.height(10.dp))
 
-    if (groups.size > 6) {
-        LazyRow(verticalAlignment = Alignment.CenterVertically) {
-            items(groups) {
-                RYSelectionChip(
-                    modifier = Modifier,
-                    content = it.name,
-                    selected = it.id == selectedGroupId,
-                ) {
-                    onGroupClick(it.id)
-                }
-                Spacer(modifier = Modifier.width(10.dp))
+    // Read Ink: always wrap, like the presets above, instead of scrolling sideways past six groups;
+    // the view scrolls vertically already.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+    ) {
+        groups.forEach {
+            RYSelectionChip(
+                modifier = Modifier,
+                content = it.name,
+                selected = it.id == selectedGroupId,
+            ) {
+                onGroupClick(it.id)
             }
-            item { NewGroupButton(onAddNewGroup, Modifier) }
         }
-    } else {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start),
-            verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-        ) {
-            groups.forEach {
-                RYSelectionChip(
-                    modifier = Modifier,
-                    content = it.name,
-                    selected = it.id == selectedGroupId,
-                ) {
-                    onGroupClick(it.id)
-                }
-            }
-            NewGroupButton(onAddNewGroup, Modifier.align(Alignment.CenterVertically))
-        }
+        NewGroupButton(onAddNewGroup, Modifier.align(Alignment.CenterVertically))
     }
 }
 
