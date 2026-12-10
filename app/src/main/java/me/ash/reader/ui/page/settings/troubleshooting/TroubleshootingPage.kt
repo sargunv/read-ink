@@ -6,22 +6,16 @@ import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.ReportGmailerrorred
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,15 +31,17 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.work.WorkInfo
-import dev.sargunv.ink.legacy.Button
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.Text
-import dev.sargunv.ink.legacy.TextButton
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.ButtonKind
+import dev.sargunv.ink.ConfirmDialog
+import dev.sargunv.ink.SectionHeading
+import dev.sargunv.ink.SectionHeadingDefaults
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.Text
 import java.util.Date
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -53,27 +49,29 @@ import me.ash.reader.domain.data.Log
 import me.ash.reader.domain.service.SyncWorker.Companion.ONETIME_WORK_TAG
 import me.ash.reader.domain.service.SyncWorker.Companion.PERIODIC_WORK_TAG
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
-import me.ash.reader.ui.component.base.Banner
-import me.ash.reader.ui.component.base.DisplayText
-import me.ash.reader.ui.component.base.FeedbackIconButton
-import me.ash.reader.ui.component.base.RYDialog
+import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
-import me.ash.reader.ui.component.base.Subtitle
+import me.ash.reader.ui.component.base.Tips
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.ext.DateFormat
 import me.ash.reader.ui.ext.MimeType
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.ext.toString
-import me.ash.reader.ui.page.settings.SettingItem
 
+/**
+ * Troubleshooting: where to report a bug, importing and exporting the app's preferences, the state
+ * of background sync, and the last sync errors. Rows that open something end in a chevron; the
+ * rest are status, with help in `ink2` where a row needs it.
+ */
 @Composable
 fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
     val uiState = viewModel.troubleshootingUiState.collectAsStateValue()
     var byteArray by remember { mutableStateOf(ByteArray(0)) }
+    val listState = rememberLazyListState()
 
     val syncLogList = remember { mutableStateListOf<Log>() }
 
@@ -111,130 +109,107 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
             .getWorkInfosByTagFlow(PERIODIC_WORK_TAG)
             .collectAsStateValue(emptyList())
 
+    val workerInfos = onetimeWorkerInfos + periodicWorkerInfos
+
     RYScaffold(
-        containerColor = InkTheme.colors.background,
-        navigationIcon = {
-            FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = InkTheme.colors.onSurface,
-                onClick = onBack,
-            )
-        },
-        content = {
-            LazyColumn {
-                item {
-                    DisplayText(text = stringResource(R.string.troubleshooting), desc = "")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Banner(
-                        title = stringResource(R.string.bug_report),
-                        icon = Icons.Outlined.Info,
-                        action = {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                                contentDescription = stringResource(R.string.go_to),
-                            )
-                        },
-                    ) {
+        title = stringResource(R.string.troubleshooting),
+        navigationIcon = { BackIconButton(onClick = onBack) },
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            state = listState,
+        ) {
+            item {
+                SectionHeading(
+                    text = stringResource(R.string.ink_troubleshooting_help),
+                    contentPadding = SectionHeadingDefaults.FirstContentPadding,
+                )
+                SettingsRow(
+                    title = stringResource(R.string.bug_report),
+                    onClick = {
                         context.openURL(
                             context.getString(R.string.issue_tracer_url),
                             OpenLinkPreference.AutoPreferCustomTabs,
                         )
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
+                    },
+                    description =
+                        stringResource(R.string.issue_tracer_url).removePrefix("https://"),
+                    end = SettingsRowEnd.Chevron,
+                    showHairline = false,
+                )
+            }
+            item {
+                SectionHeading(text = stringResource(R.string.app_preferences))
+                // Both open the system's file picker.
+                SettingsRow(
+                    title = stringResource(R.string.import_from_json),
+                    onClick = { importLauncher.launch(arrayOf(MimeType.ANY)) },
+                    end = SettingsRowEnd.Chevron,
+                )
+                SettingsRow(
+                    title = stringResource(R.string.export_as_json),
+                    onClick = { preferenceFileLauncher(context, exportLauncher) },
+                    end = SettingsRowEnd.Chevron,
+                    showHairline = false,
+                )
+            }
+            item {
+                SectionHeading(text = stringResource(R.string.ink_troubleshooting_background_sync))
+                if (workerInfos.isEmpty()) {
+                    Tips(text = stringResource(R.string.ink_troubleshooting_no_background_sync))
+                }
+            }
+            itemsIndexed(workerInfos) { index, info ->
+                WorkInfo(
+                    tags = info.tags,
+                    state = info.state,
+                    nextScheduledMillis = info.nextScheduleTimeMillis,
+                    showHairline = index < workerInfos.lastIndex,
+                )
+            }
+            if (syncLogList.isNotEmpty()) {
+                item {
+                    SectionHeading(text = stringResource(R.string.ink_troubleshooting_sync_errors))
+                    Tips(text = stringResource(R.string.ink_troubleshooting_sync_errors_help))
+                }
+                itemsIndexed(syncLogList) { index, log ->
+                    SyncLogItem(log = log, showHairline = index < syncLogList.lastIndex)
                 }
                 item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.app_preferences),
-                    )
-                    SettingItem(
-                        title = stringResource(R.string.import_from_json),
-                        onClick = { importLauncher.launch(arrayOf(MimeType.ANY)) },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.export_as_json),
-                        onClick = { preferenceFileLauncher(context, exportLauncher) },
-                    ) {}
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                item {
-                    Subtitle(modifier = Modifier.padding(horizontal = 24.dp), text = "Worker infos")
-                }
-                items(onetimeWorkerInfos) {
-                    WorkInfo(
-                        tags = it.tags,
-                        state = it.state,
-                        nextScheduledMillis = it.nextScheduleTimeMillis,
-                    )
-                }
-                items(periodicWorkerInfos) {
-                    WorkInfo(
-                        tags = it.tags,
-                        state = it.state,
-                        nextScheduledMillis = it.nextScheduleTimeMillis,
-                    )
-                }
-                if (syncLogList.isNotEmpty()) {
-                    item {
-                        Subtitle(
-                            modifier = Modifier.padding(horizontal = 24.dp).padding(top = 24.dp),
-                            text = "Sync errors",
-                        )
-                    }
-                    items(syncLogList) { SyncLogItem(log = it) }
-                    item {
+                    Box(modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
                         Button(
-                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 24.dp),
                             onClick = {
                                 viewModel.clearSyncLogs()
                                 syncLogList.clear()
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                             },
+                            kind = ButtonKind.Secondary,
                         ) {
-                            Text(stringResource(R.string.clear))
+                            Text(stringResource(R.string.ink_troubleshooting_clear_errors))
                         }
                     }
                 }
+            }
 
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Spacer(
-                        modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
-                    )
-                }
+            item {
+                Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
-        },
-    )
+        }
+    }
 
-    RYDialog(
-        visible = uiState.warningDialogVisible,
-        onDismissRequest = { viewModel.hideWarningDialog() },
-        icon = {
-            Icon(
-                imageVector = Icons.Outlined.ReportGmailerrorred,
-                contentDescription = stringResource(R.string.import_from_json),
-            )
-        },
-        title = { Text(text = stringResource(R.string.import_from_json)) },
-        text = { Text(text = stringResource(R.string.invalid_json_file_warning)) },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    viewModel.hideWarningDialog()
-                    viewModel.importPreferencesFromJSON(context, byteArray)
-                }
-            ) {
-                Text(text = stringResource(R.string.confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { viewModel.hideWarningDialog() }) {
-                Text(text = stringResource(R.string.cancel))
-            }
-        },
-    )
+    if (uiState.warningDialogVisible) {
+        ConfirmDialog(
+            onDismissRequest = { viewModel.hideWarningDialog() },
+            title = stringResource(R.string.import_from_json),
+            text = stringResource(R.string.invalid_json_file_warning),
+            confirmLabel = stringResource(R.string.ink_troubleshooting_import),
+            onConfirm = {
+                viewModel.hideWarningDialog()
+                viewModel.importPreferencesFromJSON(context, byteArray)
+            },
+            dismissLabel = stringResource(R.string.cancel),
+        )
+    }
 }
 
 private fun preferenceFileLauncher(
@@ -248,46 +223,60 @@ private fun preferenceFileLauncher(
     )
 }
 
+/** A background sync job and its state, as a status row: it cannot be tapped. */
 @Composable
 fun WorkInfo(
     tags: Set<String>,
     state: WorkInfo.State,
     nextScheduledMillis: Long,
     modifier: Modifier = Modifier,
+    showHairline: Boolean = true,
 ) {
-    val date = remember(nextScheduledMillis) { Date(nextScheduledMillis) }
-    Column(modifier = modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Text(tags.toString(), style = InkTheme.typography.bodyLarge)
-        Text(state.toString(), style = InkTheme.typography.bodySmall)
-        if (tags.contains(PERIODIC_WORK_TAG) && state != WorkInfo.State.FAILED) {
-            Text("Next scheduled time: $date", style = InkTheme.typography.bodySmall)
-        }
+    val periodic = tags.contains(PERIODIC_WORK_TAG)
+    val stateName = state.name.lowercase().replaceFirstChar { it.uppercase() }
+    val date = remember(nextScheduledMillis) {
+        Date(nextScheduledMillis).toString(DateFormat.YYYY_MM_DD_HH_MM_SS)
     }
+    SettingsRow(
+        title =
+            stringResource(
+                if (periodic) {
+                    R.string.ink_troubleshooting_periodic_sync
+                } else {
+                    R.string.ink_troubleshooting_onetime_sync
+                }
+            ),
+        onClick = null,
+        modifier = modifier,
+        description =
+            if (periodic && state != WorkInfo.State.FAILED) {
+                stringResource(R.string.ink_troubleshooting_next_sync, stateName, date)
+            } else {
+                stateName
+            },
+        showHairline = showHairline,
+    )
 }
 
+/** A sync error: its file name and the first lines of its log. Tapping copies the whole log. */
 @Composable
-fun SyncLogItem(log: Log, modifier: Modifier = Modifier) {
+fun SyncLogItem(log: Log, modifier: Modifier = Modifier, showHairline: Boolean = true) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .clickable {
-                    scope.launch {
-                        clipboard.setClipEntry(
-                            ClipEntry(ClipData.newPlainText(log.fileName, log.content))
-                        )
-                    }
-                }
-                .padding(horizontal = 24.dp, vertical = 16.dp)
-    ) {
-        Text(log.fileName, style = InkTheme.typography.titleMedium)
-        Text(
-            log.content,
-            style = InkTheme.typography.bodySmall,
-            maxLines = 5,
-            overflow = TextOverflow.Ellipsis,
-        )
+    val excerpt = remember(log.content) {
+        log.content.lineSequence().take(SYNC_LOG_EXCERPT_LINES).joinToString("\n")
     }
+    SettingsRow(
+        title = log.fileName,
+        onClick = {
+            scope.launch {
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(log.fileName, log.content)))
+            }
+        },
+        modifier = modifier,
+        description = excerpt,
+        showHairline = showHairline,
+    )
 }
+
+private const val SYNC_LOG_EXCERPT_LINES = 5
