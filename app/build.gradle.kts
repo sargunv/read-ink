@@ -120,6 +120,9 @@ android {
 aboutLibraries { excludeFields = arrayOf("generated") }
 
 dependencies {
+    // Read Ink e-ink design system
+    implementation(project(":ink"))
+
     // AboutLibraries
     implementation(libs.aboutlibraries.core)
     implementation(libs.aboutlibraries.compose)
