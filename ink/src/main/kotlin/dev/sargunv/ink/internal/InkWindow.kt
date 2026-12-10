@@ -1,0 +1,75 @@
+package dev.sargunv.ink.internal
+
+import android.view.WindowManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
+import dev.sargunv.ink.LocalWindowInkDisplay
+import dev.sargunv.ink.WindowInkDisplay
+import dev.sargunv.ink.internal.epd.EpdSession
+
+/** The panel session ink uses. Tests replace it with one backed by a fake panel. */
+internal val LocalEpdSession = staticCompositionLocalOf { EpdSession.Default }
+
+/** Whether the current window already has an [InkWindow] installed above this point. */
+internal val LocalInkWindowInstalled = staticCompositionLocalOf { false }
+
+/**
+ * Installs ink's per-window e-ink behavior around [content]: a [ScrollRefreshController] on the
+ * window's nested scroll chain, and an [dev.sargunv.ink.InkDisplay] bound to the window's view.
+ *
+ * Compose renders each window (activity, dialog, popup) into its own view with its own nested
+ * scroll tree, so every window needs its own installation. [dev.sargunv.ink.InkTheme] installs one
+ * for the main window; ink's dialogs, menus and sheets install one for theirs.
+ *
+ * @param transientKind for transient windows (dialogs, menus, sheets), a name for logs. The window
+ *   holds the REGAL waveform while it is showing, as Onyx's own dialogs do. Null for the main
+ *   window.
+ */
+@Composable
+internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) {
+  val session = LocalEpdSession.current
+  val view = LocalView.current
+  val scope = rememberCoroutineScope()
+  val display = remember(session, view) { WindowInkDisplay(session, view) }
+  val scrollController =
+    remember(session, scope, display) {
+      ScrollRefreshController(session, scope, onSettled = display::invalidateWindow)
+    }
+  DisposableEffect(scrollController) { onDispose { scrollController.dispose() } }
+  if (transientKind != null) {
+    DisposableEffect(session) {
+      session.acquireRegal("$transientKind shown")
+      onDispose { session.releaseRegal("$transientKind dismissed") }
+    }
+  }
+  CompositionLocalProvider(
+    LocalWindowInkDisplay provides display,
+    LocalInkWindowInstalled provides true,
+  ) {
+    Box(Modifier.nestedScroll(scrollController), propagateMinConstraints = true) { content() }
+  }
+}
+
+/**
+ * Turns off the platform dialog window's enter and exit animations and its dimmed backdrop. Both
+ * animate over many frames, which an e-ink panel shows as smearing and ghosting.
+ */
+@Composable
+internal fun StaticDialogWindow() {
+  val view = LocalView.current
+  SideEffect {
+    val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+    window.setWindowAnimations(0)
+    window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+  }
+}
