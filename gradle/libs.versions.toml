@@ -61,6 +61,10 @@ navigationevent = "1.0.0-beta01"
 composeBomStable = "2025.10.01"
 composeBomAlpha = "2025.10.01"
 
+# Read Ink: :ink design system
+onyxsdkDevice = "1.3.7"
+robolectric = "4.16"
+
 [libraries]
 # AboutLibraries
 aboutlibraries-core = { group = "com.mikepenz", name = "aboutlibraries-core", version.ref = "aboutLibsRelease" }
@@ -151,6 +155,12 @@ mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", versio
 compose-bom-stable = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBomStable" }
 androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+
+# Read Ink: :ink design system
+compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
+compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
+onyxsdk-device = { group = "com.onyx.android.sdk", name = "onyxsdk-device", version.ref = "onyxsdkDevice" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
