@@ -78,6 +78,20 @@ class FeedsViewModel @Inject constructor(
 
     fun commitDiffs() = diffMapHolder.commitDiffsToDb()
 
+    /**
+     * Read Ink: called with whether a sync is running, to keep the time the last one finished for
+     * the masthead's status line ("Synced 10:40"). Only syncs seen while the app runs count.
+     */
+    fun onSyncingChanged(isSyncing: Boolean) {
+        _feedsUiState.update {
+            when {
+                it.isSyncing == isSyncing -> it
+                isSyncing -> it.copy(isSyncing = true)
+                else -> it.copy(isSyncing = false, syncedAt = System.currentTimeMillis())
+            }
+        }
+    }
+
     fun changeFilter(filterState: FilterState) {
         filterStateUseCase.updateFilterState(filterState)
     }
@@ -114,9 +128,9 @@ class FeedsViewModel @Inject constructor(
             launch {
                 articleCountMapFlow.mapLatest {
                     val sum = it.values.sum()
-                    androidStringsHelper.getQuantityString(R.plurals.all_desc, sum, sum)
-                }.flowOn(defaultDispatcher).collect { text ->
-                    _feedsUiState.update { it.copy(importantSum = text) }
+                    sum to androidStringsHelper.getQuantityString(R.plurals.all_desc, sum, sum)
+                }.flowOn(defaultDispatcher).collect { (sum, text) ->
+                    _feedsUiState.update { it.copy(importantSum = text, importantCount = sum) }
                 }
             }
         }
@@ -128,9 +142,9 @@ class FeedsViewModel @Inject constructor(
         return viewModelScope.launch {
             starredCountMap.mapLatest {
                 val sum = it.values.sum()
-                androidStringsHelper.getQuantityString(R.plurals.starred_desc, sum, sum)
-            }.flowOn(defaultDispatcher).collect { text ->
-                _feedsUiState.update { it.copy(importantSum = text) }
+                sum to androidStringsHelper.getQuantityString(R.plurals.starred_desc, sum, sum)
+            }.flowOn(defaultDispatcher).collect { (sum, text) ->
+                _feedsUiState.update { it.copy(importantSum = text, importantCount = sum) }
             }
         }
     }
@@ -147,13 +161,13 @@ class FeedsViewModel @Inject constructor(
                     val sum = unreadCountMap.values.sum()
                     val combinedSum =
                         sum + diffMap.values.sumOf { if (it.isUnread) 1.toInt() else -1 } // KT-46360
-                    androidStringsHelper.getQuantityString(
+                    combinedSum to androidStringsHelper.getQuantityString(
                         R.plurals.unread_desc,
                         combinedSum,
                         combinedSum
                     )
-                }.debounce(200L).flowOn(defaultDispatcher).collect { text ->
-                    _feedsUiState.update { it.copy(importantSum = text) }
+                }.debounce(200L).flowOn(defaultDispatcher).collect { (sum, text) ->
+                    _feedsUiState.update { it.copy(importantSum = text, importantCount = sum) }
                 }
         }
     }
@@ -218,6 +232,9 @@ class FeedsViewModel @Inject constructor(
 data class FeedsUiState(
     val account: Account? = null,
     val importantSum: String = "",
+    val importantCount: Int? = null,
+    val isSyncing: Boolean = false,
+    val syncedAt: Long? = null,
     val listState: LazyListState = LazyListState(),
     val groupsVisible: SnapshotStateMap<String, Boolean> = mutableStateMapOf(),
 )
