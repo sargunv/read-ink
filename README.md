@@ -42,9 +42,11 @@
 
 ## Features
 
-**Read You** is an Android RSS reader presented in [Material You](https://m3.material.io/) style.
+**Read You** is an Android RSS reader presented in
+[Material You](https://m3.material.io/) style.
 
-The following are the progress made so far and the goals to be worked on in the near future:
+The following are the progress made so far and the goals to be worked on in the
+near future:
 
 - [x] Subscribe to RSS links
 - [x] Import or export OPML files
@@ -58,7 +60,8 @@ The following are the progress made so far and the goals to be worked on in the 
 
 ## Integration
 
-**Read You** integrates with some of third-party service APIs to support you in using your existing cloud accounts as data sources.
+**Read You** integrates with some of third-party service APIs to support you in
+using your existing cloud accounts as data sources.
 
 - [x] Fever
 - [x] Google Reader
@@ -75,28 +78,37 @@ The following are the progress made so far and the goals to be worked on in the 
 [<img src="https://s1.ax1x.com/2023/01/12/pSu1a36.png" alt="Get it on GitHub" height="80">](https://github.com/ReadYouApp/ReadYou/releases)
 [<img src="https://s1.ax1x.com/2023/01/12/pSnTZ0f.png"
      alt="Get it on Telegram Channel"
-     height="80">](https://t.me/ReadYouApp)
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
+     height="80">](https://t.me/ReadYouApp) [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
      alt="Get it on F-Droid"
      height="80">](https://f-droid.org/packages/me.ash.reader/)
 
-F-Droid releases can not upgrade to other releases and it is compiled, signed and distributed uniformly by [F-Droid](https://f-droid.org/docs/FAQ_-_General/).
+F-Droid releases can not upgrade to other releases and it is compiled, signed
+and distributed uniformly by [F-Droid](https://f-droid.org/docs/FAQ_-_General/).
 
 ## Nightly
 
-We offer Nightly versions for testing purposes. These versions include the latest features and improvements but may not be as stable as our regular releases. Please note that Nightly builds might have bugs and are not recommended for everyday use.
+We offer Nightly versions for testing purposes. These versions include the
+latest features and improvements but may not be as stable as our regular
+releases. Please note that Nightly builds might have bugs and are not
+recommended for everyday use.
 
 You can download the Nightly version from the following link:
 
-<a target="_blank" href="https://github.com/ReadYouApp/ReadYou/actions/workflows/build_commit.yaml">Check Nightly Builds</a>
+<a target="_blank" href="https://github.com/ReadYouApp/ReadYou/actions/workflows/build_commit.yaml">Check
+Nightly Builds</a>
 
-Choose the latest workflow from the GitHub Actions page and download the artifacts from the workflow's summary page (You may require logging in to GitHub).
+Choose the latest workflow from the GitHub Actions page and download the
+artifacts from the workflow's summary page (You may require logging in to
+GitHub).
 
-**Remember to back up your data before trying the Nightly version in case of any issues.**
+**Remember to back up your data before trying the Nightly version in case of any
+issues.**
 
 ## Sponsorship
 
-**Read You** is a free open source software that benefits from the open source community and every user can enjoy it's full functionality for free, so if you appreciate my current work, you can buy me a cup of coffee.☕️
+**Read You** is a free open source software that benefits from the open source
+community and every user can enjoy it's full functionality for free, so if you
+appreciate my current work, you can buy me a cup of coffee.☕️
 
 [<img src="https://s1.ax1x.com/2023/01/12/pSnHqpQ.png" alt="donate" height="80">](https://ash7.io/sponsor)
 
@@ -104,15 +116,21 @@ Thanks for all the love and support.❤️
 
 ## Localization
 
-Thank you to each of the **Read You** translators, and if you would like to contribute, please submit a translation via [Weblate](https://hosted.weblate.org/engage/readyou/).
+Thank you to each of the **Read You** translators, and if you would like to
+contribute, please submit a translation via
+[Weblate](https://hosted.weblate.org/engage/readyou/).
 
 [<img src="https://hosted.weblate.org/widgets/readyou/-/horizontal-auto.svg" alt="" />](https://hosted.weblate.org/engage/readyou/)
 
 ## Build
 
-> Welcome to open a [pull request](https://github.com/ReadYouApp/ReadYou/pulls). [GitHub Actions](https://github.com/ReadYouApp/ReadYou/actions) automatically packages all flavors of apk files for each commit.
+> Welcome to open a [pull request](https://github.com/ReadYouApp/ReadYou/pulls).
+> [GitHub Actions](https://github.com/ReadYouApp/ReadYou/actions) automatically
+> packages all flavors of apk files for each commit.
 
-**Read You** is based on [Jetpack Compose](https://developer.android.com/jetpack/compose) toolkit for building Android's native UI.
+**Read You** is based on
+[Jetpack Compose](https://developer.android.com/jetpack/compose) toolkit for
+building Android's native UI.
 
 1. First you need to get the source code of **Read You**.
 
@@ -120,11 +138,12 @@ Thank you to each of the **Read You** translators, and if you would like to cont
    git clone https://github.com/ReadYouApp/ReadYou.git
    ```
 
-2. Then open it via [Android Studio (latest version)](https://developer.android.com/studio).
+2. Then open it via
+   [Android Studio (latest version)](https://developer.android.com/studio).
 
 3. When you click the `▶ Run` button, it will be built and run automatically.
 
-    > In case of lag, please select Release version build.
+   > In case of lag, please select Release version build.
 
 ## Credits
 
@@ -147,16 +166,20 @@ Thank you to each of the **Read You** translators, and if you would like to cont
 
 [<img src="https://avatars.githubusercontent.com/u/76829190?v=4" width="180" height="180" style="display: block; border: 1px solid #f5f5f5; border-radius: 9999px;"/>](https://github.com/Kyant0)
 
-Thanks to **@Kyant0** for the design inspiration and Monet engine implementation for **Read You**.
+Thanks to **@Kyant0** for the design inspiration and Monet engine implementation
+for **Read You**.
 
 [<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jb_beam.png" width="200" alt="Copyright © 2000-2023 JetBrains s.r.o. JetBrains and the JetBrains logo are registered trademarks of JetBrains s.r.o."/>](https://www.jetbrains.com/)
 
-Thanks to **JetBrains** for allocating free open-source licences for IDEs for **Read You**.
+Thanks to **JetBrains** for allocating free open-source licences for IDEs for
+**Read You**.
 
 [<img src="https://hosted.weblate.org/widgets/readyou/-/287x66-white.png"  width="200"/>](https://hosted.weblate.org/engage/readyou/)
 
-Thanks to **Weblate** for providing free hosting of open source projects for **Read You**.
+Thanks to **Weblate** for providing free hosting of open source projects for
+**Read You**.
 
 ## License
 
-GNU GPL v3.0 © [Read You](https://github.com/ReadYouApp/ReadYou/blob/main/LICENSE)
+GNU GPL v3.0 ©
+[Read You](https://github.com/ReadYouApp/ReadYou/blob/main/LICENSE)

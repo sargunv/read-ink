@@ -44,11 +44,11 @@ Onyx patched AOSP classes in `framework.jar`:
   `EInkHelper.inputEventChangedAsync(...)` and runs per-app scroll handling
   (`OnyxScrollRefreshManager`, `OnyxEpdBypassManager`) depending on the app's
   configured scroll style.
-- `android.onyx.ViewUpdateHelper` is the static API surface. Most methods
-  build a `Parcel` with interface token `android.ui.ISurfaceComposer` and
-  `transact()` a custom code on the `SurfaceFlinger` service: transient update,
-  app-scope update, repaint everything, wait for update finished, display
-  scheme, pen and stroke drawing, and so on.
+- `android.onyx.ViewUpdateHelper` is the static API surface. Most methods build
+  a `Parcel` with interface token `android.ui.ISurfaceComposer` and `transact()`
+  a custom code on the `SurfaceFlinger` service: transient update, app-scope
+  update, repaint everything, wait for update finished, display scheme, pen and
+  stroke drawing, and so on.
 - `android.onyx.optimization.*` is the per-app "E-ink Center" (EAC)
   configuration the system applies to **every** app. `EACRefreshConfig` has
   `updateMode`, `refreshModeIndex`, `supportRegal`, `useGCForNewSurface`,
@@ -57,22 +57,22 @@ Onyx patched AOSP classes in `framework.jar`:
 
 ### Waveform constants (`ViewUpdateHelper`)
 
-| Constant                  | Value      | Meaning                                         |
-| ------------------------- | ---------- | ----------------------------------------------- |
-| `UI_DEFAULT_MODE`         | 5          | Auto: system picks (what generic apps send)     |
-| `UI_DU_MODE`              | 1          | DU: fast, 1-bit, for monochrome changes         |
-| `UI_GU_MODE`              | 2          | GU: partial grayscale update, no flash          |
-| `UI_GC4_MODE`             | 3          | GC4: 4-level full update                        |
-| `UI_A2_PERFORMANCE_MODE`  | 4          | A2: fastest, 1-bit, heavy ghosting (animation)  |
-| `UI_REGAL_MODE`           | 6          | REGAL: partial update with reduced ghosting     |
-| `UI_REGAL_PLUS_MODE`      | 9          | REGAL+                                          |
-| `UI_GC_MODE`              | 98         | GC: full flashing refresh, clears ghosting      |
-| `UI_GCC_MODE`             | 107        | GCC (color variant)                             |
-| `UI_DEEP_GC_MODE`         | 108        | Deep GC: stronger full refresh                  |
-| `UI_A2_QUALITY_MODE`      | 2308       | A2 "quality": animation mode with less ghosting |
-| `UI_DU_QUALITY_MODE`      | 2305       | DU "quality"                                    |
-| `UI_X_A2_MODE`            | 16777220   | A2 with Onyx "X" processing                     |
-| `UI_MONO_A2_MODE`         | 33554436   | A2 with forced monochrome                       |
+| Constant                 | Value    | Meaning                                         |
+| ------------------------ | -------- | ----------------------------------------------- |
+| `UI_DEFAULT_MODE`        | 5        | Auto: system picks (what generic apps send)     |
+| `UI_DU_MODE`             | 1        | DU: fast, 1-bit, for monochrome changes         |
+| `UI_GU_MODE`             | 2        | GU: partial grayscale update, no flash          |
+| `UI_GC4_MODE`            | 3        | GC4: 4-level full update                        |
+| `UI_A2_PERFORMANCE_MODE` | 4        | A2: fastest, 1-bit, heavy ghosting (animation)  |
+| `UI_REGAL_MODE`          | 6        | REGAL: partial update with reduced ghosting     |
+| `UI_REGAL_PLUS_MODE`     | 9        | REGAL+                                          |
+| `UI_GC_MODE`             | 98       | GC: full flashing refresh, clears ghosting      |
+| `UI_GCC_MODE`            | 107      | GCC (color variant)                             |
+| `UI_DEEP_GC_MODE`        | 108      | Deep GC: stronger full refresh                  |
+| `UI_A2_QUALITY_MODE`     | 2308     | A2 "quality": animation mode with less ghosting |
+| `UI_DU_QUALITY_MODE`     | 2305     | DU "quality"                                    |
+| `UI_X_A2_MODE`           | 16777220 | A2 with Onyx "X" processing                     |
+| `UI_MONO_A2_MODE`        | 33554436 | A2 with forced monochrome                       |
 
 The low nibble is the hardware waveform (`EINK_WAVEFORM_MODE_*`: INIT 0, DU 1,
 GC16 2, GC4 3, ANIM/A2 4, AUTO 5, REAGL 6, DU4 8, REAGL_PLUS 9, GCC16 11,
@@ -102,27 +102,28 @@ methods become no-ops). The `UpdateMode` enum (`DU`, `GU`, `GU_FAST`, `GC`,
 `DEEP_GC`, `ANIMATION`, `ANIMATION_QUALITY`, `REGAL`, `REGAL_PLUS`, and so on)
 is mapped to the integer constants above.
 
-Third-party apps can use it: GentleGlow, an unrelated third-party app installed on the test device and
-targeting SDK 35, bundles the same `android.onyx.*` calls.
+Third-party apps can use it: GentleGlow, an unrelated third-party app installed
+on the test device and targeting SDK 35, bundles the same `android.onyx.*`
+calls.
 
 ## How the stock apps use it
 
 Call-site counts of `EpdController` methods, from `dexdump` of each APK:
 
-| Method                                              | Reader | Launcher | Gallery | Dict | Mail |
-| --------------------------------------------------- | -----: | -------: | ------: | ---: | ---: |
-| `setViewDefaultUpdateMode`                          |     49 |       64 |      24 |   23 |   23 |
-| `enableRegal` / `disableRegal`                      |  20/16 |    14/10 |   13/10 | 13/10| 15/10|
-| `applyTransientUpdate` / `clearTransientUpdate`     |   7/9  |    7/11  |   14/18 | 7/10 | 6/10 |
-| `repaintEveryThing`                                 |     20 |        – |       3 |    – |    2 |
-| `applyGCOnce`                                       |      4 |        8 |       3 |    2 |    5 |
-| `resetUpdateMode`                                   |      9 |        4 |       4 |    4 |    4 |
-| `setEpdTurbo`                                       |     10 |        – |       – |    – |    – |
-| `useGCForNewSurface`                                |      3 |        4 |       – |    1 |    – |
-| `waitForUpdateFinished`                             |      – |        – |       – |    1 |    2 |
-| `applyAppScopeUpdate` / `clearAppScopeUpdate`       |   5/6  |        – |       – |    – |    – |
-| `setDisplayScheme`                                  |      3 |        – |       – |    2 |    2 |
-| Pen (`setScreenHandWritingPenState`, `moveTo`, ...) |    yes |      yes |     yes |  yes |  yes |
+| Method                                              | Reader | Launcher | Gallery |  Dict |  Mail |
+| --------------------------------------------------- | -----: | -------: | ------: | ----: | ----: |
+| `setViewDefaultUpdateMode`                          |     49 |       64 |      24 |    23 |    23 |
+| `enableRegal` / `disableRegal`                      |  20/16 |    14/10 |   13/10 | 13/10 | 15/10 |
+| `applyTransientUpdate` / `clearTransientUpdate`     |    7/9 |     7/11 |   14/18 |  7/10 |  6/10 |
+| `repaintEveryThing`                                 |     20 |        – |       3 |     – |     2 |
+| `applyGCOnce`                                       |      4 |        8 |       3 |     2 |     5 |
+| `resetUpdateMode`                                   |      9 |        4 |       4 |     4 |     4 |
+| `setEpdTurbo`                                       |     10 |        – |       – |     – |     – |
+| `useGCForNewSurface`                                |      3 |        4 |       – |     1 |     – |
+| `waitForUpdateFinished`                             |      – |        – |       – |     1 |     2 |
+| `applyAppScopeUpdate` / `clearAppScopeUpdate`       |    5/6 |        – |       – |     – |     – |
+| `setDisplayScheme`                                  |      3 |        – |       – |     2 |     2 |
+| Pen (`setScreenHandWritingPenState`, `moveTo`, ...) |    yes |      yes |     yes |   yes |   yes |
 
 Many of these calls come from Onyx's shared UI kit (`com.onyx.android.sdk.kui`),
 bundled in every app. The recurring idioms:
@@ -136,18 +137,18 @@ bundled in every app. The recurring idioms:
    they disappear.
 3. **Fast mode while moving.** `FastModeController` calls
    `applyTransientUpdate(UpdateMode.ANIMATION_QUALITY)` once a drag moves at
-   least 5px (`MIN_A2_TRIGGER_DISTANCE`), and
-   `clearTransientUpdate(true)` 3 seconds after the motion stops (or
-   immediately). `ViewDragHelper` and `ItemDragHelper` do the same for drags.
-   The Clock app's stopwatch turns fast mode on while it ticks.
+   least 5px (`MIN_A2_TRIGGER_DISTANCE`), and `clearTransientUpdate(true)` 3
+   seconds after the motion stops (or immediately). `ViewDragHelper` and
+   `ItemDragHelper` do the same for drags. The Clock app's stopwatch turns fast
+   mode on while it ticks.
 4. **Full refresh once motion settles.** `OnyxLinearSnapHelper` enters fast mode
-   during a fling, then calls `clearTransientUpdate(false)` and
-   `applyGCOnce()` on a debounce after scrolling stops. The ghosting from the
-   fast frames is wiped with a single flash.
+   during a fling, then calls `clearTransientUpdate(false)` and `applyGCOnce()`
+   on a debounce after scrolling stops. The ghosting from the fast frames is
+   wiped with a single flash.
 5. **Full refresh after big content changes.** The Reader calls
    `repaintEveryThing()` 20 times (page turns, layout changes), and apps call
-   `applyGCOnce()` after navigation. `useGCForNewSurface(true)` makes the
-   system flash when a new window surface appears.
+   `applyGCOnce()` after navigation. `useGCForNewSurface(true)` makes the system
+   flash when a new window surface appears.
 6. **Wait for the panel.** `OnyxAppCompatActivity.dismissProgressDialog` calls
    `waitForUpdateFinished()` first, so the dialog does not vanish mid-update and
    leave a ghost.
@@ -158,8 +159,8 @@ bundled in every app. The recurring idioms:
    and backs off if the user already chose a fast system mode.
 
 Beyond refresh calls, a large part of the "Boox apps look better" effect is
-design: flat black and white, high contrast, hairline borders instead of
-shadows and tonal surfaces, no ripples or animations, and no spinning progress
+design: flat black and white, high contrast, hairline borders instead of shadows
+and tonal surfaces, no ripples or animations, and no spinning progress
 indicators. The Clock app is a fork of Simple Mobile Tools Clock; apart from the
 stopwatch, its UI is ordinary Android with Onyx styling.
 
@@ -205,6 +206,7 @@ Useful files in the decompiled output:
   reflection table of every hidden method
 - `com/onyx/android/sdk/kui/utils/FastModeController.java`,
   `OnyxLinearSnapHelper.java`, `kui/dialog/OnyxBaseDialog.java`: the idioms
-- `android/onyx/ViewUpdateHelper.java`: constants and SurfaceFlinger transactions
+- `android/onyx/ViewUpdateHelper.java`: constants and SurfaceFlinger
+  transactions
 - `android/view/ViewRootImpl.java` (`addEpdc`, `deliverInputEvent`): per-frame
   waveform plumbing
