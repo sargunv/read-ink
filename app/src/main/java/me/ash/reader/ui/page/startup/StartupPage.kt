@@ -1,16 +1,17 @@
 package me.ash.reader.ui.page.startup
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Balance
-import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,27 +22,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.ExtendedFloatingActionButton
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.Text
-import dev.sargunv.ink.legacy.TextButton
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.Dialog
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.InlineLink
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextAction
 import kotlinx.coroutines.launch
 import me.ash.reader.R
-import me.ash.reader.ui.component.base.DisplayText
-import me.ash.reader.ui.component.base.DynamicSVGImage
-import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.component.base.RYScaffold
-import me.ash.reader.ui.component.base.Tips
 import me.ash.reader.ui.ext.DataStoreKey
 import me.ash.reader.ui.ext.dataStore
 import me.ash.reader.ui.ext.put
-import me.ash.reader.ui.page.common.RouteName
-import me.ash.reader.ui.svg.SVGString
-import me.ash.reader.ui.svg.WELCOME
 
+/**
+ * The first page: a title and a few lines of Literata, as a book's first page, a link to the terms
+ * of service and privacy policy, and one primary button that agrees and continues. The terms open
+ * in a dialog that can agree too.
+ */
 @Composable
 fun StartupPage(
     //    navController: NavHostController,
@@ -51,90 +54,85 @@ fun StartupPage(
     val scope = rememberCoroutineScope()
     var tosVisible by remember { mutableStateOf(false) }
 
-    RYScaffold(
-        content = {
-            LazyColumn(modifier = Modifier.navigationBarsPadding()) {
-                item {
-                    Spacer(modifier = Modifier.height(64.dp))
-                    DisplayText(text = stringResource(R.string.welcome), desc = "")
-                }
-                item {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    DynamicSVGImage(
-                        modifier = Modifier.padding(horizontal = 60.dp),
-                        svgImageString = SVGString.WELCOME,
-                        contentDescription = stringResource(R.string.color_and_style),
-                    )
-                }
-                item {
-                    Tips(
-                        modifier = Modifier.padding(top = 40.dp),
-                        text = stringResource(R.string.read_ink_tos_tips),
-                    )
-                }
-                item {
-                    TextButton(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        onClick = { tosVisible = true },
-                    ) {
-                        Text(
-                            text = AnnotatedString.fromHtml(stringResource(R.string.browse_tos_tips)),
-                            style = InkTheme.typography.bodySmall,
-                            color = InkTheme.colors.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(100.dp))
-                }
-            }
-        },
-        bottomBar = null,
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                modifier = Modifier.navigationBarsPadding(),
-                onClick = {
-                    onNavigateToFeeds()
-                    scope.launch { context.dataStore.put(DataStoreKey.isFirstLaunch, false) }
-                },
-                icon = { Icon(Icons.Rounded.CheckCircleOutline, stringResource(R.string.agree)) },
-                text = { Text(text = stringResource(R.string.agree)) },
-            )
-        },
-    )
+    val onAgree = {
+        onNavigateToFeeds()
+        scope.launch { context.dataStore.put(DataStoreKey.isFirstLaunch, false) }
+        Unit
+    }
 
-    RYDialog(
-        visible = tosVisible,
-        onDismissRequest = { tosVisible = false },
-        icon = {
-            Icon(
-                imageVector = Icons.Rounded.Balance,
-                contentDescription = stringResource(R.string.change_log),
+    RYScaffold {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp)
+        ) {
+            Spacer(modifier = Modifier.height(96.dp))
+            Text(
+                text = stringResource(R.string.welcome),
+                style = InkTheme.type.title,
             )
-        },
-        title = { Text(text = stringResource(R.string.terms_of_service)) },
-        text = {
-            SelectionContainer {
-                Text(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    text = AnnotatedString.fromHtml(stringResource(R.string.read_ink_tos_content)),
-                    style = InkTheme.typography.bodySmall,
-                    color = InkTheme.colors.onSurfaceVariant,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onNavigateToFeeds()
-                    scope.launch { context.dataStore.put(DataStoreKey.isFirstLaunch, false) }
-                }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.read_ink_tos_tips),
+                style = InkTheme.type.entry,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            val linkText = stringResource(R.string.ink_startup_terms_link)
+            val sentence = stringResource(R.string.ink_startup_terms_sentence, linkText)
+            InlineLink(
+                text = buildAnnotatedString {
+                    val start = sentence.indexOf(linkText)
+                    if (start < 0) {
+                        withLink(LinkAnnotation.Clickable("terms") { tosVisible = true }) {
+                            append(sentence)
+                        }
+                    } else {
+                        append(sentence.substring(0, start))
+                        withLink(LinkAnnotation.Clickable("terms") { tosVisible = true }) {
+                            append(linkText)
+                        }
+                        append(sentence.substring(start + linkText.length))
+                    }
+                },
+                style = InkTheme.type.entry,
+            )
+            Spacer(modifier = Modifier.height(40.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
             ) {
-                Text(text = stringResource(R.string.agree))
+                Button(onClick = onAgree) {
+                    Text(text = stringResource(R.string.ink_startup_continue))
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = { tosVisible = false }) {
-                Text(text = stringResource(R.string.cancel))
-            }
-        },
-    )
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+
+    if (tosVisible) {
+        Dialog(
+            onDismissRequest = { tosVisible = false },
+            title = { Text(text = stringResource(R.string.terms_of_service)) },
+            body = {
+                SelectionContainer {
+                    Text(
+                        text = AnnotatedString.fromHtml(
+                            stringResource(R.string.read_ink_tos_content)
+                        ),
+                        style = InkTheme.type.meta,
+                    )
+                }
+            },
+            actions = {
+                TextAction(onClick = { tosVisible = false }) {
+                    Text(text = stringResource(R.string.cancel))
+                }
+                Button(onClick = onAgree) {
+                    Text(text = stringResource(R.string.agree))
+                }
+            },
+        )
+    }
 }
