@@ -1,39 +1,25 @@
 package me.ash.reader.ui.page.home.feeds.accounts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.ChoiceMenuItem
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Menu
+import dev.sargunv.ink.MenuAnchor
+import dev.sargunv.ink.MenuDivider
+import dev.sargunv.ink.MenuItem
 import me.ash.reader.R
 import me.ash.reader.domain.model.account.Account
-import me.ash.reader.ui.component.base.RYDialog
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The account menu that the home masthead ("Read Ink ⌄") opens: the accounts, with a check on the
+ * current one, then "Account settings" and "Manage accounts…". Choosing another account switches
+ * to it. Menus carry no icons, so the account types' icons are gone.
+ *
+ * Call it from the tabs slot under the masthead: the menu hangs from the tabs' rule at the rule
+ * extent's start, mirroring the overflow menu at the end.
+ */
 @Composable
 fun AccountsTab(
     modifier: Modifier = Modifier,
@@ -45,116 +31,34 @@ fun AccountsTab(
     onClickManage: () -> Unit = {},
     onDismissRequest: () -> Unit = {},
 ) {
-    RYDialog(
-        modifier = modifier,
-        visible = visible,
+    Menu(
+        expanded = visible,
         onDismissRequest = onDismissRequest,
-        icon = { Icon(imageVector = Icons.Outlined.People, contentDescription = null) },
-        title = { Text(text = stringResource(R.string.accounts)) },
-        text = {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start),
-                verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-            ) {
-                accounts.forEach { account ->
-                    val selected = account.id == currentAccountId
-                    Column(
-                        modifier =
-                            Modifier
-                                .clip(InkTheme.shapes.medium)
-                                .clickable {
-                                    if (selected) onClickSettings() else onAccountSwitch(account)
-                                }
-                                .padding(8.dp)
-                    ) {
-                        IconContainer(selected = selected) {
-                            AccountIcon(account = account, selected = selected)
-                        }
-                        AccountLabel(account.name)
-                    }
-                }
-                Column(
-                    modifier =
-                        Modifier
-                            .clip(InkTheme.shapes.medium)
-                            .clickable(onClick = onClickManage)
-                            .padding(8.dp)
-                ) {
-                    IconContainer(selected = false) {
-                        Icon(Icons.Rounded.Add, null, modifier = Modifier.size(24.dp))
-                    }
-                    AccountLabel(stringResource(R.string.add))
-                }
-            }
-        },
-        confirmButton = {},
-    )
-}
-
-@Composable
-private fun IconContainer(
-    modifier: Modifier = Modifier,
-    selected: Boolean,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier =
-            modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .then(
-                    if (selected) {
-                        Modifier.background(InkTheme.colors.primary)
-                    } else {
-                        Modifier
-                            .background(InkTheme.colors.surface)
-                            .border(1.dp, InkTheme.colors.outline, CircleShape)
-                    }
-                ),
-        contentAlignment = Alignment.Center,
+        anchor = MenuAnchor.BelowRowAtBlockStart(
+            blockStart = InkTheme.space.ruleInset,
+            // Overlap the tabs' rule, so the menu's top border sits on it.
+            blockBottom = InkTheme.stroke.rule,
+        ),
+        modifier = modifier,
     ) {
-        content()
-    }
-}
-
-@Composable
-private fun AccountIcon(account: Account, selected: Boolean) {
-    val icon = account.type.toIcon().takeIf { it is ImageVector }?.let { it as ImageVector }
-    val iconPainter = account.type.toIcon().takeIf { it is Painter }?.let { it as Painter }
-    val contentColor =
-        if (selected) InkTheme.colors.onPrimary
-        else InkTheme.colors.onSurface
-
-    if (icon != null) {
-        Icon(
-            modifier = Modifier.size(24.dp),
-            imageVector = icon,
-            contentDescription = account.name,
-            tint = contentColor,
-        )
-    } else {
-        iconPainter?.let {
-            Icon(
-                modifier = Modifier.size(24.dp),
-                painter = it,
-                contentDescription = account.name,
-                tint = contentColor,
+        accounts.forEach { account ->
+            val selected = account.id == currentAccountId
+            ChoiceMenuItem(
+                text = account.name,
+                selected = selected,
+                onClick = { if (selected) onDismissRequest() else onAccountSwitch(account) },
             )
         }
+        MenuDivider()
+        if (currentAccountId != null) {
+            MenuItem(
+                text = stringResource(R.string.ink_feeds_account_settings),
+                onClick = onClickSettings,
+            )
+        }
+        MenuItem(
+            text = stringResource(R.string.ink_feeds_manage_accounts),
+            onClick = onClickManage,
+        )
     }
-}
-
-@Composable
-private fun AccountLabel(text: String, modifier: Modifier = Modifier) {
-    Text(
-        modifier = modifier
-            .padding(top = 6.dp)
-            .width(52.dp),
-        textAlign = TextAlign.Center,
-        text = text,
-        style = InkTheme.typography.bodySmall.merge(fontSize = 11.sp, letterSpacing = 0.sp),
-        color = InkTheme.colors.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }

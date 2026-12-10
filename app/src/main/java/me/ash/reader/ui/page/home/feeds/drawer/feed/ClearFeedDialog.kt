@@ -1,17 +1,11 @@
 package me.ash.reader.ui.page.home.feeds.drawer.feed
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.Text
-import dev.sargunv.ink.legacy.TextButton
+import dev.sargunv.ink.ConfirmDialog
 import me.ash.reader.R
-import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.showToast
 
@@ -23,51 +17,22 @@ fun ClearFeedDialog(
 ) {
     val context = LocalContext.current
     val feedOptionUiState = feedOptionViewModel.feedOptionUiState.collectAsStateValue()
-    val scope = rememberCoroutineScope()
     val toastString = stringResource(R.string.clear_articles_in_feed_toast, feedName)
 
-    RYDialog(
-        visible = feedOptionUiState.clearDialogVisible,
-        onDismissRequest = {
-            feedOptionViewModel.hideClearDialog()
-        },
-        icon = {
-            Icon(
-                imageVector = Icons.Outlined.DeleteSweep,
-                contentDescription = stringResource(R.string.clear_articles),
-            )
-        },
-        title = {
-            Text(text = stringResource(R.string.clear_articles))
-        },
-        text = {
-            Text(text = stringResource(R.string.clear_articles_feed_tips, feedName))
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    feedOptionViewModel.clearFeed {
-                        feedOptionViewModel.hideClearDialog()
-                        onConfirm()
-                        context.showToast(toastString)
-                    }
-                }
-            ) {
-                Text(
-                    text = stringResource(R.string.clear),
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = {
+    if (feedOptionUiState.clearDialogVisible) {
+        ConfirmDialog(
+            onDismissRequest = { feedOptionViewModel.hideClearDialog() },
+            title = stringResource(R.string.ink_feeds_clear_title, feedName),
+            text = stringResource(R.string.ink_feeds_clear_text),
+            dismissLabel = stringResource(R.string.ink_feeds_keep),
+            confirmLabel = stringResource(R.string.clear_articles),
+            onConfirm = {
+                feedOptionViewModel.clearFeed {
                     feedOptionViewModel.hideClearDialog()
+                    onConfirm()
+                    context.showToast(toastString)
                 }
-            ) {
-                Text(
-                    text = stringResource(R.string.cancel),
-                )
-            }
-        },
-    )
+            },
+        )
+    }
 }

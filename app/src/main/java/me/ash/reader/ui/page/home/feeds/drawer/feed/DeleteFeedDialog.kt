@@ -1,17 +1,11 @@
 package me.ash.reader.ui.page.home.feeds.drawer.feed
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.Text
-import dev.sargunv.ink.legacy.TextButton
+import dev.sargunv.ink.ConfirmDialog
 import me.ash.reader.R
-import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.showToast
 
@@ -23,51 +17,22 @@ fun DeleteFeedDialog(
 ) {
     val context = LocalContext.current
     val feedOptionUiState = feedOptionViewModel.feedOptionUiState.collectAsStateValue()
-    val scope = rememberCoroutineScope()
     val toastString = stringResource(R.string.delete_toast, feedName)
 
-    RYDialog(
-        visible = feedOptionUiState.deleteDialogVisible,
-        onDismissRequest = {
-            feedOptionViewModel.hideDeleteDialog()
-        },
-        icon = {
-            Icon(
-                imageVector = Icons.Outlined.DeleteForever,
-                contentDescription = stringResource(R.string.unsubscribe),
-            )
-        },
-        title = {
-            Text(text = stringResource(R.string.unsubscribe))
-        },
-        text = {
-            Text(text = stringResource(R.string.unsubscribe_tips, feedName))
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    feedOptionViewModel.delete {
-                        feedOptionViewModel.hideDeleteDialog()
-                        onConfirm()
-                        context.showToast(toastString)
-                    }
-                }
-            ) {
-                Text(
-                    text = stringResource(R.string.unsubscribe),
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = {
+    if (feedOptionUiState.deleteDialogVisible) {
+        ConfirmDialog(
+            onDismissRequest = { feedOptionViewModel.hideDeleteDialog() },
+            title = stringResource(R.string.ink_feeds_unsubscribe_title, feedName),
+            text = stringResource(R.string.ink_feeds_unsubscribe_text),
+            dismissLabel = stringResource(R.string.ink_feeds_keep),
+            confirmLabel = stringResource(R.string.unsubscribe),
+            onConfirm = {
+                feedOptionViewModel.delete {
                     feedOptionViewModel.hideDeleteDialog()
+                    onConfirm()
+                    context.showToast(toastString)
                 }
-            ) {
-                Text(
-                    text = stringResource(R.string.cancel),
-                )
-            }
-        },
-    )
+            },
+        )
+    }
 }

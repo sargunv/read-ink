@@ -1,237 +1,66 @@
 package me.ash.reader.ui.page.home.feeds
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.OpenInBrowser
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.OutlinedIconButton
-import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
-import me.ash.reader.domain.model.group.Group
-import me.ash.reader.ui.component.base.RYSelectionChip
-import me.ash.reader.ui.component.base.Subtitle
 
+/**
+ * The reading options of a feed, or of every feed in a group, as switch rows on its settings page
+ * (Paper's `18-feed-settings`): Full article text, Open in browser and Notifications. Each row
+ * toggles in place. Full article text and Open in browser exclude each other; the callers' view
+ * models turn one off when the other goes on.
+ *
+ * Upstream showed these as chips in a bottom sheet with the group chips and the clear and
+ * unsubscribe actions; Paper puts switches on a page and actions in the long-press menu.
+ *
+ * @param forGroup describe the options as applying to every feed in a group.
+ * @param showLastHairline whether the last row draws its hairline; leave it off before a section
+ *   heading or the end of the page.
+ */
 @Composable
 fun FeedOptionView(
     modifier: Modifier = Modifier,
-    link: String = "",
-    groups: List<Group> = emptyList(),
     selectedAllowNotificationPreset: Boolean = false,
     selectedParseFullContentPreset: Boolean = false,
     selectedOpenInBrowserPreset: Boolean = false,
-    isMoveToGroup: Boolean = false,
-    showGroup: Boolean = true,
-    showUnsubscribe: Boolean = true,
-    notSubscribeMode: Boolean = false,
-    selectedGroupId: String = "",
+    forGroup: Boolean = false,
+    showLastHairline: Boolean = false,
     allowNotificationPresetOnClick: () -> Unit = {},
     parseFullContentPresetOnClick: () -> Unit = {},
     openInBrowserPresetOnClick: () -> Unit = {},
-    clearArticlesOnClick: () -> Unit = {},
-    unsubscribeOnClick: () -> Unit = {},
-    onGroupClick: (groupId: String) -> Unit = {},
-    onAddNewGroup: () -> Unit = {},
-    onFeedUrlClick: () -> Unit = {},
-    onFeedUrlLongClick: () -> Unit = {},
 ) {
-
-    Column(modifier = modifier.verticalScroll(rememberScrollState())) {
-        EditableUrl(text = link, onClick = onFeedUrlClick, onLongClick = onFeedUrlLongClick)
-        Spacer(modifier = Modifier.height(26.dp))
-
-        Preset(
-            selectedAllowNotificationPreset = selectedAllowNotificationPreset,
-            selectedParseFullContentPreset = selectedParseFullContentPreset,
-            selectedOpenInBrowserPreset = selectedOpenInBrowserPreset,
-            showUnsubscribe = showUnsubscribe,
-            notSubscribeMode = notSubscribeMode,
-            allowNotificationPresetOnClick = allowNotificationPresetOnClick,
-            parseFullContentPresetOnClick = parseFullContentPresetOnClick,
-            openInBrowserPresetOnClick = openInBrowserPresetOnClick,
-            clearArticlesOnClick = clearArticlesOnClick,
-            unsubscribeOnClick = unsubscribeOnClick,
+    Column(modifier = modifier) {
+        SettingsRow(
+            title = stringResource(R.string.ink_feeds_full_article_text),
+            description = stringResource(
+                if (forGroup) R.string.ink_feeds_group_full_article_text_desc
+                else R.string.ink_feeds_full_article_text_desc
+            ),
+            end = SettingsRowEnd.Switch(selectedParseFullContentPreset),
+            onClick = parseFullContentPresetOnClick,
         )
-
-        if (showGroup) {
-            Spacer(modifier = Modifier.height(26.dp))
-
-            AddToGroup(
-                isMoveToGroup = isMoveToGroup,
-                groups = groups,
-                selectedGroupId = selectedGroupId,
-                onGroupClick = onGroupClick,
-                onAddNewGroup = onAddNewGroup,
-            )
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun EditableUrl(text: String, onClick: () -> Unit, onLongClick: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        Text(
-            modifier =
-                Modifier.clip(InkTheme.shapes.small)
-                    .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                    .padding(horizontal = 4.dp, vertical = 2.dp),
-            text = text,
-            color = InkTheme.colors.onSurfaceVariant,
-            style = InkTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+        SettingsRow(
+            title = stringResource(R.string.open_in_browser),
+            description = stringResource(
+                if (forGroup) R.string.ink_feeds_group_open_in_browser_desc
+                else R.string.ink_feeds_open_in_browser_desc
+            ),
+            end = SettingsRowEnd.Switch(selectedOpenInBrowserPreset),
+            onClick = openInBrowserPresetOnClick,
         )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun Preset(
-    selectedAllowNotificationPreset: Boolean = false,
-    selectedParseFullContentPreset: Boolean = false,
-    selectedOpenInBrowserPreset: Boolean = false,
-    showUnsubscribe: Boolean = true,
-    notSubscribeMode: Boolean = false,
-    allowNotificationPresetOnClick: () -> Unit = {},
-    parseFullContentPresetOnClick: () -> Unit = {},
-    openInBrowserPresetOnClick: () -> Unit = {},
-    clearArticlesOnClick: () -> Unit = {},
-    unsubscribeOnClick: () -> Unit = {},
-) {
-    Subtitle(text = stringResource(R.string.reading_page))
-    Spacer(modifier = Modifier.height(10.dp))
-    // Read Ink: wrap instead of scrolling sideways; a clipped chip in a narrow dialog looks
-    // broken on e-ink, and horizontal drags are costly.
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start),
-        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-    ) {
-        RYSelectionChip(
-            modifier = Modifier,
-            content = stringResource(R.string.parse_full_content),
-            selected = selectedParseFullContentPreset,
-            selectedIcon = {
-                Icon(
-                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
-                    imageVector = Icons.AutoMirrored.Outlined.Article,
-                    contentDescription = stringResource(R.string.parse_full_content),
-                )
-            },
-        ) {
-            parseFullContentPresetOnClick()
-        }
-        RYSelectionChip(
-            modifier = Modifier,
-            content = stringResource(R.string.open_in_browser),
-            selected = selectedOpenInBrowserPreset,
-            selectedIcon = {
-                Icon(
-                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
-                    imageVector = Icons.Outlined.OpenInBrowser,
-                    contentDescription = stringResource(R.string.open_in_browser),
-                )
-            },
-        ) {
-            openInBrowserPresetOnClick()
-        }
-    }
-    Spacer(modifier = Modifier.height(26.dp))
-
-    Subtitle(text = stringResource(R.string.preset))
-    Spacer(modifier = Modifier.height(10.dp))
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start),
-        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-    ) {
-        RYSelectionChip(
-            modifier = Modifier,
-            content = stringResource(R.string.allow_notification),
-            selected = selectedAllowNotificationPreset,
-            selectedIcon = {
-                Icon(
-                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
-                    imageVector = Icons.Outlined.Notifications,
-                    contentDescription = stringResource(R.string.allow_notification),
-                )
-            },
-        ) {
-            allowNotificationPresetOnClick()
-        }
-        if (notSubscribeMode) {
-            RYSelectionChip(
-                modifier = Modifier,
-                content = stringResource(R.string.clear_articles),
-                selected = false,
-            ) {
-                clearArticlesOnClick()
-            }
-            if (showUnsubscribe) {
-                RYSelectionChip(
-                    modifier = Modifier,
-                    content = stringResource(R.string.unsubscribe),
-                    selected = false,
-                ) {
-                    unsubscribeOnClick()
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AddToGroup(
-    isMoveToGroup: Boolean = false,
-    groups: List<Group>,
-    selectedGroupId: String,
-    onGroupClick: (groupId: String) -> Unit = {},
-    onAddNewGroup: () -> Unit = {},
-) {
-    Subtitle(
-        text = stringResource(if (isMoveToGroup) R.string.move_to_group else R.string.add_to_group)
-    )
-    Spacer(modifier = Modifier.height(10.dp))
-
-    // Read Ink: always wrap, like the presets above, instead of scrolling sideways past six groups;
-    // the view scrolls vertically already.
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start),
-        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-    ) {
-        groups.forEach {
-            RYSelectionChip(
-                modifier = Modifier,
-                content = it.name,
-                selected = it.id == selectedGroupId,
-            ) {
-                onGroupClick(it.id)
-            }
-        }
-        NewGroupButton(onAddNewGroup, Modifier.align(Alignment.CenterVertically))
-    }
-}
-
-@Composable
-private fun NewGroupButton(onAddNewGroup: () -> Unit, modifier: Modifier) {
-    OutlinedIconButton(onClick = onAddNewGroup, modifier = modifier.size(36.dp)) {
-        Icon(
-            modifier = Modifier.size(20.dp),
-            imageVector = Icons.Outlined.Add,
-            contentDescription = stringResource(R.string.create_new_group),
+        SettingsRow(
+            title = stringResource(R.string.notifications),
+            description = stringResource(
+                if (forGroup) R.string.ink_feeds_group_notifications_desc
+                else R.string.ink_feeds_notifications_desc
+            ),
+            end = SettingsRowEnd.Switch(selectedAllowNotificationPreset),
+            onClick = allowNotificationPresetOnClick,
+            showHairline = showLastHairline,
         )
     }
 }

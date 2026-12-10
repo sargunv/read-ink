@@ -1,92 +1,86 @@
 package me.ash.reader.ui.page.home.feeds
 
+import android.content.Context
+import android.text.format.DateFormat
+import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.UnfoldLess
-import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastAny
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.eventFlow
 import androidx.work.WorkInfo
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.IconButton
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.PullToRefreshBox
-import dev.sargunv.ink.legacy.PullToRefreshDefaults
-import dev.sargunv.ink.legacy.Text
-import dev.sargunv.ink.legacy.TopAppBar
-import dev.sargunv.ink.legacy.rememberModalBottomSheetState
-import kotlin.collections.set
+import dev.sargunv.ink.TopBar
+import dev.sargunv.ink.TopBarMasthead
+import dev.sargunv.ink.icons.InkIcons
+import java.util.Date
 import kotlinx.coroutines.launch
 import me.ash.reader.R
+import me.ash.reader.domain.model.feed.Feed
+import me.ash.reader.domain.model.general.Filter
+import me.ash.reader.domain.model.group.Group
+import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.infrastructure.preference.LocalFeedsFilterBarPadding
 import me.ash.reader.infrastructure.preference.LocalFeedsFilterBarStyle
 import me.ash.reader.infrastructure.preference.LocalFeedsFilterBarTonalElevation
 import me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand
-import me.ash.reader.infrastructure.preference.LocalFeedsGroupListTonalElevation
 import me.ash.reader.infrastructure.preference.LocalFeedsTopBarTonalElevation
-import me.ash.reader.infrastructure.preference.LocalNewVersionNumber
-import me.ash.reader.infrastructure.preference.LocalSkipVersionNumber
 import me.ash.reader.ui.component.FilterBar
-import me.ash.reader.ui.component.base.DisplayText
 import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
-import me.ash.reader.ui.component.scrollbar.drawVerticalScrollIndicator
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.ext.collectAsStateValue
-import me.ash.reader.ui.ext.currentAccountId
 import me.ash.reader.ui.ext.findActivity
-import me.ash.reader.ui.ext.getCurrentVersion
-import me.ash.reader.ui.page.common.RouteName
 import me.ash.reader.ui.page.home.feeds.accounts.AccountsTab
-import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionDrawer
-import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionDrawer
+import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionDialogs
+import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionMenu
+import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionViewModel
+import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionDialogs
+import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionMenu
+import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionViewModel
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeDialog
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.settings.accounts.AccountViewModel
 
+/**
+ * The feeds home (Paper's `06-feeds`): a table of contents under the masthead and the Unread /
+ * Starred / All tabs. "All unread" opens every article; then each group, with a chevron that folds
+ * it, its name that opens it, and its feeds indented beneath. A long-press on a feed or a group
+ * opens its action menu. The masthead opens the account menu, and the bar holds sync, subscribe
+ * and settings.
+ */
 @Composable
 fun FeedsPage(
     //    navController: NavHostController,
     accountViewModel: AccountViewModel = hiltViewModel(),
     feedsViewModel: FeedsViewModel = hiltViewModel(),
     subscribeViewModel: SubscribeViewModel = hiltViewModel(),
+    feedOptionViewModel: FeedOptionViewModel = hiltViewModel(),
+    groupOptionViewModel: GroupOptionViewModel = hiltViewModel(),
     navigateToSettings: () -> Unit,
     navigationToFlow: () -> Unit,
     navigateToAccountList: () -> Unit,
@@ -94,13 +88,11 @@ fun FeedsPage(
     navigateToFeedSettings: (feedId: String) -> Unit = {},
     navigateToGroupSettings: (groupId: String) -> Unit = {},
 ) {
-    var accountTabVisible by remember { mutableStateOf(false) }
+    var accountTabVisible by rememberSaveable { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val hapticFeedback = LocalHapticFeedback.current
     val topBarTonalElevation = LocalFeedsTopBarTonalElevation.current
-    val groupListTonalElevation = LocalFeedsGroupListTonalElevation.current
     val groupListExpand = LocalFeedsGroupListExpand.current
     val filterBarStyle = LocalFeedsFilterBarStyle.current
     val filterBarPadding = LocalFeedsFilterBarPadding.current
@@ -110,17 +102,9 @@ fun FeedsPage(
 
     val feedsUiState = feedsViewModel.feedsUiState.collectAsStateValue()
     val filterState = feedsViewModel.filterStateFlow.collectAsStateValue()
-    val importantSum = feedsUiState.importantSum
     val groupWithFeedList = feedsViewModel.groupWithFeedsListFlow.collectAsStateValue()
     val groupsVisible: SnapshotStateMap<String, Boolean> = feedsUiState.groupsVisible
-    val hasGroupVisible by
-        remember(groupWithFeedList) {
-            derivedStateOf { groupWithFeedList.fastAny { groupsVisible[it.group.id] == true } }
-        }
 
-    val newVersion = LocalNewVersionNumber.current
-    val skipVersion = LocalSkipVersionNumber.current
-    val currentVersion = remember { context.getCurrentVersion() }
     val listState =
         if (groupWithFeedList.isNotEmpty()) feedsUiState.listState else rememberLazyListState()
 
@@ -151,230 +135,250 @@ fun FeedsPage(
         feedsViewModel.syncWorkLiveData.observe(owner) { workInfoList ->
             workInfoList.let {
                 isSyncing = it.any { workInfo -> workInfo.state == WorkInfo.State.RUNNING }
+                feedsViewModel.onSyncingChanged(isSyncing)
             }
         }
         onDispose { feedsViewModel.syncWorkLiveData.removeObservers(owner) }
     }
 
-    fun expandAllGroups() {
-        groupWithFeedList.forEach { groupWithFeed -> groupsVisible[groupWithFeed.group.id] = true }
-    }
-
-    fun collapseAllGroups() {
-        groupWithFeedList.forEach { groupWithFeed -> groupsVisible[groupWithFeed.group.id] = false }
-    }
-
-    val groupDrawerState = rememberModalBottomSheetState()
-    val feedDrawerState = rememberModalBottomSheetState()
-
     BackHandler(true) { context.findActivity()?.moveTaskToBack(false) }
 
-    RYScaffold(
+    val currentAccountId = feedsUiState.account?.id
+
+    FeedsPageContent(
+        masthead = feedsUiState.account?.name ?: stringResource(R.string.read_you),
+        status = syncStatus(isSyncing = isSyncing, syncedAt = feedsUiState.syncedAt),
+        filter = filterState.filter,
+        importantCount = feedsUiState.importantCount,
+        groupWithFeedList = groupWithFeedList,
+        isExpanded = { groupsVisible[it.id] ?: groupListExpand.value },
+        listState = listState,
+        showSubscribe = subscribeViewModel.rssService.get().addSubscription,
         topBarTonalElevation = topBarTonalElevation.value.dp,
-        //        containerTonalElevation = groupListTonalElevation.value.dp,
-        topBar = {
-            TopAppBar(
-                modifier =
-                    Modifier.clickable(
-                        onClick = {
-                            scope.launch {
-                                if (listState.firstVisibleItemIndex != 0) {
-                                    listState.scrollToItem(0)
-                                }
-                            }
-                        },
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                    ),
-                title = {
-                    if (isSyncing) {
-                        Text(
-                            text = stringResource(R.string.syncing),
-                            color = InkTheme.colors.onSurfaceVariant,
-                            style = InkTheme.typography.bodyMedium,
-                        )
-                    }
+        filterBarStyle = filterBarStyle.value,
+        filterBarPadding = filterBarPadding.dp,
+        filterBarTonalElevation = filterBarTonalElevation.value.dp,
+        onMastheadClick = { accountTabVisible = true },
+        // The sync glyph stays the same while a sync runs, so nothing blinks; the status line says
+        // it is running, and another tap does nothing.
+        onSync = { if (!isSyncing) doSync() },
+        onSubscribe = { subscribeViewModel.showDrawer() },
+        onSettings = navigateToSettings,
+        onFilterChange = { feedsViewModel.changeFilter(filterState.copy(filter = it)) },
+        onAllClick = {
+            feedsViewModel.changeFilter(filterState.copy(group = null, feed = null))
+            navigationToFlow()
+        },
+        onGroupClick = { group ->
+            feedsViewModel.changeFilter(filterState.copy(group = group, feed = null))
+            navigationToFlow()
+        },
+        onGroupExpandedChange = { group, expanded -> groupsVisible[group.id] = expanded },
+        onGroupLongClick = { groupOptionViewModel.selectGroup(it) },
+        onFeedClick = { feed ->
+            feedsViewModel.changeFilter(filterState.copy(feed = feed, group = null))
+            navigationToFlow()
+        },
+        onFeedLongClick = { feedOptionViewModel.selectFeed(it) },
+        accountMenu = {
+            AccountsTab(
+                visible = accountTabVisible,
+                accounts = accounts,
+                currentAccountId = currentAccountId,
+                onAccountSwitch = {
+                    accountViewModel.switchAccount(it) { accountTabVisible = false }
                 },
-                navigationIcon = {
-                    FeedbackIconButton(
-                        modifier = Modifier.size(20.dp),
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = stringResource(R.string.settings),
-                        tint = InkTheme.colors.onSurface,
-                        showBadge = newVersion.whetherNeedUpdate(currentVersion, skipVersion),
-                    ) {
-                        navigateToSettings()
-                    }
+                onClickSettings = {
+                    accountTabVisible = false
+                    currentAccountId?.let(navigateToAccountDetail)
                 },
-                actions = {
-                    FeedbackIconButton(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(R.string.refresh),
-                        tint = InkTheme.colors.onSurface,
-                        enabled = !isSyncing,
-                        onClick = doSync,
-                    )
-                    if (subscribeViewModel.rssService.get().addSubscription) {
-                        FeedbackIconButton(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.subscribe),
-                            tint = InkTheme.colors.onSurface,
-                        ) {
-                            subscribeViewModel.showDrawer()
-                        }
-                    }
+                onClickManage = {
+                    accountTabVisible = false
+                    navigateToAccountList()
                 },
-                containerColor = InkTheme.colors.background,
+                onDismissRequest = { accountTabVisible = false },
             )
         },
-        content = {
-            PullToRefreshBox(
-                isRefreshing = isSyncing,
-                onRefresh = doSync,
-                // The top bar shows a static "Syncing…" while a sync runs, so the indicator only
-                // confirms that releasing the pull will start one.
-                indicator = { isArmed, _ ->
-                    PullToRefreshDefaults.Indicator(
-                        isArmed = isArmed,
-                        isRefreshing = false,
-                        modifier = Modifier.align(Alignment.TopCenter),
-                    )
-                },
-            ) {
-                LazyColumn(modifier = Modifier.fillMaxSize().drawVerticalScrollIndicator(listState), state = listState) {
-                    item {
-                        DisplayText(text = feedsUiState.account?.name ?: "", desc = "") {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            accountTabVisible = true
-                        }
-                    }
-                    item {
-                        FeedsBanner(
-                            filter = filterState.filter,
-                            desc = importantSum.ifEmpty { stringResource(R.string.loading) },
-                        ) {
-                            feedsViewModel.changeFilter(filterState.copy(group = null, feed = null))
-                            navigationToFlow()
-                        }
-                    }
-
-                    item {
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 26.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.feeds),
-                                color = InkTheme.colors.primary,
-                                style = InkTheme.typography.labelLarge,
-                            )
-                            IconButton(
-                                onClick = {
-                                    if (hasGroupVisible) collapseAllGroups() else expandAllGroups()
-                                },
-                                modifier = Modifier
-                                    .padding(end = 8.dp)
-                                    .size(28.dp),
-                            ) {
-                                Icon(
-                                    imageVector =
-                                        if (hasGroupVisible) Icons.Rounded.UnfoldLess
-                                        else Icons.Rounded.UnfoldMore,
-                                    contentDescription = stringResource(R.string.unfold_less),
-                                    tint = InkTheme.colors.primary,
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-
-                    itemsIndexed(groupWithFeedList) { _, (group, feeds) ->
-                        GroupWithFeedsContainer {
-                            GroupItem(
-                                isExpanded = {
-                                    groupsVisible.getOrPut(group.id, groupListExpand::value)
-                                },
-                                group = group,
-                                onExpanded = {
-                                    groupsVisible[group.id] =
-                                        groupsVisible
-                                            .getOrPut(group.id, groupListExpand::value)
-                                            .not()
-                                },
-                                onLongClick = { groupDrawerState.show() },
-                            ) {
-                                feedsViewModel.changeFilter(
-                                    filterState.copy(group = group, feed = null)
-                                )
-                                navigationToFlow()
-                            }
-
-                            feeds.forEachIndexed { index, feed ->
-                                FeedItem(
-                                    feed = feed,
-                                    isLastItem = { index == feeds.lastIndex },
-                                    isExpanded = {
-                                        groupsVisible.getOrPut(feed.groupId, groupListExpand::value)
-                                    },
-                                    onClick = {
-                                        feedsViewModel.changeFilter(
-                                            filterState.copy(feed = feed, group = null)
-                                        )
-                                        navigationToFlow()
-                                    },
-                                    onLongClick = { feedDrawerState.show() },
-                                )
-                            }
-                        }
-                    }
-
-                    item {
-                        Spacer(modifier = Modifier.height(128.dp))
-                        Spacer(
-                            modifier =
-                                Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)
-                        )
-                    }
-                }
-            }
+        groupMenu = { group, dismiss ->
+            GroupOptionMenu(
+                group = group,
+                groupOptionViewModel = groupOptionViewModel,
+                dismiss = dismiss,
+                onOpenSettings = { navigateToGroupSettings(group.id) },
+            )
         },
-        bottomBar = {
-            FilterBar(
-                filter = filterState.filter,
-                filterBarStyle = filterBarStyle.value,
-                filterBarFilled = true,
-                filterBarPadding = filterBarPadding.dp,
-                filterBarTonalElevation = filterBarTonalElevation.value.dp,
-            ) {
-                feedsViewModel.changeFilter(filterState.copy(filter = it))
-            }
+        feedMenu = { feed, dismiss ->
+            FeedOptionMenu(
+                feed = feed,
+                feedOptionViewModel = feedOptionViewModel,
+                dismiss = dismiss,
+                onOpenSettings = { navigateToFeedSettings(feed.id) },
+            )
         },
     )
 
     SubscribeDialog(subscribeViewModel = subscribeViewModel)
-
-    GroupOptionDrawer(drawerState = groupDrawerState)
-    FeedOptionDrawer(drawerState = feedDrawerState)
-
-    val currentAccountId = feedsUiState.account?.id
-
-    AccountsTab(
-        visible = accountTabVisible,
-        accounts = accounts,
-        currentAccountId = currentAccountId,
-        onAccountSwitch = { accountViewModel.switchAccount(it) { accountTabVisible = false } },
-        onClickSettings = {
-            accountTabVisible = false
-            navigateToAccountDetail(currentAccountId!!)
-        },
-        onClickManage = {
-            accountTabVisible = false
-            navigateToAccountList()
-        },
-        onDismissRequest = { accountTabVisible = false },
-    )
+    FeedOptionDialogs(feedOptionViewModel = feedOptionViewModel)
+    GroupOptionDialogs(groupOptionViewModel = groupOptionViewModel)
 }
+
+/**
+ * The feeds home drawn from its state: the masthead bar, the tabs (with [accountMenu] hanging from
+ * them), and the contents. [isExpanded] says whether a group shows its feeds; [groupMenu] and
+ * [feedMenu] fill a row's long-press menu, or leave the rows without one when null.
+ */
+@Composable
+fun FeedsPageContent(
+    masthead: String,
+    status: String?,
+    filter: Filter,
+    importantCount: Int?,
+    groupWithFeedList: List<GroupWithFeed>,
+    isExpanded: (Group) -> Boolean,
+    listState: LazyListState,
+    showSubscribe: Boolean,
+    modifier: Modifier = Modifier,
+    topBarTonalElevation: Dp = 0.dp,
+    filterBarStyle: Int = 0,
+    filterBarPadding: Dp = 0.dp,
+    filterBarTonalElevation: Dp = 0.dp,
+    onMastheadClick: () -> Unit = {},
+    onSync: () -> Unit = {},
+    onSubscribe: () -> Unit = {},
+    onSettings: () -> Unit = {},
+    onFilterChange: (Filter) -> Unit = {},
+    onAllClick: () -> Unit = {},
+    onGroupClick: (Group) -> Unit = {},
+    onGroupExpandedChange: (Group, Boolean) -> Unit = { _, _ -> },
+    onGroupLongClick: (Group) -> Unit = {},
+    onFeedClick: (Feed) -> Unit = {},
+    onFeedLongClick: (Feed) -> Unit = {},
+    accountMenu: @Composable () -> Unit = {},
+    groupMenu: (@Composable ColumnScope.(Group, dismiss: () -> Unit) -> Unit)? = null,
+    feedMenu: (@Composable ColumnScope.(Feed, dismiss: () -> Unit) -> Unit)? = null,
+) {
+    RYScaffold(
+        modifier = modifier,
+        topBarTonalElevation = topBarTonalElevation,
+        topBar = {
+            TopBar(
+                title = {
+                    TopBarMasthead(
+                        text = masthead,
+                        onClick = onMastheadClick,
+                        status = status,
+                        onClickLabel = stringResource(R.string.accounts),
+                    )
+                },
+                actions = {
+                    FeedbackIconButton(
+                        imageVector = InkIcons.Sync,
+                        contentDescription = stringResource(R.string.refresh),
+                        onClick = onSync,
+                    )
+                    if (showSubscribe) {
+                        FeedbackIconButton(
+                            imageVector = InkIcons.Add,
+                            contentDescription = stringResource(R.string.subscribe),
+                            onClick = onSubscribe,
+                        )
+                    }
+                    FeedbackIconButton(
+                        imageVector = InkIcons.Settings,
+                        contentDescription = stringResource(R.string.settings),
+                        onClick = onSettings,
+                    )
+                },
+            )
+        },
+        tabs = {
+            Box {
+                FilterBar(
+                    filter = filter,
+                    filterBarStyle = filterBarStyle,
+                    filterBarFilled = true,
+                    filterBarPadding = filterBarPadding,
+                    filterBarTonalElevation = filterBarTonalElevation,
+                    filterOnClick = onFilterChange,
+                )
+                accountMenu()
+            }
+        },
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            state = listState,
+        ) {
+            item(key = "all", contentType = "all") {
+                FeedsBanner(filter = filter, count = importantCount, onClick = onAllClick)
+            }
+            groupWithFeedList.forEachIndexed { groupIndex, (group, feeds) ->
+                val expanded = isExpanded(group)
+                // The last group's closing hairline is left out: the list ends there.
+                val lastGroup = groupIndex == groupWithFeedList.lastIndex
+                item(key = "group:${group.id}", contentType = "group") {
+                    val menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? =
+                        if (groupMenu == null) null else { dismiss -> groupMenu(group, dismiss) }
+                    GroupItem(
+                        group = group,
+                        isExpanded = expanded,
+                        count = feeds.sumOf { it.important },
+                        hasFeeds = feeds.isNotEmpty(),
+                        showHairline = !lastGroup && (!expanded || feeds.isEmpty()),
+                        onExpanded = { onGroupExpandedChange(group, !expanded) },
+                        onLongClick = { onGroupLongClick(group) },
+                        groupOnClick = { onGroupClick(group) },
+                        menu = menu,
+                    )
+                }
+                if (expanded) {
+                    itemsIndexed(
+                        items = feeds,
+                        key = { _, feed -> "feed:${feed.id}" },
+                        contentType = { _, _ -> "feed" },
+                    ) { index, feed ->
+                        val menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? =
+                            if (feedMenu == null) null else { dismiss -> feedMenu(feed, dismiss) }
+                        FeedItem(
+                            feed = feed,
+                            isLastItem = index == feeds.lastIndex,
+                            showHairline = index == feeds.lastIndex && !lastGroup,
+                            onClick = { onFeedClick(feed) },
+                            onLongClick = { onFeedLongClick(feed) },
+                            menu = menu,
+                        )
+                    }
+                }
+            }
+            item(key = "end", contentType = "end") {
+                Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
+        }
+    }
+}
+
+/**
+ * The masthead's status line: "Syncing…" while a sync runs, then "Synced 10:40" (or the date, for
+ * an earlier day) once one has finished while the app runs. It changes only when a sync starts or
+ * ends, well under once a second.
+ */
+@Composable
+private fun syncStatus(isSyncing: Boolean, syncedAt: Long?): String? {
+    val context = LocalContext.current
+    return when {
+        isSyncing -> stringResource(R.string.syncing)
+        syncedAt != null -> stringResource(R.string.ink_feeds_synced, formatSyncTime(context, syncedAt))
+        else -> null
+    }
+}
+
+private fun formatSyncTime(context: Context, time: Long): String =
+    if (DateUtils.isToday(time)) {
+        DateFormat.getTimeFormat(context).format(Date(time))
+    } else {
+        DateUtils.formatDateTime(
+            context,
+            time,
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
+        )
+    }

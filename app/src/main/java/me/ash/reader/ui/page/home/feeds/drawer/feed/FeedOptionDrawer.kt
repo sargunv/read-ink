@@ -1,192 +1,190 @@
 package me.ash.reader.ui.page.home.feeds.drawer.feed
 
-import android.view.HapticFeedbackConstants
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.SheetState
-import dev.sargunv.ink.legacy.Text
-import dev.sargunv.ink.legacy.rememberModalBottomSheetState
+import dev.sargunv.ink.ChoiceMenuItem
+import dev.sargunv.ink.MenuDivider
+import dev.sargunv.ink.MenuItem
 import me.ash.reader.R
-import me.ash.reader.infrastructure.preference.LocalOpenLink
-import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
+import me.ash.reader.domain.model.feed.Feed
+import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.component.ChangeUrlDialog
-import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.RenameDialog
-import me.ash.reader.ui.component.base.BottomDrawer
 import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.ext.collectAsStateValue
-import me.ash.reader.ui.ext.openURL
-import me.ash.reader.ui.ext.roundClick
 import me.ash.reader.ui.ext.showToast
-import me.ash.reader.ui.interaction.alphaIndicationClickable
-import me.ash.reader.ui.page.home.feeds.FeedOptionView
 
+/**
+ * A feed's long-press menu (Paper's `14-feed-actions`, Kindle's long-press on a book): Rename…,
+ * Move to group…, Edit address…, Clear articles…, Unsubscribe…, then Feed settings. Items the
+ * account's service does not support are left out. This replaces upstream's feed options sheet.
+ *
+ * "Move to group…" changes the menu in place to the list of groups, with a check on the feed's
+ * group and "New group…" at the end; nothing stacks. Call it in a
+ * [me.ash.reader.ui.component.menu.LongPressMenuBox] whose row selected [feed] in
+ * [feedOptionViewModel] ([FeedOptionViewModel.selectFeed]); show [FeedOptionDialogs] on the page
+ * for the steps that follow.
+ */
 @Composable
-fun FeedOptionDrawer(
-    drawerState: SheetState = rememberModalBottomSheetState(),
-    feedOptionViewModel: FeedOptionViewModel = hiltViewModel(),
-    content: @Composable () -> Unit = {},
+fun ColumnScope.FeedOptionMenu(
+    feed: Feed,
+    feedOptionViewModel: FeedOptionViewModel,
+    dismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    var choosingGroup by remember { mutableStateOf(false) }
+    val rssService = feedOptionViewModel.rssService.get()
+    if (choosingGroup) {
+        val groups = feedOptionViewModel.feedOptionUiState.collectAsStateValue().groups
+        GroupChoiceMenuItems(
+            groups = groups,
+            selectedGroupId = feed.groupId,
+            onSelect = {
+                dismiss()
+                if (it != feed.groupId) feedOptionViewModel.selectedGroup(it)
+            },
+            onNewGroup = {
+                dismiss()
+                feedOptionViewModel.showNewGroupDialog()
+            },
+        )
+        return
+    }
+    if (rssService.updateSubscription) {
+        MenuItem(
+            text = stringResource(R.string.ink_feeds_rename_ellipsis),
+            onClick = {
+                dismiss()
+                feedOptionViewModel.showRenameDialog()
+            },
+        )
+    }
+    if (rssService.moveSubscription) {
+        MenuItem(
+            text = stringResource(R.string.ink_feeds_move_to_group_ellipsis),
+            onClick = { choosingGroup = true },
+        )
+    }
+    if (rssService.updateSubscription) {
+        MenuItem(
+            text = stringResource(R.string.ink_feeds_edit_address_ellipsis),
+            onClick = {
+                dismiss()
+                feedOptionViewModel.showFeedUrlDialog()
+            },
+        )
+    }
+    MenuItem(
+        text = stringResource(R.string.ink_feeds_clear_articles_ellipsis),
+        onClick = {
+            dismiss()
+            feedOptionViewModel.showClearDialog()
+        },
+    )
+    if (rssService.deleteSubscription) {
+        MenuItem(
+            text = stringResource(R.string.ink_feeds_unsubscribe_ellipsis),
+            onClick = {
+                dismiss()
+                feedOptionViewModel.showDeleteDialog()
+            },
+        )
+    }
+    MenuDivider()
+    MenuItem(
+        text = stringResource(R.string.ink_feed_settings),
+        onClick = {
+            dismiss()
+            onOpenSettings()
+        },
+    )
+}
+
+/**
+ * The groups as a menu of values, with a check on [selectedGroupId], then "New group…": for moving
+ * a feed, and for the group value row of the feed settings page and the subscribe dialog.
+ */
+@Composable
+fun ColumnScope.GroupChoiceMenuItems(
+    groups: List<Group>,
+    selectedGroupId: String,
+    onSelect: (groupId: String) -> Unit,
+    onNewGroup: () -> Unit,
+) {
+    groups.forEach { group ->
+        ChoiceMenuItem(
+            text = group.name,
+            selected = group.id == selectedGroupId,
+            onClick = { onSelect(group.id) },
+        )
+    }
+    MenuDivider()
+    MenuItem(text = stringResource(R.string.ink_feeds_new_group_ellipsis), onClick = onNewGroup)
+}
+
+/**
+ * The dialogs that follow a feed's menu or its settings page, one at a time: rename, edit address,
+ * new group, clear articles and unsubscribe. [onDeleted] runs once the feed is unsubscribed.
+ */
+@Composable
+fun FeedOptionDialogs(
+    feedOptionViewModel: FeedOptionViewModel,
+    onDeleted: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
-    val openLink = LocalOpenLink.current
-    val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
     val feedOptionUiState = feedOptionViewModel.feedOptionUiState.collectAsStateValue()
     val feed = feedOptionUiState.feed
     val toastString = stringResource(R.string.rename_toast, feedOptionUiState.newName)
 
-
-    BackHandler(drawerState.isVisible) {
-        drawerState.hide()
-    }
-
-    BottomDrawer(
-        drawerState = drawerState,
-        sheetContent = {
-            Column(modifier = Modifier.navigationBarsPadding()) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    FeedIcon(modifier = Modifier.clickable {
-                        feedOptionViewModel.reloadIcon()
-                    }, feedName = feed?.name, iconUrl = feed?.icon, size = 24.dp)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        modifier = Modifier.alphaIndicationClickable {
-                            if (feedOptionViewModel.rssService.get().updateSubscription) {
-                                feedOptionViewModel.showRenameDialog()
-                            }
-                        },
-                        text = feed?.name ?: stringResource(R.string.unknown),
-                        style = InkTheme.typography.headlineSmall,
-                        color = InkTheme.colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-                FeedOptionView(
-                    link = feed?.url ?: stringResource(R.string.unknown),
-                    groups = feedOptionUiState.groups,
-                    selectedAllowNotificationPreset = feedOptionUiState.feed?.isNotification
-                        ?: false,
-                    selectedParseFullContentPreset = feedOptionUiState.feed?.isFullContent ?: false,
-                    selectedOpenInBrowserPreset = feedOptionUiState.feed?.isBrowser ?: false,
-                    isMoveToGroup = true,
-                    showGroup = feedOptionViewModel.rssService.get().moveSubscription,
-                    showUnsubscribe = feedOptionViewModel.rssService.get().deleteSubscription,
-                    notSubscribeMode = true,
-                    selectedGroupId = feedOptionUiState.feed?.groupId ?: "",
-                    allowNotificationPresetOnClick = {
-                        feedOptionViewModel.changeAllowNotificationPreset()
-                    },
-                    parseFullContentPresetOnClick = {
-                        feedOptionViewModel.changeParseFullContentPreset()
-                    },
-                    openInBrowserPresetOnClick = {
-                        feedOptionViewModel.changeOpenInBrowserPreset()
-                    },
-                    clearArticlesOnClick = {
-                        feedOptionViewModel.showClearDialog()
-                    },
-                    unsubscribeOnClick = {
-                        feedOptionViewModel.showDeleteDialog()
-                    },
-                    onGroupClick = {
-                        feedOptionViewModel.selectedGroup(it)
-                    },
-                    onAddNewGroup = {
-                        feedOptionViewModel.showNewGroupDialog()
-                    },
-                    onFeedUrlClick = {
-                        context.openURL(feed?.url, openLink, openLinkSpecificBrowser)
-                    },
-                    onFeedUrlLongClick = {
-                        if (feedOptionViewModel.rssService.get().updateSubscription) {
-                            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            feedOptionViewModel.showFeedUrlDialog()
-                        }
-                    }
-                )
-            }
-        }
-    ) {
-        content()
-    }
-
     DeleteFeedDialog(
         feedName = feed?.name ?: "",
-        onConfirm = { drawerState.hide() })
+        feedOptionViewModel = feedOptionViewModel,
+        onConfirm = onDeleted,
+    )
 
     ClearFeedDialog(
         feedName = feed?.name ?: "",
-        onConfirm = { drawerState.hide() })
-
-    TextFieldDialog(
-        visible = feedOptionUiState.newGroupDialogVisible,
-        title = stringResource(R.string.create_new_group),
-        icon = Icons.Outlined.CreateNewFolder,
-        value = feedOptionUiState.newGroupContent,
-        placeholder = stringResource(R.string.name),
-        onValueChange = {
-            feedOptionViewModel.inputNewGroup(it)
-        },
-        onDismissRequest = {
-            feedOptionViewModel.hideNewGroupDialog()
-        },
-        onConfirm = {
-            feedOptionViewModel.addNewGroup()
-        }
+        feedOptionViewModel = feedOptionViewModel,
     )
+
+    if (feedOptionUiState.newGroupDialogVisible) {
+        val newGroupState = rememberTextFieldState()
+        TextFieldDialog(
+            textFieldState = newGroupState,
+            title = stringResource(R.string.ink_feeds_new_group),
+            placeholder = stringResource(R.string.ink_feeds_group_name),
+            confirmText = stringResource(R.string.ink_feeds_create_group),
+            onDismissRequest = { feedOptionViewModel.hideNewGroupDialog() },
+            onConfirm = {
+                feedOptionViewModel.inputNewGroup(it)
+                feedOptionViewModel.addNewGroup()
+            },
+        )
+    }
 
     RenameDialog(
         visible = feedOptionUiState.renameDialogVisible,
         value = feedOptionUiState.newName,
-        onValueChange = {
-            feedOptionViewModel.inputNewName(it)
-        },
-        onDismissRequest = {
-            feedOptionViewModel.hideRenameDialog()
-        },
+        onValueChange = { feedOptionViewModel.inputNewName(it) },
+        onDismissRequest = { feedOptionViewModel.hideRenameDialog() },
         onConfirm = {
             feedOptionViewModel.renameFeed()
-            drawerState.hide()
             context.showToast(toastString)
-        }
+        },
     )
 
     ChangeUrlDialog(
         visible = feedOptionUiState.changeUrlDialogVisible,
         value = feedOptionUiState.newUrl,
-        onValueChange = {
-            feedOptionViewModel.inputNewUrl(it)
-        },
-        onDismissRequest = {
-            feedOptionViewModel.hideFeedUrlDialog()
-        },
-        onConfirm = {
-            feedOptionViewModel.changeFeedUrl()
-            drawerState.hide()
-        }
+        onValueChange = { feedOptionViewModel.inputNewUrl(it) },
+        onDismissRequest = { feedOptionViewModel.hideFeedUrlDialog() },
+        onConfirm = { feedOptionViewModel.changeFeedUrl() },
     )
 }

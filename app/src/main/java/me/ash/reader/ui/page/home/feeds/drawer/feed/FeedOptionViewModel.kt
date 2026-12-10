@@ -47,6 +47,11 @@ constructor(
         }
     }
 
+    /** Read Ink: makes [feed] the one the menu and dialogs act on, at once (on a long-press). */
+    fun selectFeed(feed: Feed) {
+        _feedOptionUiState.update { it.copy(feed = feed, selectedGroupId = feed.groupId) }
+    }
+
     suspend fun fetchFeed(feedId: String) {
         val feed = rssService.get().findFeedById(feedId)
         _feedOptionUiState.update { it.copy(feed = feed, selectedGroupId = feed?.groupId ?: "") }
@@ -165,6 +170,7 @@ constructor(
             applicationScope.launch {
                 rssService.get().renameFeed(it.copy(name = _feedOptionUiState.value.newName))
                 _feedOptionUiState.update { it.copy(renameDialogVisible = false) }
+                fetchFeed(it.id)
             }
         }
     }
@@ -205,6 +211,7 @@ constructor(
             applicationScope.launch {
                 rssService.get().changeFeedUrl(it.copy(url = _feedOptionUiState.value.newUrl))
                 _feedOptionUiState.update { it.copy(changeUrlDialogVisible = false) }
+                fetchFeed(it.id)
             }
         }
     }

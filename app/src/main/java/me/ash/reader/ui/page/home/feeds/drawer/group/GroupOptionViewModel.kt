@@ -6,12 +6,15 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.service.RssService
 import me.ash.reader.infrastructure.di.ApplicationScope
@@ -41,6 +44,11 @@ class GroupOptionViewModel @Inject constructor(
         }
     }
 
+    /** Read Ink: makes [group] the one the menu and dialogs act on, at once (on a long-press). */
+    fun selectGroup(group: Group) {
+        _groupOptionUiState.update { it.copy(group = group) }
+    }
+
     fun fetchGroup(groupId: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val group = rssService.get().findGroupById(groupId)
@@ -50,6 +58,12 @@ class GroupOptionViewModel @Inject constructor(
         }
     }
 
+
+    /** The feeds of the group [groupId], kept current, for the group settings page's switches. */
+    fun pullFeedsOf(groupId: String): Flow<List<Feed>> =
+        rssService.get().pullFeeds().map { groups ->
+            groups.firstOrNull { it.group.id == groupId }?.feeds.orEmpty()
+        }
 
     fun allAllowNotification(isNotification: Boolean, callback: () -> Unit = {}) {
         _groupOptionUiState.value.group?.let {
@@ -182,6 +196,7 @@ class GroupOptionViewModel @Inject constructor(
             applicationScope.launch {
                 rssService.get().renameGroup(it.copy(name = _groupOptionUiState.value.newName))
                 _groupOptionUiState.update { it.copy(renameDialogVisible = false) }
+                fetchGroup(it.id)
             }
         }
     }
