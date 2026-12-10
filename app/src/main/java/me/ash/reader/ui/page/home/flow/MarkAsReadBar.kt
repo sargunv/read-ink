@@ -2,31 +2,20 @@ package me.ash.reader.ui.page.home.flow
 
 import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.general.MarkAsReadConditions
-import me.ash.reader.ui.component.base.RYExtensibleVisibility
-import me.ash.reader.ui.theme.palette.alwaysLight
 
 @Composable
 fun MarkAsReadBar(
@@ -76,22 +65,17 @@ fun MarkAsReadBarItem(
 ) {
     val view = LocalView.current
 
+    // The primary action is filled, the others are outlined: e-ink has no tonal containers.
     Surface(
-        modifier = modifier
-            .height(56.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable {
-                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                view.playSoundEffect(SoundEffectConstants.CLICK)
-                onClick()
-            },
-        tonalElevation = 2.dp,
-        shape = RoundedCornerShape(16.dp),
-        color = if (isPrimary) {
-            MaterialTheme.colorScheme.primaryContainer alwaysLight true
-        } else {
-            MaterialTheme.colorScheme.surface
-        }
+        onClick = {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            view.playSoundEffect(SoundEffectConstants.CLICK)
+            onClick()
+        },
+        modifier = modifier.height(56.dp),
+        shape = InkTheme.shapes.large,
+        color = if (isPrimary) InkTheme.colors.primary else InkTheme.colors.surface,
+        border = if (isPrimary) null else BorderStroke(1.dp, InkTheme.colors.outline),
     ) {
         Box(
             modifier = Modifier
@@ -101,14 +85,9 @@ fun MarkAsReadBarItem(
         ) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleSmall.copy(
+                style = InkTheme.typography.titleSmall.copy(
                     textAlign = TextAlign.Center,
                 ),
-                color = if (isPrimary) {
-                    MaterialTheme.colorScheme.onSurface alwaysLight true
-                } else {
-                    MaterialTheme.colorScheme.secondary
-                },
             )
         }
     }

@@ -26,13 +26,6 @@ import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,6 +48,13 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import coil.size.Precision
 import coil.size.Scale
+import dev.sargunv.ink.DropdownMenuItem
+import dev.sargunv.ink.HorizontalDivider
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LocalTextStyle
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.infrastructure.preference.FlowArticleListDescPreference
@@ -77,11 +76,8 @@ import me.ash.reader.ui.component.menu.AnimatedDropdownMenu
 import me.ash.reader.ui.component.swipe.SwipeAction
 import me.ash.reader.ui.component.swipe.SwipeableActionsBox
 import me.ash.reader.ui.ext.requiresBidi
-import androidx.compose.material3.surfaceColorAtElevation
 import me.ash.reader.ui.page.settings.color.flow.generateArticleWithFeedPreview
-import me.ash.reader.ui.theme.Shape20
 import me.ash.reader.ui.theme.applyTextDirection
-import me.ash.reader.ui.theme.palette.onDark
 
 private const val TAG = "ArticleItem"
 
@@ -133,26 +129,25 @@ fun ArticleItem(
     val articleListDate = LocalFlowArticleListTime.current
     val articleListReadIndicator = LocalFlowArticleListReadIndicator.current
 
+    // Read articles are dimmed with gray text rather than translucency, which dithers on e-ink.
+    val isDimmed =
+        when (articleListReadIndicator) {
+            FlowArticleReadIndicatorPreference.None -> false
+            FlowArticleReadIndicatorPreference.AllRead -> !isUnread
+            FlowArticleReadIndicatorPreference.ExcludingStarred -> !isUnread && !isStarred
+        }
+    val titleColor = if (isDimmed) InkTheme.colors.onSurfaceVariant else InkTheme.colors.onSurface
+    val feedNameColor = if (isDimmed) InkTheme.colors.disabled else InkTheme.colors.primary
+    val secondaryColor =
+        if (isDimmed) InkTheme.colors.disabled else InkTheme.colors.onSurfaceVariant
+
     Column(
         modifier =
             modifier
                 .padding(horizontal = 12.dp)
-                .clip(Shape20)
+                .clip(InkTheme.shapes.large)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 12.dp, vertical = 12.dp)
-                .alpha(
-                    when (articleListReadIndicator) {
-                        FlowArticleReadIndicatorPreference.None -> 1f
-
-                        FlowArticleReadIndicatorPreference.AllRead -> {
-                            if (isUnread) 1f else 0.5f
-                        }
-
-                        FlowArticleReadIndicatorPreference.ExcludingStarred -> {
-                            if (isUnread || isStarred) 1f else 0.5f
-                        }
-                    }
-                )
     ) {
         // Top
         Row(
@@ -170,8 +165,8 @@ fun ArticleItem(
                                 end = 10.dp,
                             ),
                     text = feedName,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    style = MaterialTheme.typography.labelMedium,
+                    color = feedNameColor,
+                    style = InkTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -187,8 +182,8 @@ fun ArticleItem(
                         Text(
                             modifier = Modifier,
                             text = timeString ?: "",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium,
+                            color = secondaryColor,
+                            style = InkTheme.typography.labelMedium,
                         )
                     }
                 }
@@ -201,8 +196,8 @@ fun ArticleItem(
                         Text(
                             modifier = Modifier.weight(1f),
                             text = timeString ?: "",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelMedium,
+                            color = secondaryColor,
+                            style = InkTheme.typography.labelMedium,
                         )
                         // Starred
                         if (isStarred) {
@@ -231,9 +226,9 @@ fun ArticleItem(
                 Row {
                     Text(
                         text = title,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = titleColor,
                         style =
-                            MaterialTheme.typography.titleMedium
+                            InkTheme.typography.titleMedium
                                 .applyTextDirection(title.requiresBidi())
                                 .merge(lineHeight = 22.sp),
                         maxLines =
@@ -258,9 +253,9 @@ fun ArticleItem(
                     Text(
                         modifier = Modifier.padding(top = 4.dp),
                         text = shortDescription,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = secondaryColor,
                         style =
-                            MaterialTheme.typography.bodySmall.applyTextDirection(
+                            InkTheme.typography.bodySmall.applyTextDirection(
                                 shortDescription.requiresBidi()
                             ),
                         maxLines =
@@ -277,7 +272,7 @@ fun ArticleItem(
             // Image
             if (imgData != null && articleListImage.value) {
                 RYAsyncImage(
-                    modifier = Modifier.padding(start = 10.dp).size(80.dp).clip(Shape20),
+                    modifier = Modifier.padding(start = 10.dp).size(80.dp).clip(InkTheme.shapes.medium),
                     data = imgData,
                     scale = Scale.FILL,
                     precision = Precision.INEXACT,
@@ -300,7 +295,7 @@ fun StarredIcon(modifier: Modifier = Modifier) {
             .padding(end = 2.dp),
         imageVector = Icons.Rounded.Star,
         contentDescription = stringResource(R.string.starred),
-        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        tint = InkTheme.colors.onSurfaceVariant,
     )
 }
 
@@ -311,7 +306,7 @@ private const val SwipeActionDelay = 300L
 fun SwipeableArticleItem(
     articleWithFeed: ArticleWithFeed,
     isUnread: Boolean = articleWithFeed.article.isUnread,
-    articleListTonalElevation: Int = 0,
+    @Suppress("UNUSED_PARAMETER") articleListTonalElevation: Int = 0,
     onClick: (ArticleWithFeed) -> Unit = {},
     isSwipeEnabled: () -> Boolean = { false },
     isMenuEnabled: Boolean = true,
@@ -351,11 +346,7 @@ fun SwipeableArticleItem(
                             }
                         }
                     }
-                    .background(
-                        MaterialTheme.colorScheme.surfaceColorAtElevation(
-                            articleListTonalElevation.dp
-                        ) onDark MaterialTheme.colorScheme.surface
-                    )
+                    .background(InkTheme.colors.background)
                     .wrapContentSize()
         ) {
             ArticleItem(
@@ -367,7 +358,6 @@ fun SwipeableArticleItem(
             with(articleWithFeed.article) {
                 if (isMenuEnabled) {
                     AnimatedDropdownMenu(
-                        modifier = Modifier.padding(horizontal = 12.dp),
                         expanded = isMenuExpanded,
                         onDismissRequest = { isMenuExpanded = false },
                         offset = menuOffset,
@@ -406,7 +396,7 @@ private fun SwipeActionBox(
     onToggleRead: (ArticleWithFeed) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val containerColor = MaterialTheme.colorScheme.tertiaryContainer
+    val containerColor = InkTheme.colors.primary
 
     val swipeToStartAction = LocalArticleListSwipeStartAction.current
     val swipeToEndAction = LocalArticleListSwipeEndAction.current
@@ -443,7 +433,7 @@ private fun SwipeActionBox(
                             Icon(
                                 imageVector = it,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
+                                tint = InkTheme.colors.onPrimary,
                                 modifier = Modifier.padding(horizontal = 24.dp),
                             )
                         }
@@ -467,7 +457,7 @@ private fun SwipeActionBox(
                             Icon(
                                 imageVector = it,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
+                                tint = InkTheme.colors.onPrimary,
                                 modifier = Modifier.padding(horizontal = 24.dp),
                             )
                         }
@@ -482,7 +472,7 @@ private fun SwipeActionBox(
         modifier = modifier,
         startActions = listOfNotNull(startAction),
         endActions = listOfNotNull(endAction),
-        backgroundUntilSwipeThreshold = MaterialTheme.colorScheme.surface,
+        backgroundUntilSwipeThreshold = InkTheme.colors.background,
     ) {
         content.invoke()
     }
@@ -672,7 +662,7 @@ fun ArticleItemMenuContent(
 @Preview
 @Composable
 fun MenuContentPreview() {
-    MaterialTheme {
+    InkTheme {
         Surface() {
             Column(modifier = Modifier.padding()) {
                 ArticleItemMenuContent(

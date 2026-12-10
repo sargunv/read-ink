@@ -4,28 +4,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.surfaceColorAtElevation
-import me.ash.reader.ui.theme.palette.onDark
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
 
 @Composable
 fun StickyHeader(
     dateString: String,
     isShowFeedIcon: Boolean,
-    articleListTonalElevation: Int,
+    @Suppress("UNUSED_PARAMETER") articleListTonalElevation: Int,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.surfaceColorAtElevation(articleListTonalElevation.dp)
-                        onDark MaterialTheme.colorScheme.surface
-            ),
+            .background(InkTheme.colors.background),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -35,8 +30,8 @@ fun StickyHeader(
                 )
                 .padding(top = 8.dp, bottom = 4.dp),
             text = dateString,
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge,
+            color = InkTheme.colors.primary,
+            style = InkTheme.typography.labelLarge,
         )
     }
 }

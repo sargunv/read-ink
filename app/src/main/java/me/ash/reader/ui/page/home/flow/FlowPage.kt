@@ -1,13 +1,6 @@
 package me.ash.reader.ui.page.home.flow
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -27,22 +21,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,10 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +51,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import dev.sargunv.ink.FabPosition
+import dev.sargunv.ink.FullRefreshEffect
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LocalInkDisplay
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TopAppBar
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -76,7 +71,6 @@ import me.ash.reader.infrastructure.preference.LocalFlowArticleListTonalElevatio
 import me.ash.reader.infrastructure.preference.LocalFlowFilterBarPadding
 import me.ash.reader.infrastructure.preference.LocalFlowFilterBarStyle
 import me.ash.reader.infrastructure.preference.LocalFlowFilterBarTonalElevation
-import me.ash.reader.infrastructure.preference.LocalFlowTopBarTonalElevation
 import me.ash.reader.infrastructure.preference.LocalMarkAsReadOnScroll
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
@@ -96,16 +90,19 @@ import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
 import me.ash.reader.ui.page.home.reading.PullToLoadDefaults
-import me.ash.reader.ui.page.home.reading.PullToLoadDefaults.ContentOffsetMultiple
 import me.ash.reader.ui.page.home.reading.PullToLoadState
 import me.ash.reader.ui.page.home.reading.pullToLoad
 import me.ash.reader.ui.page.home.reading.rememberPullToLoadState
-import dev.sargunv.ink.FabPosition
 
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalMaterialApi::class,
-)
+/**
+ * The large title is the first item of the list rather than a collapsing app bar: a header that
+ * resizes while scrolling repaints on every frame and ghosts on e-ink, so the title scrolls away
+ * with the articles and the small bar shows it once it is gone. Article indices are offset by it.
+ */
+private const val TITLE_ITEM_COUNT = 1
+private const val TITLE_ITEM_KEY = "me.ash.reader.flow.title"
+private const val CONTENT_TYPE_TITLE = 3
+
 @Composable
 fun FlowPage(
     isTwoPane: Boolean,
@@ -117,13 +114,13 @@ fun FlowPage(
     val articleListTonalElevation = LocalFlowArticleListTonalElevation.current
     val articleListFeedIcon = LocalFlowArticleListFeedIcon.current
     val articleListDateStickyHeader = LocalFlowArticleListDateStickyHeader.current
-    val topBarTonalElevation = LocalFlowTopBarTonalElevation.current
     val filterBarStyle = LocalFlowFilterBarStyle.current
     val filterBarPadding = LocalFlowFilterBarPadding.current
     val filterBarTonalElevation = LocalFlowFilterBarTonalElevation.current
     val sharedContent = LocalSharedContent.current
     val markAsReadOnScroll = LocalMarkAsReadOnScroll.current.value
     val context = LocalContext.current
+    val inkDisplay = LocalInkDisplay.current
 
     val openLink = LocalOpenLink.current
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
@@ -140,9 +137,13 @@ fun FlowPage(
 
     val listState = rememberSaveable(pagerData, saver = LazyListState.Saver) { LazyListState(0, 0) }
 
-    val isTopBarElevated = topBarTonalElevation.value > 0
-    val scrolledTopBarContainerColor =
-        with(MaterialTheme.colorScheme) { if (isTopBarElevated) surfaceContainer else surface }
+    val isTitleScrolledAway by
+        remember(listState) {
+            derivedStateOf { listState.firstVisibleItemIndex >= TITLE_ITEM_COUNT }
+        }
+
+    // A new filter replaces the whole list: flash once to clear what it leaves behind.
+    FullRefreshEffect(filterUiState.copy(searchContent = null))
 
     val titleText =
         when {
@@ -159,7 +160,15 @@ fun FlowPage(
     var currentPullToLoadState: PullToLoadState? by remember { mutableStateOf(null) }
     var currentLoadAction: LoadAction? by remember { mutableStateOf(null) }
 
-    val settleSpec = remember { spring<Float>(dampingRatio = Spring.DampingRatioLowBouncy) }
+    // Jumps instead of animating, and flashes after the jump: ink only sees user scrolling.
+    val scrollToTop: () -> Job = {
+        scope.launch {
+            if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) {
+                listState.scrollToItem(0)
+                inkDisplay.requestFullRefresh()
+            }
+        }
+    }
 
     val lastVisibleIndex =
         remember(listState) {
@@ -217,42 +226,6 @@ fun FlowPage(
         }
     }
 
-    val topAppBarState = rememberTopAppBarState()
-
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
-
-    val scrollAppBarToCollapsed =
-        remember(topAppBarState) {
-            {
-                scope.launch {
-                    val initial = topAppBarState.heightOffset
-                    val target = topAppBarState.heightOffsetLimit
-                    if (initial != target)
-                        animate(
-                            initialValue = initial,
-                            targetValue = target,
-                            initialVelocity = 0f,
-                            animationSpec = settleSpec,
-                        ) { value, _ ->
-                            topAppBarState.heightOffset = value
-                        }
-                }
-            }
-        }
-
-    val snapAppBarToCollapsed =
-        remember(topAppBarState) {
-            {
-                scope.launch {
-                    val initial = topAppBarState.heightOffset
-                    val target = topAppBarState.heightOffsetLimit
-                    if (initial != target) {
-                        topAppBarState.heightOffset = target
-                    }
-                }
-            }
-        }
-
     val readerState = viewModel.readerStateStateFlow.collectAsStateValue()
 
     var pagingItems: LazyPagingItems<ArticleFlowItem>? by remember { mutableStateOf(null) }
@@ -270,8 +243,8 @@ fun FlowPage(
                     } ?: -1
 
                 if (index != -1) {
-                    scrollAppBarToCollapsed()
-                    listState.animateScrollToItem(index, scrollOffset = -200)
+                    listState.scrollToItem(index + TITLE_ITEM_COUNT, scrollOffset = -200)
+                    inkDisplay.requestFullRefresh()
                 }
             }
         }
@@ -288,8 +261,7 @@ fun FlowPage(
                     } ?: -1
 
                 if (index != -1) {
-                    snapAppBarToCollapsed()
-                    listState.requestScrollToItem(index, scrollOffset = -400)
+                    listState.requestScrollToItem(index + TITLE_ITEM_COUNT, scrollOffset = -400)
                 }
             }
         }
@@ -299,138 +271,78 @@ fun FlowPage(
 
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
-            containerTonalElevation = articleListTonalElevation.value.dp,
             topBar = {
-                MaterialTheme(
-                    colorScheme = MaterialTheme.colorScheme,
-                    typography =
-                        MaterialTheme.typography.copy(
-                            headlineMedium = MaterialTheme.typography.displaySmall,
-                            titleLarge =
-                                MaterialTheme.typography.titleLarge.merge(
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Medium,
-                                ),
+                TopAppBar(
+                    modifier =
+                        Modifier.clickable(
+                            onClick = { scrollToTop() },
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
                         ),
-                ) {
-                    LargeTopAppBar(
-                        modifier =
-                            Modifier.clickable(
-                                onClick = {
-                                    scope.launch {
-                                        if (listState.firstVisibleItemIndex != 0) {
-                                            listState.animateScrollToItem(0)
-                                        }
-                                    }
-                                },
-                                indication = null,
-                                interactionSource = remember { MutableInteractionSource() },
-                            ),
-                        title = {
-                            val textStyle = LocalTextStyle.current
-                            val color = LocalContentColor.current
-                            if (textStyle.fontSize.value > 18f) {
-                                BasicText(
-                                    modifier =
-                                        Modifier.padding(
-                                            start = if (articleListFeedIcon.value) 34.dp else 8.dp,
-                                            end = 24.dp,
-                                        ),
-                                    text = titleText,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = textStyle,
-                                    color = { color },
-                                    autoSize =
-                                        TextAutoSize.StepBased(
-                                            minFontSize = 28.sp,
-                                            maxFontSize = textStyle.fontSize,
-                                        ),
-                                )
-                            } else {
-                                Text(
-                                    text = titleText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        },
-                        expandedHeight = 172.dp,
-                        scrollBehavior = scrollBehavior,
-                        navigationIcon = {
+                    title = {
+                        // The large title scrolls with the list; the bar takes over once it is gone.
+                        if (isTitleScrolledAway) {
+                            Text(
+                                text = titleText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style =
+                                    InkTheme.typography.titleLarge.merge(
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Medium,
+                                    ),
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        FeedbackIconButton(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.back),
+                            tint = InkTheme.colors.onSurface,
+                        ) {
+                            onSearch = false
+                            onNavigateUp()
+                        }
+                    },
+                    actions = {
+                        RYExtensibleVisibility(visible = !filterUiState.filter.isStarred()) {
                             FeedbackIconButton(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.back),
-                                tint = MaterialTheme.colorScheme.onSurface,
+                                imageVector = Icons.Rounded.DoneAll,
+                                contentDescription = stringResource(R.string.mark_all_as_read),
+                                tint = InkTheme.colors.onSurface,
                             ) {
-                                onSearch = false
-                                onNavigateUp()
-                            }
-                        },
-                        actions = {
-                            RYExtensibleVisibility(visible = !filterUiState.filter.isStarred()) {
-                                FeedbackIconButton(
-                                    imageVector = Icons.Rounded.DoneAll,
-                                    contentDescription = stringResource(R.string.mark_all_as_read),
-                                    tint =
-                                        if (markAsRead) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                ) {
-                                    if (markAsRead) {
-                                        markAsRead = false
-                                    } else {
-                                        scope
-                                            .launch {
-                                                if (listState.firstVisibleItemIndex != 0) {
-                                                    listState.animateScrollToItem(0)
-                                                }
-                                            }
-                                            .invokeOnCompletion {
-                                                markAsRead = true
-                                                onSearch = false
-                                            }
-                                    }
-                                }
-                            }
-                            FeedbackIconButton(
-                                imageVector = Icons.Rounded.Search,
-                                contentDescription = stringResource(R.string.search),
-                                tint =
-                                    if (onSearch) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                            ) {
-                                if (onSearch) {
-                                    onSearch = false
+                                if (markAsRead) {
+                                    markAsRead = false
                                 } else {
-                                    scope
-                                        .launch {
-                                            if (listState.firstVisibleItemIndex != 0) {
-                                                listState.animateScrollToItem(0)
-                                            }
-                                        }
-                                        .invokeOnCompletion {
-                                            scope.launch {
-                                                onSearch = true
-                                                markAsRead = false
-                                                delay(100)
-                                                focusRequester.requestFocus()
-                                            }
-                                        }
+                                    scrollToTop().invokeOnCompletion {
+                                        markAsRead = true
+                                        onSearch = false
+                                    }
                                 }
                             }
-                        },
-                        colors =
-                            TopAppBarDefaults.topAppBarColors(
-                                scrolledContainerColor = scrolledTopBarContainerColor
-                            ),
-                    )
-                }
+                        }
+                        FeedbackIconButton(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = stringResource(R.string.search),
+                            tint = InkTheme.colors.onSurface,
+                        ) {
+                            if (onSearch) {
+                                onSearch = false
+                            } else {
+                                scrollToTop().invokeOnCompletion {
+                                    scope.launch {
+                                        onSearch = true
+                                        markAsRead = false
+                                        delay(100)
+                                        focusRequester.requestFocus()
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    containerColor = InkTheme.colors.background,
+                    showDivider = isTitleScrolledAway,
+                )
             },
             content = {
                 RYExtensibleVisibility(modifier = Modifier.zIndex(1f), visible = onSearch) {
@@ -482,11 +394,7 @@ fun FlowPage(
                         )
                     }
                 }
-                AnimatedContent(
-                    targetState = flowUiState,
-                    contentKey = { it.pagerData.filterState.copy(searchContent = null) },
-                    transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-                ) { flowUiState ->
+                key(flowUiState.pagerData.filterState.copy(searchContent = null)) {
                     val pager = flowUiState.pagerData.pager
                     val filterState = flowUiState.pagerData.filterState
                     val pagingItems = pager.collectAsLazyPagingItems().also { pagingItems = it }
@@ -525,8 +433,12 @@ fun FlowPage(
                     if (settings.flowArticleListDateStickyHeader.value) {
                         LaunchedEffect(lastVisibleIndex) {
                             lastVisibleIndex.collect {
-                                if (it in (pagingItems.itemCount - 25..pagingItems.itemCount - 1)) {
-                                    pagingItems.get(it)
+                                val index = it - TITLE_ITEM_COUNT
+                                if (
+                                    index >= 0 &&
+                                        index in (pagingItems.itemCount - 25..pagingItems.itemCount - 1)
+                                ) {
+                                    pagingItems.get(index)
                                 }
                             }
                         }
@@ -575,10 +487,7 @@ fun FlowPage(
                             LoadAction.MarkAllAsRead -> {
                                 {
                                     viewModel.markAllAsRead()
-                                    currentPullToLoadState?.animateDistanceTo(
-                                        targetValue = 0f,
-                                        animationSpec = settleSpec,
-                                    )
+                                    currentPullToLoadState?.animateDistanceTo(targetValue = 0f)
                                 }
                             }
 
@@ -590,10 +499,7 @@ fun FlowPage(
                         else {
                             {
                                 viewModel.sync()
-                                currentPullToLoadState?.animateDistanceTo(
-                                    targetValue = 0f,
-                                    animationSpec = settleSpec,
-                                )
+                                currentPullToLoadState?.animateDistanceTo(targetValue = 0f)
                             }
                         }
 
@@ -612,28 +518,22 @@ fun FlowPage(
                                 Modifier.pullToLoad(
                                         state = pullToLoadState,
                                         enabled = true,
-                                        contentOffsetY = { fraction ->
-                                            if (fraction > 0f) {
-                                                (fraction * ContentOffsetMultiple * 1.5f)
-                                                    .dp
-                                                    .roundToPx()
-                                            } else {
-                                                (fraction * ContentOffsetMultiple * 2f)
-                                                    .dp
-                                                    .roundToPx()
-                                            }
-                                        },
                                         onScroll = {
                                             if (it < -10f) {
                                                 markAsRead = false
                                             }
                                         },
                                     )
-                                    .nestedScroll(scrollBehavior.nestedScrollConnection)
                                     .fillMaxSize()
                                     .drawVerticalScrollIndicator(listState),
                             state = listState,
                         ) {
+                            item(key = TITLE_ITEM_KEY, contentType = CONTENT_TYPE_TITLE) {
+                                FlowPageTitle(
+                                    text = titleText,
+                                    isShowFeedIcon = articleListFeedIcon.value,
+                                )
+                            }
                             ArticleList(
                                 pagingItems = pagingItems,
                                 diffMap = viewModel.diffMapHolder.diffMap,
@@ -687,11 +587,7 @@ fun FlowPage(
                     if (filterUiState.filter != it) {
                         viewModel.changeFilter(filterUiState.copy(filter = it))
                     } else {
-                        scope.launch {
-                            if (listState.firstVisibleItemIndex != 0) {
-                                listState.animateScrollToItem(0)
-                            }
-                        }
+                        scrollToTop()
                     }
                 }
             },
@@ -709,4 +605,28 @@ fun FlowPage(
             )
         }
     }
+}
+
+@Composable
+private fun FlowPageTitle(text: String, isShowFeedIcon: Boolean) {
+    val textStyle = InkTheme.typography.displaySmall
+    val color = InkTheme.colors.onBackground
+    BasicText(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(
+                    start = if (isShowFeedIcon) 50.dp else 24.dp,
+                    end = 40.dp,
+                    top = 24.dp,
+                    bottom = 16.dp,
+                )
+                .semantics { heading() },
+        text = text,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        style = textStyle,
+        color = { color },
+        autoSize =
+            TextAutoSize.StepBased(minFontSize = 28.sp, maxFontSize = textStyle.fontSize),
+    )
 }
