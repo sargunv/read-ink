@@ -24,8 +24,9 @@ import me.ash.reader.ui.component.base.RYAsyncImage
 /**
  * A feed's favicon as Paper draws it: grayscale, [size] square (22 dp in a contents row), no frame.
  * A feed with no icon shows its initial in Literata 500 instead. Feed icons are off by default on
- * the feeds home ([me.ash.reader.infrastructure.preference.LocalFeedsFeedIcon]); pass this as a
- * `ContentsRow`'s `icon` when they are on.
+ * the feeds home ([me.ash.reader.infrastructure.preference.LocalFeedsFeedIcon]) and in the article
+ * list ([me.ash.reader.infrastructure.preference.LocalFlowArticleListFeedIcon]); pass this as a
+ * `ContentsRow`'s `icon` or an `ArticleRow`'s `sourceIcon` when they are on.
  */
 @Composable
 fun FeedIcon(
@@ -72,7 +73,8 @@ private fun FontIcon(modifier: Modifier, size: Dp, feedName: String) {
     Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
         Text(
             text = feedName.ifEmpty { " " }.first().uppercase(),
-            style = InkTheme.type.entry,
+            // A smaller icon (an article row's source line) takes the source line's size.
+            style = if (size < ContentsRowDefaults.IconSize) InkTheme.type.source else InkTheme.type.entry,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
         )

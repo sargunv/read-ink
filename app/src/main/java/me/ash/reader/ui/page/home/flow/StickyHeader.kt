@@ -9,8 +9,8 @@ import dev.sargunv.ink.DateDividerDefaults
  *
  * It scrolls with the list and never sticks: a header pinned over moving content would be redrawn
  * on every frame of a scroll, which ghosts on e-ink. The sticky header preference stays stored but
- * no longer changes anything, and Paper's rows have no feed icon to indent past, so
- * [isShowFeedIcon] is ignored too.
+ * no longer changes anything. A divider sits on the gutter whether or not the rows show feed
+ * icons, so [isShowFeedIcon] is ignored too.
  *
  * @param isFirst whether this is the first divider of the list, right under the tabs.
  */

@@ -14,8 +14,8 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
  * (something follows the list).
  *
  * Date dividers scroll with the list (Paper has no sticky header), so [isShowStickyHeader] is
- * ignored; [isShowFeedIcon] and [articleListTonalElevation] too, as Paper's rows have no feed
- * icon and e-ink no tonal surfaces.
+ * ignored; [articleListTonalElevation] too, as e-ink has no tonal surfaces. Each row reads the
+ * feed icon preference itself, so dividers ignore [isShowFeedIcon].
  *
  * @param selectedArticleId the article open beside the list in a two-pane layout, whose row stays
  *   inverted; null for none.

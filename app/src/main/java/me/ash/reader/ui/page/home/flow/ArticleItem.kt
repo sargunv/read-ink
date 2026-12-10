@@ -18,9 +18,11 @@ import me.ash.reader.R
 import me.ash.reader.domain.model.article.ArticleWithFeed
 import me.ash.reader.infrastructure.preference.FlowArticleListDescPreference
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListDesc
+import me.ash.reader.infrastructure.preference.LocalFlowArticleListFeedIcon
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListFeedName
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListImage
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListTime
+import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.component.base.SIZE_1000
 import me.ash.reader.ui.component.menu.LongPressMenuBox
@@ -67,15 +69,14 @@ fun ArticleItem(
 
 /**
  * The stateless [ArticleItem]. The article list's preferences choose what the row shows: the feed's
- * name and the time in the source line, the summary, and the thumbnail. Paper's rows have no feed
- * icon, so [feedIconUrl] is not drawn, and a summary is two lines at most whichever length is
- * chosen.
+ * icon ([feedIconUrl], off by default) and name and the time in the source line, the summary, and
+ * the thumbnail. A summary is two lines at most whichever length is chosen.
  */
 @Composable
 fun ArticleItem(
     modifier: Modifier = Modifier,
     feedName: String = "",
-    @Suppress("UNUSED_PARAMETER") feedIconUrl: String? = null,
+    feedIconUrl: String? = null,
     title: String = "",
     shortDescription: String = "",
     timeString: String? = null,
@@ -87,6 +88,7 @@ fun ArticleItem(
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
 ) {
+    val articleListFeedIcon = LocalFlowArticleListFeedIcon.current
     val articleListFeedName = LocalFlowArticleListFeedName.current
     val articleListImage = LocalFlowArticleListImage.current
     val articleListDesc = LocalFlowArticleListDesc.current
@@ -106,6 +108,18 @@ fun ArticleItem(
         onClick = onClick,
         modifier = modifier,
         source = source,
+        sourceIcon =
+            if (articleListFeedIcon.value) {
+                {
+                    FeedIcon(
+                        feedName = feedName,
+                        iconUrl = feedIconUrl,
+                        size = ArticleRowDefaults.SourceIconSize,
+                    )
+                }
+            } else {
+                null
+            },
         summary =
             shortDescription.takeIf {
                 articleListDesc != FlowArticleListDescPreference.NONE && it.isNotBlank()
