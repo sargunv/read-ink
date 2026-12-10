@@ -47,8 +47,10 @@ public sealed class InkDisplay {
 
   /**
    * Flashes the screen with a full (GC) refresh to clear ghosting, as Boox apps do after
-   * navigation, page turns, and large content changes. Requests closer together than a few hundred
-   * milliseconds are merged into one flash.
+   * navigation, page turns, and large content changes. It also ends fast mode left on by recent
+   * motion, so the new content is not drawn with the fast waveform and no second flash follows when
+   * that motion would have settled. A request within a few hundred milliseconds of the previous
+   * flash is deferred to the end of that window, and requests deferred together share one flash.
    */
   public abstract fun requestFullRefresh()
 
@@ -198,16 +200,18 @@ internal class WindowInkDisplay(
   scope: CoroutineScope,
   flashDistancePx: Float,
 ) : InkDisplay() {
-  val motion =
-    MotionRefreshController(session, scope, flashDistancePx, onSettled = ::invalidateWindow)
+  private val redraw: () -> Unit = ::invalidateWindow
+
+  val motion = MotionRefreshController(session, scope, flashDistancePx, onSettled = redraw)
 
   override val isEink: Boolean
     get() = session.isEink
 
   override fun requestFullRefresh() = requestFullRefresh("app request")
 
+  // The session ends any fast mode (in this or another window) before it flashes.
   override fun requestFullRefresh(reason: String) = onMainThread {
-    if (session.fullRefresh(reason)) invalidateWindow()
+    session.fullRefresh(reason, redraw)
   }
 
   override fun reportMotion(deltaPx: Float) = onMainThread { motion.onMotion(deltaPx) }

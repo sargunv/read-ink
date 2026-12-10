@@ -204,6 +204,79 @@ class InkThemeBehaviorTest {
   }
 
   @Test
+  fun pullingAListAtItsTopDoesNotEnterFastMode() {
+    setInkContent {
+      PullToRefreshBox(isRefreshing = false, onRefresh = {}) {
+        LazyColumn(Modifier.fillMaxSize().testTag("list")) {
+          items(200) { Text("Item $it", Modifier.height(48.dp)) }
+        }
+      }
+    }
+    rule.onNodeWithTag("list").performTouchInput { swipeDown() }
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
+    assertEquals(emptyList<String>(), test.epd.calls)
+  }
+
+  @Test
+  fun aFullRefreshRightAfterAScrollEndsFastModeAndFlashesOnce() {
+    var screen by mutableIntStateOf(0)
+    setInkContent {
+      FullRefreshEffect(screen)
+      if (screen == 0) {
+        LazyColumn(Modifier.fillMaxSize().testTag("list")) {
+          items(2_000) { Text("Item $it", Modifier.height(48.dp)) }
+        }
+      } else {
+        Text("Detail")
+      }
+    }
+    rule.mainClock.autoAdvance = false
+
+    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
+    rule.mainClock.advanceTimeByFrame()
+    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
+
+    // Navigate mid-fling, before the scroll settles.
+    screen = 1
+    rule.mainClock.advanceTimeBy(100)
+    assertEquals(
+      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
+      test.epd.calls,
+    )
+
+    // No settle flash follows.
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
+    test.advanceBy(1_000)
+    assertEquals(
+      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
+      test.epd.calls,
+    )
+  }
+
+  @Test
+  fun aBurstOfFlingsSettlesMoreSlowly() {
+    scrollingList()
+    rule.mainClock.autoAdvance = false
+    val settled = listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce")
+
+    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
+    var waited = 0L
+    while (test.epd.calls != settled && waited < MotionRefreshController.DefaultWatchdogMillis) {
+      rule.mainClock.advanceTimeByFrame()
+      waited += 16
+    }
+    assertEquals(settled, test.epd.calls)
+    test.advanceBy(1_000)
+
+    // Another fling soon after the settle waits longer before its own settle.
+    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3 / 2)
+    assertEquals(settled + "applyTransientUpdate", test.epd.calls)
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
+    assertEquals(settled + settled, test.epd.calls)
+  }
+
+  @Test
   fun nestedThemesInstallTheWindowBehaviorOnce() {
     setInkContent {
       InkTheme(

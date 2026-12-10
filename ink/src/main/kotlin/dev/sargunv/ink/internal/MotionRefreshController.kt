@@ -32,6 +32,12 @@ import kotlinx.coroutines.launch
  * composition mid-fling. So motion that simply stops for [watchdogMillis] settles too, and fast
  * mode never outlives the motion that started it.
  *
+ * Motion that resumes soon after a settle (someone skimming a list with repeated flings) waits
+ * twice as long for the next settle, so a burst of flings ends with one flash instead of one each.
+ *
+ * A full refresh requested while the controller holds fast mode ends the motion at once (see
+ * [releaseForFullRefresh]): the panel leaves fast mode before the flash and no settle follows.
+ *
  * If the user or system already runs a fast mode, the controller backs off for that gesture and
  * neither changes the waveform nor flashes.
  */
@@ -43,8 +49,9 @@ internal class MotionRefreshController(
   private val triggerDistancePx: Float = DefaultTriggerDistancePx,
   private val settleDelayMillis: Long = DefaultSettleDelayMillis,
   private val watchdogMillis: Long = DefaultWatchdogMillis,
+  private val burstWindowMillis: Long = DefaultBurstWindowMillis,
   private val onSettled: () -> Unit = {},
-) : NestedScrollConnection {
+) : NestedScrollConnection, EpdSession.FastModeHolder {
 
   private enum class Phase {
     /** No motion since the last settle. */
@@ -61,6 +68,16 @@ internal class MotionRefreshController(
   private var distance = 0f
   private var settleJob: Job? = null
 
+  /** Pixels of the next reported scroll that are not content motion; see [discount]. */
+  private var discounted = 0f
+
+  /** Whether the last settle was recent, so new motion is likely part of a burst. */
+  private var recentlySettled = false
+  private var recentlySettledJob: Job? = null
+
+  /** Whether the current motion started soon after a settle; it then settles more slowly. */
+  private var inBurst = false
+
   /**
    * Whether the end of motion was reported; motion after it (a fling) settles on the short delay.
    */
@@ -73,8 +90,19 @@ internal class MotionRefreshController(
   ): Offset {
     // A drag (not a fling's side-effect scroll) starts a new gesture.
     if (source == NestedScrollSource.UserInput) endReported = false
-    onMotion(abs(consumed.x) + abs(consumed.y))
+    val moved = abs(consumed.x) + abs(consumed.y) - discounted
+    discounted = 0f
+    onMotion(moved)
     return Offset.Zero
+  }
+
+  /**
+   * Excludes [deltaPx] from the scroll that is being dispatched, because a descendant consumed it
+   * without moving anything (a pull-to-refresh gesture). Call it from that descendant's
+   * `onPostScroll`, which runs before this controller's for the same scroll.
+   */
+  fun discount(deltaPx: Float) {
+    discounted += abs(deltaPx)
   }
 
   override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
@@ -86,23 +114,26 @@ internal class MotionRefreshController(
   /** Records [deltaPx] pixels of motion. */
   fun onMotion(deltaPx: Float) {
     val delta = abs(deltaPx)
-    if (delta == 0f || delta.isNaN()) return
+    if (delta <= 0f || delta.isNaN()) return
     distance += delta
     if (phase == Phase.Idle || phase == Phase.Starting) {
+      if (phase == Phase.Idle) inBurst = recentlySettled
       phase = Phase.Starting
       if (distance >= triggerDistancePx) {
-        phase = if (session.enterFastMode("motion")) Phase.Fast else Phase.BackedOff
+        phase = if (session.enterFastMode(this, "motion")) Phase.Fast else Phase.BackedOff
       }
     }
-    scheduleSettle(if (endReported) settleDelayMillis else watchdogMillis)
+    scheduleSettle(if (endReported) settleDelay() else watchdogMillis)
   }
 
   /** Records that motion stopped; the panel settles unless motion resumes soon. */
   fun onMotionEnded() {
     if (phase == Phase.Idle) return
     endReported = true
-    scheduleSettle(settleDelayMillis)
+    scheduleSettle(settleDelay())
   }
+
+  private fun settleDelay() = if (inBurst) settleDelayMillis * 2 else settleDelayMillis
 
   private fun scheduleSettle(delayMillis: Long) {
     settleJob?.cancel()
@@ -115,28 +146,57 @@ internal class MotionRefreshController(
   private fun settle() {
     val wasPhase = phase
     val moved = distance
-    phase = Phase.Idle
-    distance = 0f
-    endReported = false
-    settleJob = null
+    reset()
     if (wasPhase != Phase.Fast) return
+    markSettled()
     if (moved >= flashDistancePx) {
-      session.exitFastMode(repaint = false, reason = "motion settled")
-      session.fullRefresh("motion settled")
+      // As Onyx's snap helper does: leave fast mode, then flash, in one step.
+      session.exitFastMode(this, repaint = false, reason = "motion settled")
+      session.fullRefresh("motion settled", onSettled)
     } else {
-      session.exitFastMode(repaint = true, reason = "small motion settled")
+      session.exitFastMode(this, repaint = true, reason = "small motion settled")
+      onSettled()
     }
-    onSettled()
+  }
+
+  /**
+   * Ends the motion now because a full refresh is about to flash the panel: leaves fast mode
+   * without a repaint (the flash repaints) and drops the pending settle, so the screen does not
+   * flash twice.
+   */
+  override fun releaseForFullRefresh() {
+    val wasPhase = phase
+    reset()
+    if (wasPhase != Phase.Fast) return
+    markSettled()
+    session.exitFastMode(this, repaint = false, reason = "full refresh")
   }
 
   /** Leaves fast mode immediately, for example when the window goes away mid-scroll. */
   fun dispose() {
+    val wasPhase = phase
+    reset()
+    recentlySettledJob?.cancel()
+    if (wasPhase == Phase.Fast) session.exitFastMode(this, repaint = true, "window disposed")
+  }
+
+  private fun reset() {
     settleJob?.cancel()
     settleJob = null
-    if (phase == Phase.Fast) session.exitFastMode(repaint = true, reason = "window disposed")
     phase = Phase.Idle
     distance = 0f
+    discounted = 0f
     endReported = false
+    inBurst = false
+  }
+
+  private fun markSettled() {
+    recentlySettled = true
+    recentlySettledJob?.cancel()
+    recentlySettledJob = scope.launch {
+      delay(burstWindowMillis)
+      recentlySettled = false
+    }
   }
 
   companion object {
@@ -152,5 +212,8 @@ internal class MotionRefreshController(
      * mid-drag is not interrupted too eagerly.
      */
     const val DefaultWatchdogMillis: Long = 3000
+
+    /** Motion starting this soon after a settle counts as part of a burst. */
+    const val DefaultBurstWindowMillis: Long = 1500
   }
 }

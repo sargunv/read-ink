@@ -44,6 +44,7 @@ internal class TestSession(val epd: FakeEpd = FakeEpd()) {
       uptimeMillis = { now },
       postDelayed = { delay, action -> pending += (now + delay) to action },
       warn = { warnings += it },
+      debug = {},
     )
 
   fun advanceBy(millis: Long) {
