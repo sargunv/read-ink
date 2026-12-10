@@ -7,16 +7,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocal
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.internal.MotionRefreshController
 import dev.sargunv.ink.internal.epd.EpdSession
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 
 /**
@@ -94,9 +101,17 @@ public val LocalInkDisplay: CompositionLocal<InkDisplay>
  * ```
  * FullRefreshEffect(backStack.last())
  * ```
+ *
+ * Pass [enabled] to skip changes that should not flash, such as a switch to a loading placeholder
+ * that will soon be replaced. It is read when [keys] change: a change while disabled is skipped,
+ * and the next change while enabled flashes.
+ *
+ * ```
+ * FullRefreshEffect(page.id, page.content, enabled = page.content !is Loading)
+ * ```
  */
 @Composable
-public fun FullRefreshEffect(vararg keys: Any?) {
+public fun FullRefreshEffect(vararg keys: Any?, enabled: Boolean = true) {
   val display = LocalWindowInkDisplay.current
   val isInitial = remember { booleanArrayOf(true) }
   LaunchedEffect(keys = keys) {
@@ -104,10 +119,72 @@ public fun FullRefreshEffect(vararg keys: Any?) {
       isInitial[0] = false
       return@LaunchedEffect
     }
+    if (!enabled) return@LaunchedEffect
     // The first frame composes and lays out the new content; by the second it has been drawn.
     withFrameNanos {}
     withFrameNanos {}
     display.requestFullRefresh("FullRefreshEffect")
+  }
+}
+
+/** Defaults for [ReportMotionEffect]. */
+public object ReportMotionDefaults {
+  /** How long the reported bounds must stay still before the motion counts as ended. */
+  public const val IdleMillis: Long = 300L
+}
+
+/**
+ * Reports changes in [bounds] to the panel as motion, for content moved by gestures that ink cannot
+ * observe itself: pinch zoom, pan and double-tap zoom on an image, or a custom drag. Like a Compose
+ * scroll, the panel switches to its fast waveform while the content moves and, once it rests for
+ * [idleMillis], returns to normal and flashes after a large move.
+ *
+ * [bounds] is read as snapshot state, typically the transformed bounds of the content in pixels.
+ * Each change reports the distance its edges moved. To track a plain offset, pass `Rect(offset,
+ * Size.Zero)`.
+ *
+ * ```
+ * ReportMotionEffect { zoomState.contentBounds }
+ * ```
+ *
+ * @param enabled whether to report motion, for example only once the content has loaded.
+ * @param idleMillis how long [bounds] must stay still before the motion ends.
+ * @param bounds the current bounds of the moving content.
+ */
+@Composable
+public fun ReportMotionEffect(
+  enabled: Boolean = true,
+  idleMillis: Long = ReportMotionDefaults.IdleMillis,
+  bounds: () -> Rect,
+) {
+  val display = LocalWindowInkDisplay.current
+  val currentBounds by rememberUpdatedState(bounds)
+  LaunchedEffect(display, enabled, idleMillis) {
+    if (!enabled) return@LaunchedEffect
+    var previous: Rect? = null
+    var moving = false
+    try {
+      snapshotFlow { currentBounds() }
+        .collectLatest { current ->
+          val last = previous
+          previous = current
+          if (last == null) return@collectLatest
+          val distance =
+            abs(current.left - last.left) +
+              abs(current.top - last.top) +
+              abs(current.right - last.right) +
+              abs(current.bottom - last.bottom)
+          if (distance == 0f) return@collectLatest
+          moving = true
+          display.reportMotion(distance)
+          delay(idleMillis)
+          moving = false
+          display.reportMotionEnded()
+        }
+    } finally {
+      // Removed or disabled mid-motion: let the panel settle now rather than after its timeout.
+      if (moving) display.reportMotionEnded()
+    }
   }
 }
 

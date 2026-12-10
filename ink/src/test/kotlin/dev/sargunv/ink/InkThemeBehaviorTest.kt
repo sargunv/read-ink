@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -131,6 +132,54 @@ class InkThemeBehaviorTest {
     screen = 1
     rule.waitForIdle()
     assertEquals(listOf("applyGCOnce"), test.epd.calls)
+  }
+
+  @Test
+  fun fullRefreshEffectSkipsChangesWhileDisabled() {
+    var content by mutableStateOf("loading")
+    setInkContent {
+      FullRefreshEffect(content, enabled = content != "loading")
+      Text(content)
+    }
+    rule.waitForIdle()
+
+    content = "page"
+    rule.waitForIdle()
+    assertEquals(listOf("applyGCOnce"), test.epd.calls)
+
+    content = "loading"
+    rule.waitForIdle()
+    assertEquals(listOf("applyGCOnce"), test.epd.calls)
+  }
+
+  @Test
+  fun reportMotionEffectEntersFastModeAndSettlesOnceBoundsRest() {
+    var bounds by mutableStateOf(Rect(0f, 0f, 100f, 100f))
+    setInkContent {
+      ReportMotionEffect { bounds }
+      Text("Image")
+    }
+    rule.mainClock.autoAdvance = false
+    rule.mainClock.advanceTimeByFrame()
+
+    repeat(5) {
+      rule.runOnIdle { bounds = bounds.translate(Offset(200f, 0f)) }
+      rule.mainClock.advanceTimeByFrame()
+    }
+    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
+
+    // Settles well before the watchdog would, which only catches motion with no reported end.
+    rule.mainClock.advanceTimeBy(
+      ReportMotionDefaults.IdleMillis + MotionRefreshController.DefaultSettleDelayMillis * 3 / 2,
+    )
+    assertTrue(
+      ReportMotionDefaults.IdleMillis + MotionRefreshController.DefaultSettleDelayMillis * 3 / 2 <
+        MotionRefreshController.DefaultWatchdogMillis,
+    )
+    assertEquals(
+      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
+      test.epd.calls,
+    )
   }
 
   @Test

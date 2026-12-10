@@ -62,6 +62,9 @@ setContent {
 | `Surface` (plain and clickable)                                                | Optional `border` replaces elevation.                                                                                                                                      |
 | `Button`, `OutlinedButton`, `TextButton`                                       | Gray disabled states instead of alpha; no shape change on press.                                                                                                           |
 | `IconButton`                                                                   | Pressed state is a solid inverted disc.                                                                                                                                    |
+| `OutlinedIconButton`                                                           | Opaque disc with a hairline ring, legible over images.                                                                                                                     |
+| `IconToggleButton`                                                             | Checked is a solid inverted disc, so state never depends on color.                                                                                                         |
+| `OutlinedCard` (plain and clickable)                                           | Hairline border on the surface color instead of elevation or a tonal fill.                                                                                                 |
 | `FloatingActionButton`, `ExtendedFloatingActionButton`                         | 2 dp border instead of a shadow.                                                                                                                                           |
 | `Scaffold`, `FabPosition`                                                      | Bars and the button appear instantly.                                                                                                                                      |
 | `TopAppBar`, `LargeTopAppBar`                                                  | Flat, hairline bottom divider, never collapse or recolor on scroll.                                                                                                        |
@@ -76,6 +79,7 @@ setContent {
 | `CircularProgressIndicator`                                                    | Determinate only, moving in 10 coarse steps with no animation.                                                                                                             |
 | `LoadingIndicator`                                                             | A static hourglass glyph where other systems spin.                                                                                                                         |
 | `PullToRefreshBox`                                                             | Content does not follow the finger; a static indicator appears once past the threshold.                                                                                    |
+| `PullToRefreshDefaults.Indicator(progress, isRefreshing)`                      | For an app's own pull gesture: a fixed disc whose ring fills in steps, then a static glyph.                                                                                |
 
 Only components an app built on `ink` has needed are included. Add new ones in
 the same style rather than reaching for Material. Likewise, only `Button`,
@@ -123,6 +127,9 @@ public API:
 // Flash once after the current screen changes and has been drawn.
 FullRefreshEffect(backStack.last())
 
+// Skip changes that should not flash, such as a loading placeholder.
+FullRefreshEffect(page.id, page.content, enabled = page.content !is Loading)
+
 // Or steer the panel directly.
 val display = LocalInkDisplay.current
 display.requestFullRefresh()
@@ -142,6 +149,13 @@ webView.setOnScrollChangeListener { _, _, y, _, oldY ->
 }
 // On ACTION_UP / ACTION_CANCEL, or when a drag ends:
 display.reportMotionEnded()
+```
+
+For content moved by pinch zoom or pan, `ReportMotionEffect` reports changes in
+its bounds and ends the motion once they stay still for 300 ms:
+
+```kotlin
+ReportMotionEffect(enabled = isImageLoaded) { zoomState.transformedContentBounds }
 ```
 
 `LocalInkDisplay.current.isEink` tells whether a Boox panel is present.

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,18 +38,57 @@ public object PullToRefreshDefaults {
   @Composable
   public fun Indicator(isArmed: Boolean, isRefreshing: Boolean, modifier: Modifier = Modifier) {
     if (!isArmed && !isRefreshing) return
+    IndicatorDisc(modifier) {
+      if (isRefreshing) {
+        LoadingIndicator(Modifier.size(32.dp))
+      } else {
+        Icon(InkGlyphs.ArrowDown, contentDescription = null, Modifier.size(24.dp))
+      }
+    }
+  }
+
+  /**
+   * An indicator for a pull gesture the app tracks itself, when [PullToRefreshBox] does not fit:
+   * the same bordered disc, holding a ring that fills in coarse steps as [progress] goes from 0 to
+   * 1 (a release past 1 would refresh), and an hourglass while refreshing. It is hidden while
+   * [progress] is 0 and nothing is refreshing, and like the default indicator it never moves with
+   * the pull.
+   *
+   * @param progress how far the pull has gone towards the threshold, read as state; values above 1
+   *   show a full ring.
+   * @param isRefreshing whether a refresh is in progress.
+   * @param modifier the [Modifier] for this indicator, typically to place it.
+   */
+  @Composable
+  public fun Indicator(
+    progress: () -> Float,
+    isRefreshing: Boolean,
+    modifier: Modifier = Modifier,
+  ) {
+    val currentProgress by rememberUpdatedState(progress)
+    val isPulling by remember { derivedStateOf { currentProgress() > 0f } }
+    if (!isPulling && !isRefreshing) return
+    IndicatorDisc(modifier) {
+      if (isRefreshing) {
+        LoadingIndicator(Modifier.size(32.dp))
+      } else {
+        CircularProgressIndicator(
+          progress = { currentProgress().coerceIn(0f, 1f) },
+          modifier = Modifier.size(28.dp),
+          strokeWidth = 3.dp,
+        )
+      }
+    }
+  }
+
+  @Composable
+  private fun IndicatorDisc(modifier: Modifier, content: @Composable () -> Unit) {
     Surface(
       modifier = modifier.padding(top = 16.dp).size(40.dp),
       shape = CircleShape,
       border = BorderStroke(1.dp, InkTheme.colors.outline),
     ) {
-      Box(contentAlignment = Alignment.Center) {
-        if (isRefreshing) {
-          LoadingIndicator(Modifier.size(32.dp))
-        } else {
-          Icon(InkGlyphs.ArrowDown, contentDescription = null, Modifier.size(24.dp))
-        }
-      }
+      Box(contentAlignment = Alignment.Center) { content() }
     }
   }
 }
