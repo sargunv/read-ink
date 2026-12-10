@@ -19,10 +19,11 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,12 +43,14 @@ import dev.sargunv.ink.internal.RowFrame
  * - The [thumbnail] slot is a 72 dp square at the end with no frame, its top edge on the headline's
  *   cap height. Its space is reserved and filled with [InkColors.wash] before the image loads, so
  *   loading never reflows the list. Draw images in grayscale; see
- *   [ArticleRowDefaults.thumbnailColorFilter].
+ *   [ArticleRowDefaults.thumbnailColorFilter]. The thumbnail is not inverted while the row is
+ *   pressed: inside it, [InkTheme.colors] are the page's.
  *
  * A hairline separates rows, 12 dp past the gutter on both sides; leave it off the last row before
  * a date divider or the end of the list. While pressed, or while [inverted], the row inverts within
  * that extent, instantly and for at least 80 ms, and no hairline touches the block. Keep [inverted]
- * true while its long-press menu is open, and for the open article's row in a two-pane layout.
+ * true while its long-press menu is open, and for the open article's row in a two-pane layout; call
+ * the menu from a `Box` around the row, with [MenuAnchor.BelowRowAtBlockStart].
  *
  * @param headline the article's title.
  * @param onClick called when the row is tapped, to open the article.
@@ -62,8 +65,6 @@ import dev.sargunv.ink.internal.RowFrame
  * @param inverted keeps the row inverted while not pressed.
  * @param enabled whether the row can be tapped.
  * @param onLongClick called when the row is long-pressed, to open its action menu.
- * @param onBlockPlaced called with the inverted block's bounds, in window pixels, whenever the row
- *   is placed, to anchor a long-press menu at the block's start and bottom.
  * @param interactionSource the row's [MutableInteractionSource], to observe its presses.
  */
 @Composable
@@ -80,13 +81,14 @@ public fun ArticleRow(
   inverted: Boolean = false,
   enabled: Boolean = true,
   onLongClick: (() -> Unit)? = null,
-  onBlockPlaced: ((IntRect) -> Unit)? = null,
   interactionSource: MutableInteractionSource? = null,
 ) {
   val space = InkTheme.space
   val type = InkTheme.type
+  // Weight is the only visible unread mark; accessibility services hear it as a state.
+  val unreadState = stringResource(R.string.ink_item_unread)
   RowFrame(
-    modifier = modifier,
+    modifier = if (unread) modifier.semantics { stateDescription = unreadState } else modifier,
     minHeight = 0.dp,
     onClick = onClick,
     onLongClick = onLongClick,
@@ -96,7 +98,6 @@ public fun ArticleRow(
     blockStart = space.ruleInset,
     hairline = showHairline,
     hairlineStart = space.ruleInset,
-    onBlockPlaced = onBlockPlaced,
     interactionSource = interactionSource,
   ) {
     val colors = InkTheme.colors
@@ -152,7 +153,8 @@ public fun ArticleRow(
               .clipToBounds(),
             propagateMinConstraints = true,
           ) {
-            thumbnail()
+            // A photo keeps its look while the row is pressed, and its image request survives it.
+            UninvertedScope(thumbnail)
           }
         }
       }
@@ -175,7 +177,7 @@ public object ArticleRowDefaults {
   /** 21 sp, the summary's line height. */
   public val SummaryLineHeight: TextUnit = 21.sp
 
-  /** 72 dp, the thumbnail's side ([InkSize.thumbnail]). */
+  /** 72 dp, the thumbnail's side. */
   public val ThumbnailSize: Dp = 72.dp
 
   /** 16 dp between the text and the thumbnail. */

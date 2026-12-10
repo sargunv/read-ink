@@ -4,6 +4,12 @@
     <string name="ink_group_expand">Expand</string>
     <!-- Accessibility label for the chevron that folds an open group in a list. -->
     <string name="ink_group_collapse">Collapse</string>
+    <!-- Accessibility state of a group in a list whose items are shown. -->
+    <string name="ink_group_expanded">Expanded</string>
+    <!-- Accessibility state of a group in a list whose items are hidden. -->
+    <string name="ink_group_collapsed">Collapsed</string>
+    <!-- Accessibility state of an item in a list that has not been read yet. -->
+    <string name="ink_item_unread">Unread</string>
     <!-- Accessibility label for the filled star beside an item that is starred. -->
     <string name="ink_item_starred">Starred</string>
     <!-- Text action after a password field that shows the typed characters. -->

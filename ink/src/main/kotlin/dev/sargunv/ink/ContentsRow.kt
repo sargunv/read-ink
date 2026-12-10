@@ -21,14 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.icons.InkIcons
 import dev.sargunv.ink.internal.RowFrame
+import dev.sargunv.ink.internal.formatCount
 
 /**
  * A row of a table of contents, as on Kobo's collections list: a name and its count, the whole row
@@ -54,6 +56,14 @@ import dev.sargunv.ink.internal.RowFrame
  * Heights are minimums, rounded up to whole device pixels so the hairline after the row lands on a
  * pixel; at large font scales the row grows.
  *
+ * A long-press menu is called from a `Box` around the row, which stays [inverted] while it is open:
+ * ```
+ * Box {
+ *   ContentsRow("The Verge", onClick = {}, nested = true, inverted = open, onLongClick = { open = true })
+ *   Menu(open, { open = false }, ContentsRowDefaults.menuAnchor(nested = true)) { ... }
+ * }
+ * ```
+ *
  * @param name the name, on one line, ellipsized at the end.
  * @param onClick called when the row is tapped, to open what it names.
  * @param modifier the [Modifier] for the row.
@@ -67,8 +77,6 @@ import dev.sargunv.ink.internal.RowFrame
  * @param inverted keeps the row inverted while not pressed.
  * @param enabled whether the row can be tapped.
  * @param onLongClick called when the row is long-pressed, to open its action menu.
- * @param onBlockPlaced called with the inverted block's bounds, in window pixels, whenever the row
- *   is placed, to anchor a long-press menu at the block's start and bottom.
  * @param interactionSource the row's [MutableInteractionSource], to observe its presses.
  */
 @Composable
@@ -84,7 +92,6 @@ public fun ContentsRow(
   inverted: Boolean = false,
   enabled: Boolean = true,
   onLongClick: (() -> Unit)? = null,
-  onBlockPlaced: ((IntRect) -> Unit)? = null,
   interactionSource: MutableInteractionSource? = null,
 ) {
   val space = InkTheme.space
@@ -109,7 +116,6 @@ public fun ContentsRow(
     blockBottom = gap,
     hairline = showHairline,
     hairlineStart = space.ruleInset,
-    onBlockPlaced = onBlockPlaced,
     interactionSource = interactionSource,
   ) {
     Row(
@@ -139,7 +145,7 @@ public fun ContentsRow(
  * The chevron sits 8 device pixels from the screen edge, like a top bar's first icon, so the glyph
  * lands on whole pixels, and the name starts on the nested items' indent (56 dp). Pressing the
  * chevron inverts its target only; pressing elsewhere inverts the whole row within the rule extent,
- * as [ContentsRow] does.
+ * as [ContentsRow] does. Anchor its long-press menu with [ContentsRowDefaults.menuAnchor].
  *
  * @param name the group's name, on one line, ellipsized at the end.
  * @param expanded whether the group's items are shown.
@@ -151,8 +157,6 @@ public fun ContentsRow(
  * @param inverted keeps the row inverted while not pressed, as while its long-press menu is open.
  * @param enabled whether the row and its chevron can be tapped.
  * @param onLongClick called when the row is long-pressed, to open its action menu.
- * @param onBlockPlaced called with the inverted block's bounds, in window pixels, whenever the row
- *   is placed, to anchor a long-press menu at the block's start and bottom.
  * @param interactionSource the row's [MutableInteractionSource], to observe its presses.
  */
 @Composable
@@ -167,13 +171,14 @@ public fun ContentsGroup(
   inverted: Boolean = false,
   enabled: Boolean = true,
   onLongClick: (() -> Unit)? = null,
-  onBlockPlaced: ((IntRect) -> Unit)? = null,
   interactionSource: MutableInteractionSource? = null,
 ) {
   val space = InkTheme.space
   val size = InkTheme.size
+  val state =
+    stringResource(if (expanded) R.string.ink_group_expanded else R.string.ink_group_collapsed)
   RowFrame(
-    modifier = modifier,
+    modifier = modifier.semantics { stateDescription = state },
     minHeight = size.groupRow,
     onClick = onClick,
     onLongClick = onLongClick,
@@ -184,7 +189,6 @@ public fun ContentsGroup(
     blockStart = space.ruleInset,
     hairline = showHairline,
     hairlineStart = space.ruleInset,
-    onBlockPlaced = onBlockPlaced,
     interactionSource = interactionSource,
   ) {
     Row(
@@ -196,7 +200,6 @@ public fun ContentsGroup(
       Box(
         Modifier.size(size.target).clickable(
           enabled = enabled,
-          onClickLabel = label,
           role = Role.Button,
           interactionSource = null,
           indication = LocalIndication.current,
@@ -226,13 +229,13 @@ private fun RowScope.NameAndCount(name: String, style: TextStyle, count: Int) {
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,
     )
-    val countText = ContentsRowDefaults.formatCount(count)
+    val countText = formatCount(count, ContentsRowDefaults.MaxCount)
     if (countText != null) {
       Spacer(Modifier.width(InkTheme.space.rowGap))
       Text(
         countText,
         modifier = Modifier.alignByBaseline(),
-        style = InkTheme.type.meta.copy(fontFeatureSettings = InkType.TabularFigures),
+        style = InkTheme.type.meta,
         color = InkTheme.colors.ink2,
         maxLines = 1,
       )
@@ -251,9 +254,18 @@ public object ContentsRowDefaults {
   /** 8 dp of space the last item of a group keeps below its text, before the group's hairline. */
   public val GroupEndSpace: Dp = 8.dp
 
-  /** The text a row shows for [count]: null for zero or less, "999+" above [MaxCount]. */
-  public fun formatCount(count: Int): String? =
-    dev.sargunv.ink.internal.formatCount(count, MaxCount)
+  /**
+   * Where a long-press [Menu] hangs from a row of this kind, so it reads as one shape with the
+   * row's inverted block: [MenuAnchor.BelowRowAtBlockStart] at the block's start and bottom. Pass
+   * the row's [nested] and [last]; a [ContentsGroup] takes the defaults.
+   */
+  public fun menuAnchor(nested: Boolean = false, last: Boolean = false): MenuAnchor =
+    MenuAnchor.BelowRowAtBlockStart(
+      blockStart =
+        if (nested) InkSpaceDefaults.nestedIndent - InkSpaceDefaults.ruleOverhang
+        else InkSpaceDefaults.ruleInset,
+      blockBottom = if (nested && last) GroupEndSpace else 0.dp,
+    )
 }
 
 @Preview(widthDp = 440)

@@ -21,7 +21,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.icons.InkIcons
 import dev.sargunv.ink.internal.RowFrame
@@ -44,7 +43,14 @@ public sealed interface SettingsRowEnd {
 
   /**
    * The current [value] (interface 16/400) and a chevron pointing down: tapping opens a menu of
-   * values, anchored to the row (see the `onBlockPlaced` parameter of [SettingsRow]).
+   * values, anchored to the row. Call the [Menu] from a `Box` around the row, with
+   * [MenuAnchor.BelowValueRowAtRuleEnd]:
+   * ```
+   * Box {
+   *   SettingsRow("Sync interval", onClick = { open = true }, end = SettingsRowEnd.Value("Every hour"))
+   *   Menu(open, { open = false }, MenuAnchor.BelowValueRowAtRuleEnd) { ... }
+   * }
+   * ```
    */
   public data class Value(val value: String) : SettingsRowEnd
 
@@ -100,9 +106,6 @@ public sealed interface SettingsRowEnd {
  * @param inverted keeps the row inverted while not pressed: while its long-press menu is open, or
  *   while the page it opened shows beside the list.
  * @param onLongClick called when the row is long-pressed, to open a menu of actions for it.
- * @param onBlockPlaced called with the inverted block's bounds, in window pixels, whenever the row
- *   is placed: from the rule's start to its end (12 to 428 dp) and the row's full height. Anchor a
- *   value menu to its end and bottom.
  * @param interactionSource the row's [MutableInteractionSource], to observe its presses.
  */
 @Composable
@@ -123,7 +126,6 @@ public fun SettingsRow(
   showHairline: Boolean = true,
   inverted: Boolean = false,
   onLongClick: (() -> Unit)? = null,
-  onBlockPlaced: ((IntRect) -> Unit)? = null,
   interactionSource: MutableInteractionSource? = null,
 ) {
   val space = InkTheme.space
@@ -157,7 +159,6 @@ public fun SettingsRow(
     blockStart = space.ruleInset,
     hairline = showHairline,
     hairlineStart = space.ruleInset,
-    onBlockPlaced = onBlockPlaced,
     interactionSource = interactionSource,
   ) {
     val colors = InkTheme.colors

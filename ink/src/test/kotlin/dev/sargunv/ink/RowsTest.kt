@@ -1,7 +1,6 @@
 package dev.sargunv.ink
 
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,7 +13,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.internal.formatCount
 import dev.sargunv.ink.screenshot.Palma
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -33,11 +33,11 @@ class RowsTest {
 
   @Test
   fun countsHideZeroAndCapAt999() {
-    assertNull(ContentsRowDefaults.formatCount(0))
-    assertNull(ContentsRowDefaults.formatCount(-3))
-    assertEquals("7", ContentsRowDefaults.formatCount(7))
-    assertEquals("999", ContentsRowDefaults.formatCount(999))
-    assertEquals("999+", ContentsRowDefaults.formatCount(1000))
+    assertNull(formatCount(0))
+    assertNull(formatCount(-3))
+    assertEquals("7", formatCount(7))
+    assertEquals("999", formatCount(999))
+    assertEquals("999+", formatCount(1000))
   }
 
   @Test
@@ -56,28 +56,16 @@ class RowsTest {
   }
 
   @Test
-  fun blockBoundsStartAtTheNameIndentLessTheOverhang() {
-    var block: IntRect? = null
-    rule.setInkContent {
-      Column {
-        ContentsRow("All unread", onClick = {}, count = 142)
-        ContentsRow(
-          "The Verge",
-          onClick = {},
-          nested = true,
-          last = true,
-          onBlockPlaced = { block = it },
-        )
-      }
-    }
-    rule.waitForIdle()
-    val rect = checkNotNull(block)
-    // 44 dp and 12 dp at 1.875 px per dp, rounded as the block is drawn.
-    assertEquals(83, rect.left)
-    assertEquals(Palma.WIDTH_PX - 23, rect.right)
-    // Under a 56 dp row (105 px); 52 dp (98 px) less the 8 dp (15 px) kept below the text.
-    assertEquals(105, rect.top)
-    assertEquals(105 + 98 - 15, rect.bottom)
+  fun longPressMenusHangFromTheBlockOfEachRowKind() {
+    assertEquals(MenuAnchor.BelowRowAtBlockStart(12.dp, 0.dp), ContentsRowDefaults.menuAnchor())
+    assertEquals(
+      MenuAnchor.BelowRowAtBlockStart(44.dp, 0.dp),
+      ContentsRowDefaults.menuAnchor(nested = true),
+    )
+    assertEquals(
+      MenuAnchor.BelowRowAtBlockStart(44.dp, 8.dp),
+      ContentsRowDefaults.menuAnchor(nested = true, last = true),
+    )
   }
 
   @Test
