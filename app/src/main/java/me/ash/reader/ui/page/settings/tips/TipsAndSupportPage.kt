@@ -216,7 +216,7 @@ fun TipsAndSupportPage(
                             Image(
                                 modifier = Modifier.size(90.dp),
                                 painter = painterResource(R.drawable.ic_launcher_pure),
-                                contentDescription = stringResource(R.string.read_you),
+                                contentDescription = stringResource(R.string.app_name),
                                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface alwaysLight true),
                             )
                         }
@@ -233,7 +233,7 @@ fun TipsAndSupportPage(
                             }
                         ) {
                             Text(
-                                text = stringResource(R.string.read_you),
+                                text = stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.displaySmall
                             )
                         }

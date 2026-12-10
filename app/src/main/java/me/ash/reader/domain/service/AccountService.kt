@@ -94,7 +94,7 @@ constructor(
     }
 
     private fun getDefaultAccount(): Account =
-        Account(type = AccountType.Local, name = context.getString(R.string.read_you))
+        Account(type = AccountType.Local, name = context.getString(R.string.app_name))
 
     private suspend fun addDefaultAccount(): Account = addAccount(getDefaultAccount())
 
