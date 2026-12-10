@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
@@ -52,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.sargunv.ink.icons.InkIcons
+import dev.sargunv.ink.internal.withPixelLineHeight
 import kotlin.math.floor
 
 /**
@@ -118,7 +121,7 @@ public fun TextField(
   FieldColumn(modifier, label, help, error) {
     BasicTextField(
       state = state,
-      modifier = Modifier.fillMaxWidth().errorSemantics(error),
+      modifier = Modifier.fillMaxWidth().fieldSemantics(label, error),
       enabled = enabled,
       readOnly = readOnly,
       inputTransformation = inputTransformation,
@@ -190,7 +193,7 @@ public fun SecureTextField(
     Row(verticalAlignment = Alignment.CenterVertically) {
       BasicSecureTextField(
         state = state,
-        modifier = Modifier.weight(1f).errorSemantics(error),
+        modifier = Modifier.weight(1f).fieldSemantics(label, error),
         enabled = enabled,
         inputTransformation = inputTransformation,
         textStyle = fieldTextStyle(enabled),
@@ -282,7 +285,7 @@ public fun SearchField(
 
 /** Default values for [TextField], [SecureTextField] and [SearchField]. */
 public object TextFieldDefaults {
-  /** 50 dp, a one-line field's height ([InkSize.textField]). */
+  /** 50 dp, a one-line field's height. */
   public val MinHeight: Dp = 50.dp
 
   /** 14 dp between the outline and the text, at the sides and above and below the line. */
@@ -328,11 +331,20 @@ private fun scrollOffset(scrollState: ScrollState, singleLine: Boolean): Offset 
 
 @Composable
 private fun fieldTextStyle(enabled: Boolean) =
-  InkTheme.type.item.copy(color = if (enabled) InkTheme.colors.ink else InkTheme.colors.ink2)
+  InkTheme.type.item
+    .copy(color = if (enabled) InkTheme.colors.ink else InkTheme.colors.ink2)
+    .withPixelLineHeight()
 
-@Composable
-private fun Modifier.errorSemantics(error: String?): Modifier =
-  if (error == null) this else semantics { error(error) }
+/** Names the field after its [label] (the visible label is hidden from accessibility services). */
+private fun Modifier.fieldSemantics(label: String?, error: String?): Modifier =
+  if (label == null && error == null) {
+    this
+  } else {
+    semantics {
+      if (label != null) contentDescription = label
+      if (error != null) error(error)
+    }
+  }
 
 /** The label, the field itself ([field]), and the help or error line under it. */
 @Composable
@@ -349,7 +361,7 @@ private fun FieldColumn(
     if (label != null) {
       Text(
         label,
-        modifier = Modifier.padding(bottom = TextFieldDefaults.LabelGap),
+        modifier = Modifier.padding(bottom = TextFieldDefaults.LabelGap).clearAndSetSemantics {},
         style = type.divider.copy(lineHeight = 19.sp),
       )
     }

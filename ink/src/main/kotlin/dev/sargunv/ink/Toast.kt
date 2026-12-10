@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -124,9 +125,9 @@ public class ToastHostState {
 /**
  * Shows the toasts of [hostState]: each in its own window exactly the size of the toast,
  * [InkSpace.popupMargin] from the bottom and sides of the space the system bars and keyboard leave.
- * A toast appears in one update and leaves in one, after its duration, when its action is tapped,
- * or when [ToastHostState.dismiss] is called. It never takes focus or blocks the page: touches
- * around it reach the page as usual.
+ * A toast appears in one update and leaves in one, after its duration (longer if accessibility
+ * services ask for it), when its action is tapped, or when [ToastHostState.dismiss] is called. It
+ * never takes focus or blocks the page: touches around it reach the page as usual.
  *
  * Place one `ToastHost` per screen, anywhere in its composition; it takes no space.
  *
@@ -136,8 +137,17 @@ public class ToastHostState {
 @Composable
 public fun ToastHost(hostState: ToastHostState, modifier: Modifier = Modifier) {
   val data = hostState.current ?: return
-  LaunchedEffect(data) {
-    delay(data.durationMillis)
+  val accessibility = LocalAccessibilityManager.current
+  LaunchedEffect(data, accessibility) {
+    // Accessibility services may ask for more time to read a toast and reach its action.
+    val duration =
+      accessibility?.calculateRecommendedTimeoutMillis(
+        data.durationMillis,
+        containsIcons = false,
+        containsText = true,
+        containsControls = data.actionLabel != null,
+      ) ?: data.durationMillis
+    delay(duration)
     hostState.dismiss(data)
   }
   val density = LocalDensity.current

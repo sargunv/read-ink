@@ -2,6 +2,7 @@ package dev.sargunv.ink
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,9 +52,11 @@ import kotlin.math.roundToInt
  * slider's rectangle on the panel. [onValueChange] is called once per step crossed, so a value that
  * restyles a page (a text size) updates it at most once per step.
  *
- * The slider is 32 dp tall and fills the width it is given, with the knob's radius (9 dp) kept free
- * at each end so the knob stays inside. In a settings list, use [SliderRow], which adds the title,
- * the value and the small and large "A" at the ends.
+ * Dragging starts once the finger has moved sideways past the touch slop, so a vertical scroll that
+ * starts on the slider scrolls the page instead. The slider is 32 dp tall (Compose extends its
+ * touch area to the 48 dp minimum) and fills the width it is given, with the knob's radius (9 dp)
+ * kept free at each end so the knob stays inside. In a settings list, use [SliderRow], which adds
+ * the title, the value and the small and large "A" at the ends.
  *
  * @param value the current value; coerced into [valueRange].
  * @param onValueChange called with the new value when the knob moves to another step.
@@ -119,11 +122,22 @@ public fun StepSlider(
             }
             awaitEachGesture {
               val down = awaitFirstDown()
-              down.consume()
-              moveTo(down.position.x)
-              horizontalDrag(down.id) { change ->
-                change.consume()
-                moveTo(change.position.x)
+              // Wait for a horizontal drag, so a vertical scroll that starts on the slider still
+              // scrolls the page; a tap jumps to its step when the finger lifts.
+              val drag =
+                awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+              if (drag != null) {
+                moveTo(drag.position.x)
+                horizontalDrag(drag.id) { change ->
+                  change.consume()
+                  moveTo(change.position.x)
+                }
+              } else {
+                val up = currentEvent.changes.firstOrNull { it.id == down.id }
+                if (up != null && !up.pressed && !up.isConsumed) {
+                  up.consume()
+                  moveTo(down.position.x)
+                }
               }
             }
           }
@@ -208,7 +222,7 @@ public fun SliderRow(
       Text(title, Modifier.weight(1f), style = type.rowTitle, color = textColor)
       Text(
         valueText(value),
-        style = type.label.copy(fontFeatureSettings = InkType.TabularFigures),
+        style = type.label,
         color = textColor,
       )
     }
@@ -242,7 +256,7 @@ public object StepSliderDefaults {
   /** 32 dp, the slider's height. */
   public val Height: Dp = 32.dp
 
-  /** 18 dp, the knob's diameter ([InkSize.sliderKnob]). */
+  /** 18 dp, the knob's diameter. */
   public val KnobSize: Dp = 18.dp
 
   /** 14 dp between the slider's track ends and the "A" marks of a [SliderRow]. */
