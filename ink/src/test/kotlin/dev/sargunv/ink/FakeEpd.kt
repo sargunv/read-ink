@@ -20,6 +20,15 @@ internal class FakeEpd : Epd {
   override fun waitForUpdateFinished(reason: String) {
     calls += "waitForUpdateFinished"
   }
+
+  /** What [fastModeIndex] reports, in turn; the last value repeats. */
+  var fastModes: List<Int?> = listOf(0)
+
+  override fun fastModeIndex(reason: String): Int? {
+    calls += "getFastModeIndex"
+    val index = calls.count { it == "getFastModeIndex" } - 1
+    return fastModes[minOf(index, fastModes.size - 1)]
+  }
 }
 
 /** A session over [epd] whose delayed actions the test controls. */

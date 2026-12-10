@@ -157,7 +157,7 @@ class ScrollCleanupTest {
     var every by mutableStateOf(3)
     rule.setContent {
       CompositionLocalProvider(LocalRefreshPanel provides panel) {
-        InkTheme { FullRefreshEvery(screens = every, screenKey = screen) }
+        InkTheme { FullRefreshEveryEffect(screens = every, screenKey = screen) }
       }
     }
     repeat(7) {

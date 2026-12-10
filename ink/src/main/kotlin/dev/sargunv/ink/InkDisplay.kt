@@ -6,7 +6,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.AndroidUiDispatcher
+import dev.sargunv.ink.internal.epd.Epd
 import dev.sargunv.ink.internal.epd.EpdSession
+import dev.sargunv.ink.internal.epd.RefreshSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -49,6 +51,52 @@ public sealed class InkDisplay {
    * dialog or other short-lived UI, so it does not vanish mid-update and leave a ghost.
    */
   public abstract suspend fun awaitUpdateFinished()
+
+  /**
+   * Reads the Boox refresh mode the app runs in right now, for an E-ink display settings page that
+   * says which mode the app is in and recommends HD, or for a setting whose default depends on it
+   * (Paper turns "Clean up after long scrolls" on by default in [InkRefreshMode.Speed] only).
+   *
+   * The mode is the user's per-app choice in Boox's E-ink settings and can change while the app
+   * runs, so read it again when it matters (when a settings page resumes, for instance) rather than
+   * keeping it. If a transient update is in progress (the system draws scrolls in a fast mode),
+   * this waits for it to finish and reads again. Returns [InkRefreshMode.Unknown] at once on
+   * devices without an Onyx panel.
+   */
+  public abstract suspend fun refreshMode(): InkRefreshMode
+
+  /**
+   * Opens Boox's per-app E-ink settings for this app (E-ink Center), where the user picks its
+   * refresh mode, and returns true; returns false where the device offers no known way to open
+   * them, and on devices without an Onyx panel. When it returns false, tell the user where to find
+   * the setting instead (on a BOOX Palma: Control Center, EinkWise, Refresh Mode; or long-press the
+   * app's icon, Optimize).
+   */
+  public abstract fun openRefreshSettings(): Boolean
+}
+
+/**
+ * The Boox refresh mode an app runs in, from [InkDisplay.refreshMode]. Boox lets the user pick it
+ * per app; third-party apps start in Speed, Boox's own apps run in HD.
+ */
+public enum class InkRefreshMode {
+  /** Not a Boox device, or the mode could not be read. */
+  Unknown,
+
+  /**
+   * HD, Regal or Regal+: the system picks each update's waveform and draws gray levels. What Paper
+   * is designed for, and what to recommend.
+   */
+  Standard,
+
+  /**
+   * Speed, or another fast mode chosen for this app: every update is drawn with the 1-bit A2
+   * waveform, so gray text and hairlines dither or drop out, and ghosts stay until a full refresh.
+   */
+  Speed,
+
+  /** A fast mode the user turned on for the whole device, which overrides the app's own mode. */
+  SystemSpeed,
 }
 
 /**
@@ -98,7 +146,36 @@ internal class WindowInkDisplay(
   override suspend fun awaitUpdateFinished() {
     withContext(Dispatchers.IO) { session.waitForUpdateFinished("app request") }
   }
+
+  override suspend fun refreshMode(): InkRefreshMode {
+    if (!session.isEink) return InkRefreshMode.Unknown
+    return withContext(Dispatchers.IO) {
+      var index = session.fastModeIndex("refresh mode")
+      if (index == TransientFastModeIndex) {
+        session.waitForUpdateFinished("refresh mode")
+        index = session.fastModeIndex("refresh mode")
+      }
+      refreshModeOf(index)
+    }
+  }
+
+  override fun openRefreshSettings(): Boolean {
+    val context = view?.context ?: return false
+    return RefreshSettings.open(context, session.isEink)
+  }
 }
+
+/** The [InkRefreshMode] for a panel fast mode index ([Epd.fastModeIndex]). */
+internal fun refreshModeOf(fastModeIndex: Int?): InkRefreshMode =
+  when (fastModeIndex) {
+    0 -> InkRefreshMode.Standard
+    1 -> InkRefreshMode.SystemSpeed
+    2 -> InkRefreshMode.Speed
+    else -> InkRefreshMode.Unknown
+  }
+
+/** The fast mode index while a transient update (such as the system's scroll handling) draws. */
+private const val TransientFastModeIndex = 3
 
 internal val LocalWindowInkDisplay =
   staticCompositionLocalOf<InkDisplay> {

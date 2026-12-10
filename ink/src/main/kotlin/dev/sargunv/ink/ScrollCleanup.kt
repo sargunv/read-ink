@@ -1,6 +1,5 @@
 package dev.sargunv.ink
 
-import android.util.Log
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,23 +20,20 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.IntSize
-import dev.sargunv.ink.internal.epd.EpdLogTag
 import kotlin.math.abs
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Cleans up the ghosting a long scroll leaves in Boox's Speed refresh mode: once the user has
  * scrolled this scrollable by more than its own size and the scrolling has stopped, it waits for
  * the panel to go idle and requests one full refresh ([InkDisplay.requestFullRefresh]).
  *
- * It only acts while the app runs in Boox's app-scope Speed mode, where every update is drawn with
- * the fast 1-bit waveform and nothing clears the ghosts a scroll leaves. In HD and the other modes
- * the system already redraws the screen cleanly after a scroll, so the modifier does nothing; on
- * devices without an Onyx panel it does nothing either.
+ * It only acts while the app runs in Boox's app-scope Speed mode ([InkRefreshMode.Speed]), where
+ * every update is drawn with the fast 1-bit waveform and nothing clears the ghosts a scroll leaves.
+ * In HD and the other modes the system already redraws the screen cleanly after a scroll, so the
+ * modifier does nothing; on devices without an Onyx panel it does nothing either.
  *
  * It is opt-in, behind a user setting ("Clean up after long scrolls", which Paper turns on by
  * default in Speed mode): apply it and pass the setting as [enabled]. Ink never applies it on its
@@ -74,7 +70,7 @@ public fun Modifier.cleanUpAfterLongScroll(
  * @param screenKey a value that changes whenever a new screen is shown.
  */
 @Composable
-public fun FullRefreshEvery(screens: Int, screenKey: Any?) {
+public fun FullRefreshEveryEffect(screens: Int, screenKey: Any?) {
   val panel = rememberRefreshPanel()
   val counter = remember { ScreenCounter() }
   val every by rememberUpdatedState(screens)
@@ -83,7 +79,7 @@ public fun FullRefreshEvery(screens: Int, screenKey: Any?) {
   }
 }
 
-/** Counts screens for [FullRefreshEvery]. */
+/** Counts screens for [FullRefreshEveryEffect]. */
 internal class ScreenCounter {
   private var started = false
   private var lastKey: Any? = null
@@ -159,38 +155,12 @@ private fun rememberRefreshPanel(): RefreshPanel {
 
 /** The [RefreshPanel] of a window's [InkDisplay]. */
 private class DisplayRefreshPanel(private val display: InkDisplay) : RefreshPanel {
-  override suspend fun isSpeedMode(): Boolean =
-    display.isEink && withContext(Dispatchers.IO) { readFastModeIndex() } == AppFastModeIndex
+  override suspend fun isSpeedMode(): Boolean = display.refreshMode() == InkRefreshMode.Speed
 
   override suspend fun awaitUpdateFinished() = display.awaitUpdateFinished()
 
   override fun requestFullRefresh() = display.requestFullRefresh()
 }
-
-/**
- * `ViewUpdateHelper.getFastModeIndex()`, the panel's fast mode: 0 none (HD, Regal), 1 the
- * system-wide fast mode, 2 the app-scope one (the per-app Speed mode), 3 a transient update in
- * progress. Null where it cannot be read. Only call it on an Onyx panel ([InkDisplay.isEink]),
- * where ink has already exempted the app from the hidden API policy for this class.
- *
- * TODO: move to `InkDisplay.refreshMode` once the shared panel layer provides it.
- */
-private fun readFastModeIndex(): Int? {
-  val index =
-    try {
-      Class.forName(ViewUpdateHelperClass).getMethod("getFastModeIndex").invoke(null) as? Int
-    } catch (t: Throwable) {
-      Log.w(EpdLogTag, "getFastModeIndex failed", t)
-      null
-    }
-  Log.d(EpdLogTag, "getFastModeIndex -> $index reason=scroll clean-up")
-  return index
-}
-
-private const val ViewUpdateHelperClass = "android.onyx.ViewUpdateHelper"
-
-/** [readFastModeIndex] in Boox's per-app Speed mode. */
-private const val AppFastModeIndex = 2
 
 private data class LongScrollCleanupElement(val state: ScrollableState, val enabled: Boolean) :
   ModifierNodeElement<LongScrollCleanupNode>() {

@@ -72,6 +72,9 @@ internal class EpdSession(
   /** Blocks until the panel finishes its current update. Safe to call off the main thread. */
   @AnyThread fun waitForUpdateFinished(reason: String) = epd.waitForUpdateFinished(reason)
 
+  /** The panel's fast mode ([Epd.fastModeIndex]). Safe to call off the main thread. */
+  @AnyThread fun fastModeIndex(reason: String): Int? = epd.fastModeIndex(reason)
+
   companion object {
     const val RegalRestoreDelayMillis: Long = 250
 

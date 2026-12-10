@@ -33,6 +33,14 @@ internal interface Epd {
 
   /** Blocks until the panel finishes the update in progress. */
   fun waitForUpdateFinished(reason: String)
+
+  /**
+   * `ViewUpdateHelper.getFastModeIndex()`: the panel's fast mode right now. 0 none (the app is in
+   * HD or Regal, and the system picks each update's waveform), 1 the system-wide fast mode, 2 the
+   * app-scope one (the app's Boox refresh mode is Speed), 3 a transient update in progress (the
+   * system's scroll handling, for instance). Null where it cannot be read.
+   */
+  fun fastModeIndex(reason: String): Int?
 }
 
 /**
@@ -45,6 +53,7 @@ internal enum class PanelOp(val methodName: String, vararg val parameterTypes: C
   ApplyGcOnce("applyGCOnce"),
   EnableRegal("enableRegal", Boolean::class.javaPrimitiveType!!),
   WaitForUpdateFinished("waitForUpdateFinished"),
+  GetFastModeIndex("getFastModeIndex"),
 }
 
 /**
@@ -73,23 +82,38 @@ internal class OnyxEpd(
    * SDK methods without a result return true, since their framework method is known reachable.
    */
   internal fun call(op: PanelOp, label: String, reason: String, block: () -> Boolean) {
+    read(op, label, reason) { if (block()) Unit else null }
+  }
+
+  /**
+   * Runs [block] for [op] and logs the outcome with its result, like [call]. [block] returns null
+   * for a failure; the result is null when the call failed or was skipped.
+   */
+  internal fun <T : Any> read(op: PanelOp, label: String, reason: String, block: () -> T?): T? {
     if (!isPanel) {
       log("$label -> SKIPPED (no Onyx panel) reason=$reason")
-      return
+      return null
     }
     if (op in blocked) {
       log("$label -> SKIPPED (blocked) reason=$reason")
-      return
+      return null
     }
-    val ok =
+    val result =
       try {
         block()
       } catch (t: Throwable) {
         // The SDK reaches hidden framework methods by reflection; firmware can change under it.
         Log.w(EpdLogTag, "$label failed", t)
-        false
+        null
       }
-    log("$label -> ${if (ok) "ok" else "FAILED"} reason=$reason")
+    val outcome =
+      when (result) {
+        null -> "FAILED"
+        Unit -> "ok"
+        else -> "ok $result"
+      }
+    log("$label -> $outcome reason=$reason")
+    return result
   }
 
   override fun applyGcOnce(reason: String) =
@@ -108,6 +132,16 @@ internal class OnyxEpd(
     call(PanelOp.WaitForUpdateFinished, "waitForUpdateFinished", reason) {
       EpdController.waitForUpdateFinished()
       true
+    }
+
+  override fun fastModeIndex(reason: String): Int? =
+    read(PanelOp.GetFastModeIndex, "getFastModeIndex", reason) {
+      // Not wrapped by the SDK; the framework method is static and takes no arguments.
+      Class.forName(ViewUpdateHelperClass)
+        .getMethod(PanelOp.GetFastModeIndex.methodName)
+        .invoke(
+          null,
+        ) as? Int
     }
 
   companion object {
