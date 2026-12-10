@@ -95,12 +95,13 @@ class InkThemeBehaviorTest {
   }
 
   @Test
-  fun scrollingBacksOffWhenTheSystemIsAlreadyFast() {
+  fun scrollingUnderAnotherFastModeLeavesTheWaveformAloneButStillFlashes() {
+    // For example the app's Boox E-ink setting keeps it in A2, which never clears the ghosting.
     test.epd.systemFastMode = true
     scrollingList()
     rule.onNodeWithTag("list").performTouchInput { swipeUp() }
     rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
-    assertEquals(emptyList<String>(), test.epd.calls)
+    assertEquals(listOf("applyGCOnce"), test.epd.calls)
   }
 
   @Test
@@ -222,12 +223,11 @@ class InkThemeBehaviorTest {
     assertEquals(emptyList<String>(), test.epd.calls)
   }
 
-  @Test
-  fun aFullRefreshRightAfterAScrollEndsFastModeAndFlashesOnce() {
-    var screen by mutableIntStateOf(0)
+  /** A list that navigates to a detail screen, with a full refresh, when [screen] becomes 1. */
+  private fun listThatNavigates(screen: () -> Int) {
     setInkContent {
-      FullRefreshEffect(screen)
-      if (screen == 0) {
+      FullRefreshEffect(screen())
+      if (screen() == 0) {
         LazyColumn(Modifier.fillMaxSize().testTag("list")) {
           items(2_000) { Text("Item $it", Modifier.height(48.dp)) }
         }
@@ -236,6 +236,12 @@ class InkThemeBehaviorTest {
       }
     }
     rule.mainClock.autoAdvance = false
+  }
+
+  @Test
+  fun aFullRefreshRightAfterAScrollEndsFastModeAndFlashesOnce() {
+    var screen by mutableIntStateOf(0)
+    listThatNavigates { screen }
 
     rule.onNodeWithTag("list").performTouchInput { swipeUp() }
     rule.mainClock.advanceTimeByFrame()
@@ -244,22 +250,34 @@ class InkThemeBehaviorTest {
     // Navigate mid-fling, before the scroll settles.
     screen = 1
     rule.mainClock.advanceTimeBy(100)
-    assertEquals(
-      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
-      test.epd.calls,
-    )
+    val flashed = listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce")
+    assertEquals(flashed, test.epd.calls)
 
     // No settle flash follows.
     rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
     test.advanceBy(1_000)
-    assertEquals(
-      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
-      test.epd.calls,
-    )
+    assertEquals(flashed, test.epd.calls)
   }
 
   @Test
-  fun aBurstOfFlingsSettlesMoreSlowly() {
+  fun aFullRefreshRightAfterAScrollUnderAnotherFastModeFlashesOnce() {
+    test.epd.systemFastMode = true
+    var screen by mutableIntStateOf(0)
+    listThatNavigates { screen }
+
+    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
+    rule.mainClock.advanceTimeByFrame()
+    screen = 1
+    rule.mainClock.advanceTimeBy(100)
+    assertEquals(listOf("applyGCOnce"), test.epd.calls)
+
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
+    test.advanceBy(1_000)
+    assertEquals(listOf("applyGCOnce"), test.epd.calls)
+  }
+
+  @Test
+  fun aFlingSoonAfterASettleWaitsLongerForItsOwn() {
     scrollingList()
     rule.mainClock.autoAdvance = false
     val settled = listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce")
@@ -273,7 +291,8 @@ class InkThemeBehaviorTest {
     assertEquals(settled, test.epd.calls)
     test.advanceBy(1_000)
 
-    // Another fling soon after the settle waits longer before its own settle.
+    // Another fling soon after the settle waits longer before its own settle. The first fling's
+    // flash has happened already; only the flings after it can merge.
     rule.onNodeWithTag("list").performTouchInput { swipeUp() }
     rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3 / 2)
     assertEquals(settled + "applyTransientUpdate", test.epd.calls)
@@ -327,6 +346,19 @@ class InkThemeBehaviorTest {
     }
     rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
     assertEquals(listOf("applyTransientUpdate", "clearTransientUpdate(true)"), test.epd.calls)
+  }
+
+  @Test
+  fun aSmallScrollUnderAnotherFastModeDoesNothing() {
+    test.epd.systemFastMode = true
+    scrollingList()
+    rule.mainClock.autoAdvance = false
+
+    rule.onNodeWithTag("list").performTouchInput {
+      swipeUp(startY = bottom - 10f, endY = bottom - 60f, durationMillis = 1_000)
+    }
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
+    assertEquals(emptyList<String>(), test.epd.calls)
   }
 
   @Test

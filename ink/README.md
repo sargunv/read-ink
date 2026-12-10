@@ -115,14 +115,16 @@ Most behavior is automatic.
   `applyGCOnce()` to clear the ghosting. After a move shorter than 200 dp it
   calls `clearTransientUpdate(true)` without the flash. Motion that stops
   without a reported end (a fling cancelled by a programmatic scroll, a list
-  removed mid-fling) settles after 3 s. Motion that resumes within 1.5 s of a
-  settle waits 2 s for its own settle, so a burst of flings ends with one flash.
-  If the user or system already runs a fast mode (`isInFastMode`, which covers
-  app and system fast modes; Boox's per-app scroll optimization sets it on
-  scroll) it backs off for that gesture. A `PullToRefreshBox` pull is not
-  counted as motion. Dialogs, menus and sheets install the same connection for
-  their own windows. Programmatic scrolls (`scrollToItem`) are not observed;
-  pair them with a full refresh.
+  removed mid-fling) settles after 3 s. Flings less than 1 s apart settle once,
+  after the last. Motion that resumes within 1.5 s of a settle waits 2 s for its
+  own settle, so later flings in a run merge more readily; the first fling of
+  the run has flashed already. If a fast mode is already on (`isInFastMode`: the
+  app's Boox E-ink settings, the system's scroll handling, or the user's
+  choice), it leaves the waveform alone for that gesture but still flashes once
+  after a large move, since Boox does not reliably clear that ghosting itself. A
+  `PullToRefreshBox` pull is not counted as motion. Dialogs, menus and sheets
+  install the same connection for their own windows. Programmatic scrolls
+  (`scrollToItem`) are not observed; pair them with a full refresh.
 - **REGAL off for transient windows.** REGAL is on by default. Like Onyx's own
   dialogs, ink's dialogs, menus and sheets call `disableRegal()` when the first
   one shows and `enableRegal()` shortly after the last one closes.

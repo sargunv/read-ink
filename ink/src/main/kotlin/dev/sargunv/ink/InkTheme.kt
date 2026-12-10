@@ -29,8 +29,9 @@ import dev.sargunv.ink.internal.isInkWindowInstalled
  * - **No overscroll effect.** Lists stop at their edges instead of stretching.
  * - **Fast mode while scrolling.** The outermost `InkTheme` in each window watches every scrollable
  *   inside it. Once content moves a few pixels the panel switches to its fast waveform, and about a
- *   second after scrolling stops it returns to normal and flashes once to clear ghosting. It backs
- *   off when the user or system already chose a fast refresh mode.
+ *   second after scrolling stops it returns to normal and flashes once to clear ghosting. When a
+ *   fast refresh mode is already on (the app's Boox E-ink settings, or the user's choice), it
+ *   leaves the waveform alone but still flashes once scrolling stops.
  * - **System bars that follow the theme.** The outermost `InkTheme` of the activity window, and
  *   ink's dialogs and sheets, make the status and navigation bar icons contrast with
  *   [InkColors.background] and remove the system's translucent scrim behind the bars, whatever the

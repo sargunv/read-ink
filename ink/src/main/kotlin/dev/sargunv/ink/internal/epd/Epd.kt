@@ -22,7 +22,10 @@ internal interface Epd {
   /** Whether calls reach a real Onyx e-ink panel. When false, every call is a logged no-op. */
   val isEink: Boolean
 
-  /** Whether the user or the system already selected a fast (A2-like) refresh mode. */
+  /**
+   * Whether the panel already draws app updates with a fast (A2-like) waveform: a system fast mode,
+   * or an app-scope one such as the app's Boox E-ink setting, which can stay on all the time.
+   */
   fun isFastModeActive(reason: String): Boolean
 
   /** Switches the panel to the fast, low-fidelity waveform until [clearTransientUpdate]. */

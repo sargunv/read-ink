@@ -119,17 +119,26 @@ holds nulls and every call silently does nothing. `:ink` exempts
 loads, then checks each method itself. Verified on the Palma: `blocked=[]` and
 every call reports `-> ok`.
 
-**The system's own scroll handling.** `ViewRootImpl` drives
-`OnyxScrollRefreshManager`, which calls `EInkHelper.beforeScroll` /
+**The system's own scroll handling, and per-app fast modes.** `ViewRootImpl`
+drives `OnyxScrollRefreshManager`, which calls `EInkHelper.beforeScroll` /
 `afterScroll` (`ScrollHelper`) on touch scrolls when the app's EAC scroll style
 is 1. That enters the configured scrolling refresh mode with
 `applyTransientUpdate`, and on exit calls
 `clearTransientUpdate(gcAfterScrolling)` (or `applyGCOnce` +
-`repaintEverything`). On the Palma with default settings it is active for Read
-Ink, so `isInFastMode` is already true when ink's motion controller checks it,
-and ink backs off for that gesture (no transient update and no settle flash of
-its own), leaving the system's handling in charge. Ink's fast mode and settle
-refresh take over when the user picks a scroll style without it.
+`repaintEverything`). Separately, the app's per-app E-ink setting can keep it in
+a fast waveform the whole time: `ViewUpdateHelper.isInFastMode()` is
+`getFastModeIndex() != 0` (1 is the system fast mode, 2 the app-scope one), not
+"something is moving right now". On the Palma with default settings,
+`dumpsys oec_service` shows Read Ink's EAC config as
+`refreshModeIndex "refresh_mode_3"`, the SDM panel log shows every app update
+since launch drawn with `waveform_mode = 4` (A2), and `isInFastMode` is true on
+every scroll. `beforeScroll` / `afterScroll` still run, but no non-A2 update
+follows a scroll: the system does not clear the ghosting, which stays until the
+next full refresh. So when a fast mode is already on, ink leaves the waveform
+alone (no `applyTransientUpdate` / `clearTransientUpdate` of its own) but still
+issues its settle `applyGCOnce` after a large move. Check it on the device:
+after a scroll settles, the SDM log shows an
+`update_to_display ... waveform_mode = 2, update_mode = 1` line.
 
 **App freezing.** Boox's `ApplicationFreezeHelper` disables idle third-party
 packages (`dumpsys package` shows `enabled=3 ... lastDisabledCaller: com.onyx`),
