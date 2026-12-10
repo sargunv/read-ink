@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import me.ash.reader.R
 import me.ash.reader.domain.model.general.Version
 import me.ash.reader.domain.model.general.toVersion
+import me.ash.reader.ui.component.base.AppToasts
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.infrastructure.preference.OpenLinkSpecificBrowserPreference
 import java.io.File
@@ -64,7 +65,14 @@ fun Context.installLatestApk() {
 
 private var toast: Toast? = null
 
+/**
+ * Shows [message] in the app's Paper toast ([AppToasts]) when an activity is showing one, and in
+ * the system toast otherwise. Paper toasts stay at least 5 s; [Toast.LENGTH_LONG] keeps it longer.
+ */
 fun Context.showToast(message: String?, duration: Int = Toast.LENGTH_SHORT) {
+    if (!message.isNullOrBlank() && AppToasts.show(message, long = duration == Toast.LENGTH_LONG)) {
+        return
+    }
     toast?.cancel()
     toast = Toast.makeText(this, message, duration)
     toast?.show()
@@ -72,9 +80,7 @@ fun Context.showToast(message: String?, duration: Int = Toast.LENGTH_SHORT) {
 
 suspend fun Context.showToastSuspend(message: String?, duration: Int = Toast.LENGTH_SHORT) {
     withContext(Dispatchers.Main) {
-        toast?.cancel()
-        toast = Toast.makeText(this@showToastSuspend, message, duration)
-        toast?.show()
+        showToast(message, duration)
     }
 }
 

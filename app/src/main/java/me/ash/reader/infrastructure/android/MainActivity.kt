@@ -37,6 +37,7 @@ import me.ash.reader.infrastructure.preference.InitialPagePreference
 import me.ash.reader.infrastructure.preference.LanguagesPreference
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.SettingsProvider
+import me.ash.reader.ui.component.base.AppToastHost
 import me.ash.reader.ui.ext.initialPage
 import me.ash.reader.ui.ext.isFirstLaunch
 import me.ash.reader.ui.ext.languages
@@ -140,6 +141,7 @@ class MainActivity : AppCompatActivity() {
 
                             NewIntentHandlerEffect(backStack, subscribeViewModel)
                             AppEntry(backStack)
+                            AppToastHost()
                         }
                     }
                 }
