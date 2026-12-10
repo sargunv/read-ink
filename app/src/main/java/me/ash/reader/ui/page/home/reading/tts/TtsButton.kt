@@ -58,7 +58,7 @@ fun TtsButton(
                 )
                 Icon(
                     Icons.Rounded.Stop,
-                    null,
+                    stringResource(R.string.stop_reading),
                     modifier = Modifier.size(14.dp),
                     tint = InkTheme.colors.onSurface
                 )
