@@ -185,7 +185,8 @@ public fun DropdownMenuItem(
 
 /**
  * Places a menu below its anchor, aligned to the anchor's start edge, flipping above the anchor or
- * to the other edge when it would not fit in the window.
+ * to the other edge when it would not fit in the window, and keeping a margin from the window's
+ * edges.
  */
 private class DropdownMenuPositionProvider(
   private val offset: DpOffset,
@@ -209,16 +210,22 @@ private class DropdownMenuPositionProvider(
     val fits = { x: Int -> x >= margin && x + popupContentSize.width <= windowSize.width - margin }
     val x =
       (if (fits(startAligned)) startAligned else if (fits(endAligned)) endAligned else startAligned)
-        .coerceIn(0, maxOf(0, windowSize.width - popupContentSize.width))
+        .coerceInWindow(popupContentSize.width, windowSize.width, margin)
 
     val below = anchorBounds.bottom + dy
     val above = anchorBounds.top - popupContentSize.height - dy
     val y =
       (if (below + popupContentSize.height <= windowSize.height - margin || above < margin) below
         else above)
-        .coerceIn(0, maxOf(0, windowSize.height - popupContentSize.height))
+        .coerceInWindow(popupContentSize.height, windowSize.height, margin)
 
     return IntOffset(x, y)
+  }
+
+  /** Keeps a menu of [size] at least [margin] from both window edges, or centered if too big. */
+  private fun Int.coerceInWindow(size: Int, windowSize: Int, margin: Int): Int {
+    val max = windowSize - size - margin
+    return if (max < margin) maxOf(0, (windowSize - size) / 2) else coerceIn(margin, max)
   }
 }
 
