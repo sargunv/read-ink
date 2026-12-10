@@ -107,6 +107,36 @@ Third-party apps can use it: GentleGlow, an unrelated third-party app installed
 on the test device and targeting SDK 35, bundles the same `android.onyx.*`
 calls.
 
+**Hidden API policy.** `android.onyx.ViewUpdateHelper` and the `View` overloads
+are on the hidden-API blacklist. Onyx's stock apps are system apps and may call
+them; a normal app on Android 9+ is denied
+(`Accessing hidden method ... (blacklist, reflection, denied)` in logcat).
+`ReflectUtil`'s static initializer tries to lift this with
+`VMRuntime.setHiddenApiExemptions(["L"])`, but that call is itself denied on the
+Palma's Android 11 (`reflect bootstrap failed`). The SDK's method table then
+holds nulls and every call silently does nothing. `:ink` exempts
+`Landroid/onyx/` and `Landroid/view/View;` with HiddenApiBypass before `Device`
+loads, then checks each method itself. Verified on the Palma: `blocked=[]` and
+every call reports `-> ok`.
+
+**The system's own scroll handling.** `ViewRootImpl` drives
+`OnyxScrollRefreshManager`, which calls `EInkHelper.beforeScroll` /
+`afterScroll` (`ScrollHelper`) on touch scrolls when the app's EAC scroll style
+is 1. That enters the configured scrolling refresh mode with
+`applyTransientUpdate`, and on exit calls
+`clearTransientUpdate(gcAfterScrolling)` (or `applyGCOnce` +
+`repaintEverything`). On the Palma with default settings it is active for Read
+Ink, so `isInFastMode` is already true when ink's motion controller checks it,
+and ink backs off for that gesture (no transient update and no settle flash of
+its own), leaving the system's handling in charge. Ink's fast mode and settle
+refresh take over when the user picks a scroll style without it.
+
+**App freezing.** Boox's `ApplicationFreezeHelper` disables idle third-party
+packages (`dumpsys package` shows `enabled=3 ... lastDisabledCaller: com.onyx`),
+after which the launcher cannot start them. Re-enable with
+`adb shell pm enable <package>`, or turn off auto-freeze for the app in Boox's
+app management settings.
+
 ## How the stock apps use it
 
 Call-site counts of `EpdController` methods, from `dexdump` of each APK:

@@ -287,6 +287,7 @@ fun FlowPage(
 
     Box(modifier = Modifier.fillMaxSize()) {
         RYScaffold(
+            containerTonalElevation = articleListTonalElevation.value.dp,
             topBar = {
                 TopAppBar(
                     modifier =

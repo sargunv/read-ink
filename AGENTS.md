@@ -49,10 +49,31 @@ style, 100 columns).
 
 ## Project invariants
 
-- `ink/` depends on Compose Foundation, UI and Runtime only: no Material,
-  Material 3 or material-icons artifact, even transitively in release.
+- `ink/` depends on Compose Foundation, UI and Runtime (plus androidx.core, the
+  Onyx SDK and HiddenApiBypass): no Material, Material 3 or material-icons
+  artifact, even transitively in release.
 - `ink/` contains original code only, with no Read You code and nothing copied
   from decompiled Onyx sources, and no Read You concepts or strings, so it can
   be extracted and relicensed. See [ink/README.md](ink/README.md).
 - App code never calls the Onyx SDK (`EpdController`) directly; panel control
   goes through `:ink`.
+
+## Upstream merge conventions
+
+- Upstream's shared wrappers (`RYScaffold`, `FilterBar`, `ArticleList`, ...)
+  keep their tonal-elevation parameters for signature parity, and call sites
+  keep passing them as upstream does. E-ink has no tonal surfaces, so the
+  wrappers ignore them (`@Suppress("UNUSED_PARAMETER")`). The tonal-elevation
+  preferences stay stored but have no UI.
+- Upstream code that the port leaves unused stays in place rather than being
+  deleted, so upstream changes to it merge cleanly: the color-science package
+  `ui/theme/palette`, `PullToLoadDefaults.ContentOffsetMultiple`, the
+  Material-sized shapes in `ui/theme/Shapes.kt`, and helpers that were already
+  dead upstream (`Modifier.pagerAnimate`, `PagerState.animateScrollToPage`). Do
+  not call the animation helpers: e-ink UI does not animate.
+- `FlowPage`'s large title is item 0 of its `LazyColumn`, so list indices are
+  paging indices plus one. Convert with `toListIndex()` / `toPagingIndex()`.
+  Upstream changes that add index math to `FlowPage` merge without conflict and
+  must be checked for this offset.
+- Change only the value of upstream resource strings, never their keys (for
+  example `read_you` holds "Read Ink"), so upstream call sites keep compiling.

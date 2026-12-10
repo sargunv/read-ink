@@ -215,9 +215,9 @@ unreachable, is treated as having no panel.
 
 ## Module rules
 
-- Compose Foundation, UI and Runtime only. No Material, Material 3 or
-  material-icons dependency; the few glyphs components need are drawn in
-  `internal/InkGlyphs.kt`.
+- Compose Foundation, UI and Runtime, plus androidx.core, the Onyx SDK and
+  HiddenApiBypass. No Material, Material 3 or material-icons dependency; the few
+  glyphs components need are drawn in `internal/InkGlyphs.kt`.
 - Apps never call `EpdController`. The Onyx SDK stays behind the internal `Epd`
   interface in `internal/epd`, and every call is wrapped so a firmware change
   cannot crash the app.

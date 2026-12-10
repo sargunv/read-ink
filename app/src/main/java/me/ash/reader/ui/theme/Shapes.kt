@@ -8,6 +8,8 @@ import dev.sargunv.ink.InkShapes
 /** Ink's near-square corners, which suit e-ink better than Material's large radii. */
 val Shapes = InkShapes()
 
+// The Material-sized shapes below are unused in Read Ink; they stay so upstream changes merge.
+
 @Stable
 val Shape20 = RoundedCornerShape(20.0.dp)
 
