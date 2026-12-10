@@ -46,6 +46,10 @@ it uses the pinned JDK.
 - `mise x -- ./gradlew :app:testGithubDebugUnitTest`: run unit tests
 - `mise x -- ./gradlew :ink:assembleDebug :ink:testDebugUnitTest`: build and
   test the ink design system (Robolectric)
+- `mise x -- ./gradlew :app:recordRoborazziGithubDebug`: render the app's
+  screenshot tests (`app/src/test/.../ui/screenshot`, helper
+  `capturePalmaScreen`) at the Palma's size to `app/build/outputs/roborazzi/`,
+  for comparison with Paper's mockups
 - `mise x -- ./gradlew :ink:recordRoborazziDebug`: render ink's screenshot tests
   at the Palma's size to `ink/build/outputs/roborazzi/` (see
   [ink/README.md](ink/README.md#screenshots))
@@ -66,6 +70,35 @@ style, 100 columns).
 - App code never calls the Onyx SDK (`EpdController`) directly; panel control
   goes through `:ink`.
 
+## Shared UI layer
+
+Screens build on `:ink`'s Paper components directly and on a few app-level
+wrappers that keep upstream's names:
+
+- `ui/theme/Theme.kt`: `AppTheme` provides Paper's `InkTheme` (Literata and
+  Source Sans 3, light or dark from the dark theme preference) inside the legacy
+  theme, so screens not yet ported keep rendering until `dev.sargunv.ink.legacy`
+  is deleted. `ReadingTheme` applies the reading face and "Bolder text" to
+  article text only.
+- `ui/component/base/`: `RYScaffold` (Paper `Page` + `TopBar`, with `title` and
+  `tabs` slots), `BackIconButton`, `FeedbackIconButton`, `ChoiceMenuRow` /
+  `ValueMenuRow` (value row with an anchored menu, replacing `RadioDialog`),
+  `ChoicePage`, `RYDialog` / `TextFieldDialog` / `RYTextField2` (Paper dialogs
+  and fields), `AppToasts` (Paper toasts behind `Context.showToast`), and
+  `Eink.kt` (the E-ink display settings as modifiers and effects).
+- `ui/component/menu/LongPressMenuBox`: a row that stays inverted while its
+  long-press menu is open. Paper has no sheets, chips, FABs or pull-to-refresh.
+- `ui/component/FilterBar`: the Unread / Starred / All tabs for the `tabs` slot.
+
+Panel refreshes: the app never requests a full refresh on navigation. The only
+app-driven ones are the user's opt-ins on the E-ink display page
+(`einkScrollCleanup`, `EinkFullRefreshEveryEffect`, popups' flash) and explicit
+"Refresh screen" actions (`LocalInkDisplay.current.requestFullRefresh()`).
+
+Read Ink's own strings go in `res/values/strings_ink_*.xml`, one file per area
+(`strings_ink_shared.xml` for the shared layer), never in upstream's
+`strings.xml`.
+
 ## Upstream merge conventions
 
 - Upstream's shared wrappers (`RYScaffold`, `FilterBar`, `ArticleList`, ...)
@@ -73,6 +106,9 @@ style, 100 columns).
   keep passing them as upstream does. E-ink has no tonal surfaces, so the
   wrappers ignore them (`@Suppress("UNUSED_PARAMETER")`). The tonal-elevation
   preferences stay stored but have no UI.
+- Preferences whose UI Paper removes (swipe actions, pull to load or switch,
+  filter bar style, tonal elevation, previews' color controls) stay stored and
+  keep their keys; only their UI goes.
 - Upstream code that the port leaves unused stays in place rather than being
   deleted, so upstream changes to it merge cleanly: the color-science package
   `ui/theme/palette`, `PullToLoadDefaults.ContentOffsetMultiple`, the
