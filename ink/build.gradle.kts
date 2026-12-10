@@ -44,6 +44,8 @@ dependencies {
 
   // The SDK's EAC helpers use fastjson2; ink never calls them, so keep it off the classpath.
   implementation(libs.onyxsdk.device) { exclude(group = "com.alibaba.fastjson2") }
+  // Lets the SDK reach the panel's hidden framework methods from a normal (non-system) app.
+  implementation(libs.hiddenapibypass)
 
   testImplementation(platform(libs.compose.bom.stable))
   testImplementation(libs.junit)

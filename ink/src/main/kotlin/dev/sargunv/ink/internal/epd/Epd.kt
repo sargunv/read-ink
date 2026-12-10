@@ -6,6 +6,7 @@ import com.onyx.android.sdk.api.device.epd.EpdController
 import com.onyx.android.sdk.api.device.epd.UpdateMode
 import com.onyx.android.sdk.device.BaseDevice
 import com.onyx.android.sdk.device.Device
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 /** Logcat tag for every panel call ink makes. QA can follow along with `adb logcat -s InkEpd`. */
 internal const val EpdLogTag: String = "InkEpd"
@@ -43,117 +44,193 @@ internal interface Epd {
   fun waitForUpdateFinished(reason: String)
 }
 
-/** [Epd] backed by the Onyx SDK's `EpdController`. Calls are no-ops unless [isEink]. */
+/**
+ * The framework methods (on `android.onyx.ViewUpdateHelper`) that the Onyx SDK calls for each [Epd]
+ * operation. The SDK resolves them by reflection when its device class loads, and silently does
+ * nothing when that fails, so [OnyxEpd.detect] resolves them too to learn which operations really
+ * reach the panel.
+ */
+internal enum class PanelOp(val methodName: String, vararg val parameterTypes: Class<*>) {
+  IsInFastMode("isInFastMode"),
+  ApplyTransientUpdate("applyTransientUpdate", Int::class.javaPrimitiveType!!),
+  ClearTransientUpdate("clearTransientUpdate", Boolean::class.javaPrimitiveType!!),
+  ApplyGcOnce("applyGCOnce"),
+  EnableRegal("enableRegal", Boolean::class.javaPrimitiveType!!),
+  WaitForUpdateFinished("waitForUpdateFinished"),
+}
+
+/**
+ * [Epd] backed by the Onyx SDK. Calls are no-ops unless [isEink], and operations in [blocked] are
+ * skipped because the framework method behind them is unreachable.
+ *
+ * Every call logs its outcome: `-> ok` only when the call was made and reported no failure, `->
+ * FAILED` when it threw or the SDK reported failure, and `-> SKIPPED` when it was not made.
+ */
 internal class OnyxEpd(
   override val isEink: Boolean,
+  private val blocked: Set<PanelOp> = emptySet(),
   private val log: (String) -> Unit = { Log.d(EpdLogTag, it) },
 ) : Epd {
 
-  private inline fun call(operation: String, reason: String, block: () -> Unit) {
+  /**
+   * Runs [block] for [op] and logs the outcome. [block] returns whether the SDK reported success;
+   * SDK methods without a result return true, since their framework method is known reachable.
+   */
+  private inline fun call(op: PanelOp, label: String, reason: String, block: () -> Boolean) {
     if (!isEink) {
-      log("$operation skipped (no Onyx panel) reason=$reason")
+      log("$label -> SKIPPED (no Onyx panel) reason=$reason")
       return
     }
-    log("$operation reason=$reason")
-    try {
-      block()
-    } catch (t: Throwable) {
-      // The SDK reaches hidden framework methods by reflection; firmware can change under it.
-      Log.w(EpdLogTag, "$operation failed", t)
-    }
-  }
-
-  /**
-   * Like [call], for SDK methods that report whether the hidden framework method was reached. The
-   * SDK swallows reflection failures, so the result is the only sign that a call did nothing.
-   */
-  private inline fun checkedCall(operation: String, reason: String, block: () -> Boolean) {
-    if (!isEink) {
-      log("$operation skipped (no Onyx panel) reason=$reason")
+    if (op in blocked) {
+      log("$label -> SKIPPED (blocked) reason=$reason")
       return
     }
     val ok =
       try {
         block()
       } catch (t: Throwable) {
-        Log.w(EpdLogTag, "$operation failed", t)
+        // The SDK reaches hidden framework methods by reflection; firmware can change under it.
+        Log.w(EpdLogTag, "$label failed", t)
         false
       }
-    log("$operation -> ${if (ok) "ok" else "FAILED"} reason=$reason")
+    log("$label -> ${if (ok) "ok" else "FAILED"} reason=$reason")
   }
 
   override fun isFastModeActive(reason: String): Boolean {
-    if (!isEink) return false
-    val active =
-      try {
-        val device = Device.currentDevice()
-        device.isInFastMode || device.isInAppFastMode || device.isInSystemFastMode
-      } catch (t: Throwable) {
-        Log.w(EpdLogTag, "isInFastMode failed", t)
-        false
-      }
-    log("isInFastMode/isInAppFastMode/isInSystemFastMode -> $active reason=$reason")
+    var active = false
+    // isInFastMode is true for any non-normal mode, which covers app and system fast modes; each
+    // check is a binder call to SurfaceFlinger, so make only this one.
+    call(PanelOp.IsInFastMode, "isInFastMode", reason) {
+      active = Device.currentDevice().isInFastMode
+      true
+    }
+    if (isEink && PanelOp.IsInFastMode !in blocked) log("isInFastMode = $active reason=$reason")
     return active
   }
 
   override fun applyTransientUpdate(reason: String) =
-    checkedCall("applyTransientUpdate(ANIMATION_QUALITY)", reason) {
+    call(PanelOp.ApplyTransientUpdate, "applyTransientUpdate(ANIMATION_QUALITY)", reason) {
       EpdController.applyTransientUpdate(UpdateMode.ANIMATION_QUALITY)
     }
 
   // EpdController.clearTransientUpdate always returns true; the device method reports the result.
   override fun clearTransientUpdate(repaint: Boolean, reason: String) =
-    checkedCall("clearTransientUpdate($repaint)", reason) {
+    call(PanelOp.ClearTransientUpdate, "clearTransientUpdate($repaint)", reason) {
       Device.currentDevice().clearTransientUpdate(repaint)
     }
 
   override fun applyGcOnce(reason: String) =
-    call("applyGCOnce", reason) { EpdController.applyGCOnce() }
+    call(PanelOp.ApplyGcOnce, "applyGCOnce", reason) {
+      EpdController.applyGCOnce()
+      true
+    }
 
   override fun setRegal(enabled: Boolean, reason: String) =
-    if (enabled) call("enableRegal", reason) { EpdController.enableRegal() }
-    else call("disableRegal", reason) { EpdController.disableRegal() }
+    call(PanelOp.EnableRegal, if (enabled) "enableRegal" else "disableRegal", reason) {
+      if (enabled) EpdController.enableRegal() else EpdController.disableRegal()
+      true
+    }
 
   override fun waitForUpdateFinished(reason: String) =
-    call("waitForUpdateFinished", reason) { EpdController.waitForUpdateFinished() }
+    call(PanelOp.WaitForUpdateFinished, "waitForUpdateFinished", reason) {
+      EpdController.waitForUpdateFinished()
+      true
+    }
 
   companion object {
+    private const val ViewUpdateHelperClass = "android.onyx.ViewUpdateHelper"
+
+    /**
+     * Hidden API signature prefixes the SDK needs: the panel helper, and `View`'s update-mode
+     * overloads of `invalidate`.
+     */
+    private val HiddenApiPrefixes = arrayOf("Landroid/onyx/", "Landroid/view/View;")
+
     /**
      * Creates an [OnyxEpd] that is active only on Onyx (Boox) hardware whose panel the SDK
-     * recognizes.
+     * recognizes and whose panel methods are reachable.
+     *
+     * The panel methods are hidden framework APIs. Onyx's own apps are system apps and may call
+     * them; a normal app is denied unless it is exempted from the hidden API policy first, which
+     * must happen before the SDK's device class loads and resolves them. The SDK's own exemption
+     * attempt fails on Android 11 and later, so ink makes one with HiddenApiBypass, on Onyx devices
+     * only.
      *
      * The SDK picks a backend from the board platform and falls back to `BaseDevice`, whose methods
-     * all do nothing, on boards it does not know. Such a device is treated as having no panel, so
-     * the log does not claim calls that cannot take effect.
+     * all do nothing, on boards it does not know. Such a device, or one whose panel methods are all
+     * unreachable, is treated as having no panel, so the log does not claim calls that cannot take
+     * effect.
      */
     fun detect(): OnyxEpd {
       val isOnyx = isOnyxDevice()
+      if (!isOnyx) {
+        Log.d(
+          EpdLogTag,
+          "device manufacturer=${Build.MANUFACTURER} brand=${Build.BRAND} onyx=false eink=false",
+        )
+        return OnyxEpd(isEink = false)
+      }
+      val exempted = exemptFromHiddenApiPolicy()
       var detail = ""
-      val isEink =
-        isOnyx &&
-          try {
-            val backend = Device.currentDevice().javaClass
-            val helper =
-              try {
-                Class.forName("android.onyx.ViewUpdateHelper")
-                true
-              } catch (_: Throwable) {
-                false
-              }
-            detail =
-              " board=${Device.getBoardPlatform()} backend=${backend.simpleName}" +
-                " viewUpdateHelper=$helper"
-            backend != BaseDevice::class.java
-          } catch (t: Throwable) {
-            Log.w(EpdLogTag, "Onyx SDK device detection failed", t)
-            false
-          }
+      var blocked = PanelOp.entries.toSet()
+      val isPanel =
+        try {
+          val device = Device.currentDevice()
+          blocked = unreachableOps()
+          detail =
+            " board=${Device.getBoardPlatform()} device=${Device.currentDeviceIndex()}" +
+              " backend=${device.javaClass.simpleName}"
+          device.javaClass != BaseDevice::class.java
+        } catch (t: Throwable) {
+          Log.w(EpdLogTag, "Onyx SDK device detection failed", t)
+          false
+        }
+      val isEink = isPanel && blocked.size < PanelOp.entries.size
       Log.d(
         EpdLogTag,
-        "device manufacturer=${Build.MANUFACTURER} brand=${Build.BRAND} onyx=$isOnyx$detail " +
-          "eink=$isEink",
+        "device manufacturer=${Build.MANUFACTURER} brand=${Build.BRAND} onyx=true$detail " +
+          "hiddenApiExempt=$exempted blocked=${blocked.map { it.methodName }} eink=$isEink",
       )
-      return OnyxEpd(isEink = isEink)
+      if (isPanel && blocked.isNotEmpty()) {
+        Log.w(
+          EpdLogTag,
+          "PANEL NOT FULLY CONTROLLABLE: $ViewUpdateHelperClass methods " +
+            "${blocked.map { it.methodName }} are unreachable (hidden API policy or firmware); " +
+            "those calls will be skipped",
+        )
+      }
+      return OnyxEpd(isEink = isEink, blocked = blocked)
+    }
+
+    private fun exemptFromHiddenApiPolicy(): Boolean {
+      // The hidden API policy exists from Android 9; earlier versions need no exemption.
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return true
+      return try {
+        HiddenApiBypass.addHiddenApiExemptions(*HiddenApiPrefixes)
+      } catch (t: Throwable) {
+        Log.w(EpdLogTag, "hidden API exemption failed", t)
+        false
+      }
+    }
+
+    /** Resolves each operation's framework method the way the SDK does, by public reflection. */
+    private fun unreachableOps(): Set<PanelOp> {
+      val helper =
+        try {
+          Class.forName(ViewUpdateHelperClass)
+        } catch (_: Throwable) {
+          return PanelOp.entries.toSet()
+        }
+      return PanelOp.entries
+        .filter {
+          try {
+            helper.getMethod(it.methodName, *it.parameterTypes)
+            false
+          } catch (_: Throwable) {
+            true
+          }
+        }
+        .toSet()
     }
 
     private fun isOnyxDevice(): Boolean =
