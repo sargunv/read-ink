@@ -15,7 +15,6 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.InkTheme
 import me.ash.reader.ui.page.adaptive.ArticleListReaderPage
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
@@ -45,8 +44,8 @@ import me.ash.reader.ui.page.settings.troubleshooting.TroubleshootingPage
 import me.ash.reader.ui.page.startup.StartupPage
 
 /**
- * Screens switch at once, with no slide or fade (including predictive back), and the panel gets a
- * full refresh after each switch to clear the ghost of the previous screen.
+ * Screens switch at once, with no slide or fade (including predictive back). Like Boox's own apps,
+ * a switch is an ordinary partial update; ghosting is left to the user's E-ink settings.
  */
 private val NoTransition =
     ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
@@ -58,8 +57,6 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
     val onBack: () -> Unit = {
         if (backStack.size == 1) backStack[0] = Route.Feeds else backStack.removeLastOrNull()
     }
-
-    FullRefreshEffect(backStack.lastOrNull())
 
     NavDisplay(
         modifier = Modifier.fillMaxSize().background(InkTheme.colors.background),

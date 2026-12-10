@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,9 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.LocalInkDisplay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -66,19 +63,6 @@ fun SwipeableActionsBox(
     state.visibleAction != null -> state.visibleAction!!.value.background
     else -> Color.Transparent
   }
-  // The row moves under the finger, which ink cannot see as a scroll: report it, so the panel uses
-  // its fast mode during the swipe and repaints once the row is back at rest. Only the outward
-  // drag counts; the instant snap back would double the distance and earn a full-screen flash
-  // for one row's motion.
-  val inkDisplay = LocalInkDisplay.current
-  LaunchedEffect(state, inkDisplay) {
-    var lastOffset = state.offset.value
-    snapshotFlow { state.offset.value }.collect { offset ->
-      val outward = abs(offset) - abs(lastOffset)
-      if (outward > 0f) inkDisplay.reportMotion(outward)
-      lastOffset = offset
-    }
-  }
 
   val scope = rememberCoroutineScope()
   Box(
@@ -90,7 +74,6 @@ fun SwipeableActionsBox(
         onDragStopped = {
           scope.launch {
             state.handleOnDragStopped()
-            inkDisplay.reportMotionEnded()
           }
         },
         state = state.draggableState,

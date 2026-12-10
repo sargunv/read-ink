@@ -34,17 +34,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.core.view.HapticFeedbackConstantsCompat
-import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import dev.sargunv.ink.Dialog
 import dev.sargunv.ink.DropdownMenu
 import dev.sargunv.ink.DropdownMenuItem
-import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.OutlinedIconButton
-import dev.sargunv.ink.ReportMotionEffect
 import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.ui.ext.extractDomain
@@ -90,15 +87,6 @@ fun ReaderImageViewer(
                     ZoomableContentLocation.scaledInsideAndCenterAligned(painter.intrinsicSize)
                 )
             }
-
-            val isImageLoaded = painter.state is AsyncImagePainter.State.Success
-
-            // A large image is a big content change on e-ink: flash once it has been drawn.
-            FullRefreshEffect(isImageLoaded, enabled = isImageLoaded)
-
-            // Pinch, pan and double-tap zoom are not Compose scrolls, so report them to ink to get
-            // fast mode while the image moves and a flash once it rests.
-            ReportMotionEffect(enabled = isImageLoaded) { zoomableState.transformedContentBounds }
 
             Image(
                 painter = painter,

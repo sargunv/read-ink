@@ -22,9 +22,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.LocalInkDisplay
 import dev.sargunv.ink.LocalTextStyle
 import dev.sargunv.ink.Scaffold
 import kotlin.math.abs
@@ -59,7 +57,6 @@ fun ReadingPage(
     val readerState = viewModel.readerStateStateFlow.collectAsStateValue()
     val boldCharacters = LocalReadingBoldCharacters.current
     val coroutineScope = rememberCoroutineScope()
-    val inkDisplay = LocalInkDisplay.current
 
     var isReaderScrollingDown by remember { mutableStateOf(false) }
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
@@ -82,17 +79,6 @@ fun ReadingPage(
     //    }
 
     var bringToTop by remember { mutableStateOf(false) }
-
-    // A new article, or the full content replacing the description, is a page turn on e-ink:
-    // flash once it has been drawn to clear the ghost of the previous page.
-    FullRefreshEffect(
-        readerState.articleId,
-        readerState.content,
-        enabled = readerState.articleId != null && readerState.content !is ReaderState.Loading,
-    )
-    // Closing the full-screen image viewer uncovers the whole article: flash once the viewer's
-    // window is gone and the article has been drawn again.
-    FullRefreshEffect(showFullScreenImageViewer, enabled = !showFullScreenImageViewer)
 
     Scaffold(
         containerColor = InkTheme.colors.surface,
@@ -136,8 +122,8 @@ fun ReadingPage(
                                                 onLoadArticle(id, index)
                                             }
                                         } else null,
-                                    // Read Ink: the content does not follow the pull on e-ink, and
-                                    // each switch costs a full refresh, so ask for a longer pull.
+                                    // Read Ink: the content does not follow the pull on e-ink, so
+                                    // ask for a longer pull to avoid accidental switches.
                                     loadThreshold = PullToLoadDefaults.loadThreshold(.15f),
                                 )
 
@@ -159,10 +145,8 @@ fun ReadingPage(
                                         .launch {
                                             if (scrollState.value != 0) {
                                                 scrollState.scrollTo(0)
-                                                inkDisplay.requestFullRefresh()
                                             } else if (listState.firstVisibleItemIndex != 0) {
                                                 listState.scrollToItem(0)
-                                                inkDisplay.requestFullRefresh()
                                             }
                                         }
                                         .invokeOnCompletion { bringToTop = false }

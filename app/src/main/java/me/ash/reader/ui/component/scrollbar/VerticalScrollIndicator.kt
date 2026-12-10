@@ -60,8 +60,8 @@ data class VerticalScrollIndicatorFactory(
         return object : Modifier.Node(), DrawModifierNode {
 
             // E-ink: the thumb appears and disappears at once instead of fading. It shows only
-            // while scrolling (not when a list first appears), and hides before ink's settle
-            // refresh (about a second after scrolling stops), which then clears its trace.
+            // while scrolling (not when a list first appears), and hides before the system's
+            // refresh after a touch scroll (about a second after it stops), which clears its trace.
             private var visible by mutableStateOf(false)
 
             override fun onAttach() {

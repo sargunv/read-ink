@@ -3,7 +3,6 @@ package me.ash.reader.ui.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.darkInkColors
 import dev.sargunv.ink.lightInkColors
@@ -32,8 +31,6 @@ fun AppTheme(
         typography = typography,
         shapes = Shapes,
     ) {
-        // Inverting the whole screen ghosts badly without a full refresh.
-        FullRefreshEffect(useDarkTheme)
         content()
     }
 }

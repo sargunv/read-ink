@@ -17,7 +17,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.AlertDialog
-import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextButton
 import me.ash.reader.R
@@ -93,9 +92,6 @@ fun SubscribeDialog(
                 )
             },
             text = {
-                // Switching between the URL input and the feed options replaces the dialog's
-                // content, so flash once to clear its ghost.
-                FullRefreshEffect(subscribeState is SubscribeState.Configure)
                 when (val state = subscribeState) {
                     is SubscribeState.Input -> {
                         val errorText = when (state) {

@@ -52,9 +52,7 @@ import androidx.compose.ui.zIndex
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import dev.sargunv.ink.FabPosition
-import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.LocalInkDisplay
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TopAppBar
 import kotlinx.coroutines.Job
@@ -129,7 +127,6 @@ fun FlowPage(
     val sharedContent = LocalSharedContent.current
     val markAsReadOnScroll = LocalMarkAsReadOnScroll.current.value
     val context = LocalContext.current
-    val inkDisplay = LocalInkDisplay.current
 
     val openLink = LocalOpenLink.current
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
@@ -151,9 +148,6 @@ fun FlowPage(
             derivedStateOf { listState.firstVisibleItemIndex >= TITLE_ITEM_COUNT }
         }
 
-    // A new filter replaces the whole list: flash once to clear what it leaves behind.
-    FullRefreshEffect(filterUiState.copy(searchContent = null))
-
     val titleText =
         when {
             filterUiState.group != null -> filterUiState.group.name
@@ -171,12 +165,11 @@ fun FlowPage(
     var currentPullToLoadState: PullToLoadState? by remember { mutableStateOf(null) }
     var currentLoadAction: LoadAction? by remember { mutableStateOf(null) }
 
-    // Jumps instead of animating, and flashes after the jump: ink only sees user scrolling.
+    // Jumps instead of animating: an animated scroll is a stream of e-ink frames.
     val scrollToTop: () -> Job = {
         scope.launch {
             if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) {
                 listState.scrollToItem(0)
-                inkDisplay.requestFullRefresh()
             }
         }
     }
@@ -242,7 +235,6 @@ fun FlowPage(
     var pagingItems: LazyPagingItems<ArticleFlowItem>? by remember { mutableStateOf(null) }
 
     if (isTwoPane) {
-        var syncedArticleId by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(readerState) {
             if (readerState.articleId != null) {
                 val articleId = readerState.articleId
@@ -255,18 +247,8 @@ fun FlowPage(
                     } ?: -1
 
                 if (index != -1) {
-                    val position = {
-                        listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
-                    }
-                    val before = position()
                     listState.scrollToItem(index.toListIndex(), scrollOffset = -200)
-                    // A jump replaces the list: flash if it moved. For a newly opened article,
-                    // ReadingPage flashes the whole window once the article is drawn.
-                    if (position() != before && articleId == syncedArticleId) {
-                        inkDisplay.requestFullRefresh()
-                    }
                 }
-                syncedArticleId = articleId
             }
         }
     } else {
