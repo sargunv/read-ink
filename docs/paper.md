@@ -743,6 +743,41 @@ Where the `:ink` code differs from the text above, and why:
   (`k = max(1, round(density))`), `round(1.5 * unitPx)` px at other multiples
   such as the inline size, shifted half a pixel when the stroke is odd. On the
   Palma (k = 2, 3 px) the vectors are drawn as built.
+- Directional glyphs (back, forward, the left and right chevrons and arrows,
+  undo, browser) are `autoMirror` and flip in right-to-left layouts.
+- Line heights are drawn at the nearest whole device pixel, halves rounding
+  down: Compose rounds every line box up, which made a 23.5 sp headline 45 px
+  instead of 44 and a reader page a quarter line too tall. On the Palma the 28
+  sp body line is 52 px (52.5 in the mockup), 21 sp is 39, 18 sp is 34.
+- `label`, `meta`, `source` and `tool` have tabular lining figures built in.
+- A dialog's outer edges are on the rule extent (12 dp from the sides, not the
+  16 dp of 4.11), so its 2 px border covers the ends of every page hairline it
+  crosses; at 16 dp the hairlines poked 4 dp out on both sides. It is centred in
+  the space the status bar and keyboard leave, then snapped up to a row
+  boundary. Toasts keep the 16 dp margin.
+- A menu's minimum width depends on its anchor, as the mockups draw them: 256 dp
+  for the overflow and long-press menus (a long-press menu then reads as one
+  shape with its inverted row), 240 dp for a value menu. Longer items grow it to
+  256 dp. A value menu's items are `ChoiceMenuItem`s, read as radio choices by
+  accessibility services.
+- The switch knob is concentric with the pill's end cap; the mockup's CSS knob
+  sits about 1 dp nearer the top and the end (2-3 device px).
+- The home masthead's status line sits 2-3 px lower than in `06-feeds`, and the
+  tabs after the chosen one about 2 px further along (each tab reserves its bold
+  label's width). Not yet fixed.
+- `InkDisplay.refreshMode()` reads `ViewUpdateHelper.getFastModeIndex()`, which
+  tells HD and Regal (0, `Standard`) from app-scope Speed (2) and the
+  system-wide fast mode (1), but not HD from Regal. `openRefreshSettings()`
+  returns false until an intent that opens Boox's per-app E-ink settings is
+  confirmed on a device; the page then says where to find them.
+- The step slider starts dragging only past the horizontal touch slop, so a
+  vertical scroll that starts on it scrolls the page; a tap jumps to its step on
+  release.
+- `Hairline`, `Rule` and `VerticalRule` are the page-level lines (8.3), sized in
+  whole device pixels.
+- The fonts stay `res/font` resources; `InkWebFonts` serves the same files to a
+  WebView by resource id, with matching `@font-face` rules. Their OFL texts ship
+  in the APK's assets under `ink/licenses/`.
 
 ---
 
