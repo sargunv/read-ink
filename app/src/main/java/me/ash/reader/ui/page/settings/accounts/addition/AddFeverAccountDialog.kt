@@ -135,6 +135,7 @@ fun AddFeverAccountDialog(
                     state = feverPassword,
                     modifier = Modifier.fillMaxWidth(),
                     autoFocus = false,
+                    readOnly = accountUiState.isLoading,
                     isPassword = true,
                     label = stringResource(R.string.password),
                     keyboardOptions = KeyboardOptions(

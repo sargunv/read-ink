@@ -1,31 +1,23 @@
 package me.ash.reader.ui.page.home.flow
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Rule
 import dev.sargunv.ink.SearchField
-import dev.sargunv.ink.pixelSnap
-import dev.sargunv.ink.rowBoundary
+import dev.sargunv.ink.TabsSlot
 import kotlinx.coroutines.flow.drop
 
 /**
  * Search in the article list, in the tabs' slot under the top bar so that opening it moves nothing
- * else (Paper's search): a search field on the gutter, as tall as the tabs and on the same 2 px
- * rule. There is no close button inside it; the page's top bar shows "Done" instead.
+ * else (Paper's search): a search field in ink's [TabsSlot], the tabs' box and rule. There is no
+ * close button inside it; the page's top bar shows "Done" instead.
  *
  * The field takes focus when it appears, and [onValueChange] is called as the query changes.
  *
@@ -46,22 +38,12 @@ fun SearchBar(
     }
     LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
 
-    // The tabs' box: their height, rounded up to whole pixels, over their rule.
-    Column(Modifier.fillMaxWidth().background(InkTheme.colors.paper).rowBoundary()) {
-        Box(
-            modifier =
-                Modifier.fillMaxWidth()
-                    .pixelSnap(InkTheme.size.tabs)
-                    .padding(horizontal = InkTheme.space.gutter),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            SearchField(
-                state = state,
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                placeholder = placeholder,
-                onKeyboardAction = { focusManager.clearFocus() },
-            )
-        }
-        Rule()
+    TabsSlot {
+        SearchField(
+            state = state,
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+            placeholder = placeholder,
+            onKeyboardAction = { focusManager.clearFocus() },
+        )
     }
 }

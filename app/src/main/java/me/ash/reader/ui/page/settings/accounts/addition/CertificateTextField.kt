@@ -4,7 +4,6 @@ import android.app.Activity
 import android.security.KeyChain
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -12,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -69,21 +67,21 @@ fun CertificateSelector(
         }
     }
 
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        TextField(
-            state = state,
-            modifier = Modifier.weight(1f),
-            enabled = enabled,
-            readOnly = true,
-            label = stringResource(R.string.client_certificate),
-            placeholder = stringResource(R.string.ink_accounts_certificate_none),
-            interactionSource = interactionSource,
-        )
-        IconButton(
-            onClick = choose,
-            icon = InkIcons.Key,
-            contentDescription = stringResource(R.string.ink_accounts_choose_certificate),
-            enabled = enabled,
-        )
-    }
+    TextField(
+        state = state,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        readOnly = true,
+        label = stringResource(R.string.client_certificate),
+        placeholder = stringResource(R.string.ink_accounts_certificate_none),
+        interactionSource = interactionSource,
+        trailing = {
+            IconButton(
+                onClick = choose,
+                icon = InkIcons.Key,
+                contentDescription = stringResource(R.string.ink_accounts_choose_certificate),
+                enabled = enabled,
+            )
+        },
+    )
 }

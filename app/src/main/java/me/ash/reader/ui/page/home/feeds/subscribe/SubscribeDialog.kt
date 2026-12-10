@@ -2,16 +2,11 @@ package me.ash.reader.ui.page.home.feeds.subscribe
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldState
@@ -21,12 +16,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
@@ -38,16 +31,13 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.Button
 import dev.sargunv.ink.Dialog
 import dev.sargunv.ink.DialogDefaults
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.DialogRow
+import dev.sargunv.ink.DialogRowEnd
 import dev.sargunv.ink.InlineLink
 import dev.sargunv.ink.Menu
 import dev.sargunv.ink.MenuAnchor
-import dev.sargunv.ink.Switch
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextAction
-import dev.sargunv.ink.icons.InkIcons
-import dev.sargunv.ink.pixelSnap
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.RYTextField2
 import me.ash.reader.ui.ext.MimeType
@@ -330,8 +320,7 @@ private fun ColumnScope.ConfigureStep(
 
 /**
  * A value row inside a dialog: the setting's name, its value and a chevron-down, opening a menu of
- * values below it. Ink's value row runs on the page's gutter, which a dialog's padding already
- * gives, so this one spans the dialog's content and draws no hairline.
+ * values that hangs from the row's end.
  */
 @Composable
 private fun DialogValueRow(
@@ -341,49 +330,24 @@ private fun DialogValueRow(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button) { expanded = true }
-                .pixelSnap(InkTheme.size.valueRow),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = title, modifier = Modifier.weight(1f), style = InkTheme.type.item)
-            Text(
-                text = value,
-                modifier = Modifier.widthIn(max = DialogValueMaxWidth),
-                style = InkTheme.type.label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(imageVector = InkIcons.ChevronDown, contentDescription = null)
-        }
+        DialogRow(
+            title = title,
+            onClick = { expanded = true },
+            end = DialogRowEnd.Value(value),
+        )
         Menu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            anchor = MenuAnchor.BelowValueRowAtRuleEnd,
+            anchor = MenuAnchor.BelowValueRowAtEnd,
         ) {
             menu { expanded = false }
         }
     }
 }
 
-/** The widest a dialog value row's value gets before it is ellipsized, leaving room for its name. */
-private val DialogValueMaxWidth = 180.dp
-
 /** A switch row inside a dialog: the option's name and a switch; the whole row toggles. */
 @Composable
 private fun DialogSwitchRow(title: String, checked: Boolean, onToggle: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = { onToggle() })
-            .pixelSnap(InkTheme.size.valueRow),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = title, modifier = Modifier.weight(1f), style = InkTheme.type.item)
-        Switch(checked = checked, onCheckedChange = null)
-    }
+    DialogRow(title = title, onClick = onToggle, end = DialogRowEnd.Switch(checked))
 }
 

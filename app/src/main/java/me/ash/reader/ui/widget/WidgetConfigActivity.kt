@@ -8,14 +8,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,15 +33,14 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
 import dagger.hilt.android.AndroidEntryPoint
-import dev.sargunv.ink.Button
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.Page
-import dev.sargunv.ink.Rule
 import dev.sargunv.ink.SectionHeading
 import dev.sargunv.ink.SectionHeadingDefaults
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextAction
 import dev.sargunv.ink.TopBar
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -97,12 +93,22 @@ class WidgetConfigActivity : ComponentActivity() {
                         repository.getCurrentDataSources().collectAsStateValue(emptyList())
                     val listState = rememberLazyListState()
 
-                    // Paper has no floating action button: the page's one committing action is a
-                    // primary button at its foot, under a rule.
+                    // Paper has no floating action button: the page's one committing action is
+                    // "Done" at the end of the top bar, as on the account's sync page.
                     Page(
-                        topBar = { TopBar(title = stringResource(R.string.widget_settings)) },
-                        bottomBar = {
-                            DoneBar(onClick = { updateWidget(config, glanceId, appWidgetId, isCard) })
+                        topBar = {
+                            TopBar(
+                                title = stringResource(R.string.widget_settings),
+                                actions = {
+                                    TextAction(
+                                        onClick = {
+                                            updateWidget(config, glanceId, appWidgetId, isCard)
+                                        },
+                                    ) {
+                                        Text(stringResource(R.string.done))
+                                    }
+                                },
+                            )
                         },
                     ) { padding ->
                         LazyColumn(
@@ -182,23 +188,6 @@ class WidgetConfigActivity : ComponentActivity() {
                 setResult(RESULT_OK, resultValue)
                 finish()
             }
-    }
-}
-
-/** The foot of the page: a rule, then the primary "Done" button at the end of the gutter. */
-@Composable
-private fun DoneBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth().background(InkTheme.colors.paper)) {
-        Rule()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            Button(onClick = onClick) { Text(stringResource(R.string.done)) }
-        }
     }
 }
 

@@ -5,9 +5,8 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,14 +25,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
-import dev.sargunv.ink.Button
-import dev.sargunv.ink.ButtonKind
-import dev.sargunv.ink.Icon
+import dev.sargunv.ink.ErrorState
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.InlineLink
 import dev.sargunv.ink.Page
 import dev.sargunv.ink.Text
-import dev.sargunv.ink.icons.InkIcons
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.SettingsProvider
@@ -106,9 +102,9 @@ fun CrashReportPage(
             "\tat android.view.ViewGroup.recreateChildDisplayList(ViewGroup.java:4550)\n",
     onClick: () -> Unit = {}
 ) {
-    // Paper's error state on a page of its own: the alert glyph and a one-line summary, the
-    // explanation in ink2 with its link, a secondary button to copy the report, then the report
-    // itself in the code face, unboxed on the gutter.
+    // Paper's error state on a page of its own, at the start of the page: the alert glyph and a
+    // one-line summary, the explanation in ink2 with its link, a secondary button to copy the
+    // report, then the report itself in the code face, unboxed on the gutter.
     Page { padding ->
         Column(
             modifier = Modifier
@@ -116,22 +112,6 @@ fun CrashReportPage(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 48.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = InkIcons.Alert,
-                    contentDescription = null,
-                    size = InkTheme.size.iconInline,
-                )
-                Text(
-                    text = stringResource(R.string.unexpected_error_title),
-                    style = InkTheme.type.rowTitle,
-                )
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-
             val hyperLinkText = stringResource(R.string.submit_bug_report)
             val msg = stringResource(R.string.unexpected_error_msg).format(hyperLinkText)
             val issueTracerUrl = stringResource(R.string.issue_tracer_url)
@@ -148,15 +128,14 @@ fun CrashReportPage(
                 }
             }
 
-            InlineLink(
-                text = annotatedString,
-                color = InkTheme.colors.ink2,
-                style = InkTheme.type.meta,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(onClick = onClick, kind = ButtonKind.Secondary) {
-                Text(text = stringResource(R.string.copy_error_report))
+            ErrorState(
+                summary = stringResource(R.string.unexpected_error_title),
+                retryLabel = stringResource(R.string.copy_error_report),
+                onRetry = onClick,
+                horizontalAlignment = Alignment.Start,
+                contentPadding = PaddingValues(0.dp),
+            ) {
+                InlineLink(text = annotatedString)
             }
             Spacer(modifier = Modifier.height(32.dp))
 

@@ -15,8 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -27,7 +25,7 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Size
 import coil.size.pxOrElse
-import dev.sargunv.ink.InkColors
+import dev.sargunv.ink.ImageDefaults
 import dev.sargunv.ink.InkTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -100,7 +98,7 @@ internal fun ArticleImage(
 
 /**
  * Read Ink: an article image as Paper draws it, in grayscale with its contrast raised (dimmed on a
- * dark theme, see [articleImageColorFilter]), square-cornered and appearing at once. Its slot is
+ * dark theme, see [ImageDefaults.colorFilter]), square-cornered and appearing at once. Its slot is
  * filled with `wash` until it loads. When the article gives the image's size ([aspectRatio]) and
  * the image fills the width, the slot already has the image's shape, so loading it does not move
  * the text below.
@@ -135,7 +133,7 @@ private fun ArticleImage(
                     }
                     .build()
         )
-    val colorFilter = remember(colors) { articleImageColorFilter(colors) }
+    val colorFilter = remember(colors) { ImageDefaults.colorFilter(colors) }
     val clickable =
         if (onClick != null) {
             Modifier.clickable(onClick = onClick)
@@ -182,29 +180,6 @@ private fun ArticleImage(
 
         else -> {}
     }
-}
-
-/**
- * Read Ink: how Paper draws an article's images: grayscale, contrast raised by 6% about mid-gray
- * so photos hold up on the panel's 16 levels, and dimmed to 82% on a dark theme so they do not
- * glare.
- */
-internal fun articleImageColorFilter(colors: InkColors): ColorFilter {
-    val contrast = 1.06f
-    val brightness = if (colors.isLight) 1f else 0.82f
-    val scale = contrast * brightness
-    val offset = 128f * (1f - contrast) * brightness
-    val matrix = ColorMatrix().apply { setToSaturation(0f) }
-    matrix *=
-        ColorMatrix(
-            floatArrayOf(
-                scale, 0f, 0f, 0f, offset,
-                0f, scale, 0f, 0f, offset,
-                0f, 0f, scale, 0f, offset,
-                0f, 0f, 0f, 1f, 0f,
-            )
-        )
-    return ColorFilter.colorMatrix(matrix)
 }
 
 @Composable

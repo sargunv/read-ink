@@ -165,6 +165,7 @@ private fun FeedsHome(status: String? = "Synced 10:40", withMenus: Boolean = fal
         isExpanded = { it.id in expanded },
         listState = rememberLazyListState(),
         showSubscribe = true,
+        isAccountMenuOpen = accountMenu,
         onMastheadClick = { accountMenu = true },
         onGroupExpandedChange = { group, open ->
             expanded = if (open) expanded + group.id else expanded - group.id

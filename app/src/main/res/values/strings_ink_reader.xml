@@ -57,4 +57,6 @@
     <string name="ink_image_next">Next image</string>
     <!-- Which image of the article the viewer shows: "2 of 3". -->
     <string name="ink_image_position">%1$d of %2$d</string>
+    <!-- Toast when long-pressing Listen finds no system text-to-speech settings screen. -->
+    <string name="ink_reader_tts_settings_not_found">Text-to-speech settings aren\'t available on this device</string>
 </resources>

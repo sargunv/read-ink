@@ -134,6 +134,7 @@ fun RYTextField2(
             state = state,
             modifier = modifier.focusRequester(focusRequester),
             enabled = enabled,
+            readOnly = readOnly,
             placeholder = placeholder.ifEmpty { null },
             label = label.ifEmpty { null },
             help = help,

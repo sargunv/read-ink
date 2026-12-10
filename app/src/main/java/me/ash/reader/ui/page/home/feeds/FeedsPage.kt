@@ -158,6 +158,7 @@ fun FeedsPage(
         filterBarStyle = filterBarStyle.value,
         filterBarPadding = filterBarPadding.dp,
         filterBarTonalElevation = filterBarTonalElevation.value.dp,
+        isAccountMenuOpen = accountTabVisible,
         onMastheadClick = { accountTabVisible = true },
         // The sync glyph stays the same while a sync runs, so nothing blinks; the status line says
         // it is running, and another tap does nothing.
@@ -224,7 +225,7 @@ fun FeedsPage(
 
 /**
  * The feeds home drawn from its state: the masthead bar, the tabs (with [accountMenu] hanging from
- * them), and the contents. [isExpanded] says whether a group shows its feeds; [groupMenu] and
+ * them; the masthead stays inverted while [isAccountMenuOpen]), and the contents. [isExpanded] says whether a group shows its feeds; [groupMenu] and
  * [feedMenu] fill a row's long-press menu, or leave the rows without one when null.
  */
 @Composable
@@ -242,6 +243,7 @@ fun FeedsPageContent(
     filterBarStyle: Int = 0,
     filterBarPadding: Dp = 0.dp,
     filterBarTonalElevation: Dp = 0.dp,
+    isAccountMenuOpen: Boolean = false,
     onMastheadClick: () -> Unit = {},
     onSync: () -> Unit = {},
     onSubscribe: () -> Unit = {},
@@ -268,6 +270,7 @@ fun FeedsPageContent(
                         onClick = onMastheadClick,
                         status = status,
                         onClickLabel = stringResource(R.string.accounts),
+                        inverted = isAccountMenuOpen,
                     )
                 },
                 actions = {

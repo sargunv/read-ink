@@ -41,6 +41,7 @@ import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import dev.sargunv.ink.IconButton
+import dev.sargunv.ink.ImageDefaults
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.FullScreenWindow
 import dev.sargunv.ink.Text
@@ -48,7 +49,6 @@ import dev.sargunv.ink.icons.InkIcons
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalSharedContent
 import me.ash.reader.ui.component.base.FeedbackIconButton
-import me.ash.reader.ui.component.reader.articleImageColorFilter
 import me.ash.reader.ui.ext.extractDomain
 import me.ash.reader.ui.ext.showToast
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
@@ -223,7 +223,7 @@ private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean) {
                 .size(coil.size.Size.ORIGINAL)
                 .build()
         )
-    val colorFilter = remember(colors) { articleImageColorFilter(colors) }
+    val colorFilter = remember(colors) { ImageDefaults.colorFilter(colors) }
     val intrinsic = painter.intrinsicSize
     val aspectRatio =
         if (intrinsic.isSpecified && intrinsic.width > 0f && intrinsic.height > 0f) {
