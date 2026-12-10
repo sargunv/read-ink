@@ -14,28 +14,31 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import me.ash.reader.ui.theme.palette.LocalTonalPalettes
-import me.ash.reader.ui.theme.palette.onDark
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.VerticalDivider
 
+/**
+ * The press source of the enclosing [SettingItem] when its action is not separated, so the action
+ * knows the row handles clicks. [me.ash.reader.ui.component.base.RYSwitch] then only displays its
+ * state, because the row inverts as a whole while pressed.
+ */
 val LocalInteractionSources = compositionLocalOf<MutableInteractionSource?> { null }
 
 @Composable
@@ -50,14 +53,16 @@ fun SettingItem(
     onClick: () -> Unit,
     action: (@Composable () -> Unit)? = null,
 ) {
-    val tonalPalettes = LocalTonalPalettes.current
     val interactionSource = remember { MutableInteractionSource() }
+    val colors = InkTheme.colors
+    // E-ink: a disabled row is drawn in the disabled gray rather than faded with alpha.
+    val titleColor = if (enabled) colors.onSurface else colors.disabled
+    val secondaryColor = if (enabled) colors.onSurfaceVariant else colors.disabled
 
     Surface(
         modifier = modifier
-            .clickable(enabled = enabled, interactionSource = interactionSource) { onClick() }
-            .alpha(if (enabled) 1f else 0.5f),
-        color = Color.Unspecified
+            .clickable(enabled = enabled, interactionSource = interactionSource) { onClick() },
+        color = Color.Transparent,
     ) {
         Row(
             modifier = Modifier
@@ -70,7 +75,7 @@ fun SettingItem(
                     modifier = Modifier.padding(end = 24.dp),
                     imageVector = icon,
                     contentDescription = title,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = secondaryColor,
                 )
             } else {
                 iconPainter?.let {
@@ -80,7 +85,7 @@ fun SettingItem(
                             .size(24.dp),
                         painter = it,
                         contentDescription = title,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = secondaryColor,
                     )
                 }
             }
@@ -88,14 +93,15 @@ fun SettingItem(
                 Text(
                     text = title,
                     maxLines = if (desc == null) 2 else 1,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp)
+                    color = titleColor,
+                    style = InkTheme.typography.titleLarge.copy(fontSize = 20.sp)
                 )
                 desc?.let {
                     Text(
                         text = it,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = secondaryColor,
                         maxLines = 1,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = InkTheme.typography.bodyMedium,
                     )
                 }
             }
@@ -104,8 +110,7 @@ fun SettingItem(
                     VerticalDivider(
                         modifier = Modifier
                             .padding(start = 16.dp)
-                            .size(1.dp, 32.dp),
-                        color = tonalPalettes neutralVariant 80 onDark (tonalPalettes neutralVariant 30)
+                            .height(32.dp),
                     )
                 }
                 CompositionLocalProvider(LocalInteractionSources provides if (separatedActions) null else interactionSource) {

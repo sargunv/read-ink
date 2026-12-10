@@ -1,6 +1,5 @@
 package me.ash.reader.ui.component.base
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -8,24 +7,30 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import me.ash.reader.ui.ext.surfaceColorAtElevation
-import me.ash.reader.ui.theme.palette.onDark
+import dev.sargunv.ink.FabPosition
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Scaffold
+import dev.sargunv.ink.TopAppBar
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Deprecated("Use m3 Scaffold instead")
+/**
+ * A screen with an optional untitled top bar built from [navigationIcon] and [actions].
+ *
+ * E-ink has no tonal surfaces, so [topBarTonalElevation] and [containerTonalElevation] are
+ * ignored; the top bar is separated from the content by a hairline divider instead.
+ */
+@Deprecated("Use ink Scaffold instead")
 @Composable
 fun RYScaffold(
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
-    topBarTonalElevation: Dp = 0.dp,
-    containerTonalElevation: Dp = 0.dp,
+    containerColor: Color = InkTheme.colors.background,
+    @Suppress("UNUSED_PARAMETER") topBarTonalElevation: Dp = 0.dp,
+    @Suppress("UNUSED_PARAMETER") containerTonalElevation: Dp = 0.dp,
     floatingActionButtonPosition: FabPosition = FabPosition.End,
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
@@ -35,18 +40,8 @@ fun RYScaffold(
     content: @Composable () -> Unit = {},
 ) {
     Scaffold(
-        modifier =
-            modifier.background(
-                MaterialTheme.colorScheme.surfaceColorAtElevation(
-                    topBarTonalElevation,
-                    color = containerColor,
-                )
-            ),
-        containerColor =
-            MaterialTheme.colorScheme.surfaceColorAtElevation(
-                containerTonalElevation,
-                color = containerColor,
-            ) onDark MaterialTheme.colorScheme.surface,
+        modifier = modifier,
+        containerColor = containerColor,
         topBar = {
             if (topBar != null) topBar()
             else if (navigationIcon != null || actions != null) {
@@ -54,13 +49,7 @@ fun RYScaffold(
                     title = {},
                     navigationIcon = { navigationIcon?.invoke() },
                     actions = { actions?.invoke(this) },
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor =
-                                MaterialTheme.colorScheme.surfaceColorAtElevation(
-                                    topBarTonalElevation
-                                )
-                        ),
+                    containerColor = containerColor,
                 )
             }
         },

@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import me.ash.reader.ui.ext.surfaceColorAtElevation
+import androidx.compose.material3.surfaceColorAtElevation
 import me.ash.reader.ui.theme.palette.onDark
 
 @Composable

@@ -3,12 +3,12 @@ package me.ash.reader.ui.component.base
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
 import me.ash.reader.ui.interaction.alphaIndicationClickable
 
 @Composable
@@ -28,16 +28,16 @@ fun DisplayText(
         Text(
             modifier = Modifier,
             text = text,
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = InkTheme.typography.displaySmall,
+            color = InkTheme.colors.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         RYExtensibleVisibility(visible = desc.isNotEmpty()) {
             Text(
                 text = desc,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                style = InkTheme.typography.labelMedium,
+                color = InkTheme.colors.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

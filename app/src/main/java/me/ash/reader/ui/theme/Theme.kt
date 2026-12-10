@@ -2,29 +2,25 @@ package me.ash.reader.ui.theme
 
 import android.os.Build
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.darkInkColors
+import dev.sargunv.ink.lightInkColors
 import me.ash.reader.infrastructure.preference.LocalBasicFonts
-import me.ash.reader.infrastructure.preference.LocalThemeIndex
-import me.ash.reader.ui.theme.palette.LocalTonalPalettes
-import me.ash.reader.ui.theme.palette.TonalPalettes
-import me.ash.reader.ui.theme.palette.core.ProvideZcamViewingConditions
-import me.ash.reader.ui.theme.palette.dynamic.extractTonalPalettesFromUserWallpaper
-import me.ash.reader.ui.theme.palette.dynamicDarkColorScheme
-import me.ash.reader.ui.theme.palette.dynamicLightColorScheme
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * The app theme: ink's monochrome e-ink theme, inverted when [useDarkTheme] is set.
+ *
+ * E-ink panels show only grays, so the wallpaper and custom-seed palettes and the AMOLED option of
+ * upstream Read You are not applied. Their preferences are still stored, but nothing reads them.
+ */
 @Composable
 fun AppTheme(
     useDarkTheme: Boolean,
-    wallpaperPalettes: List<TonalPalettes> = extractTonalPalettesFromUserWallpaper(),
     content: @Composable () -> Unit,
 ) {
     val view = LocalView.current
@@ -45,37 +41,15 @@ fun AppTheme(
         }
     }
 
-    val themeIndex = LocalThemeIndex.current
+    val context = LocalContext.current
+    val basicFonts = LocalBasicFonts.current
+    val typography =
+        remember(basicFonts) { basicFonts.asTypography(context).applyTextDirection() }
 
-    val tonalPalettes =
-        wallpaperPalettes[
-            if (themeIndex >= wallpaperPalettes.size) {
-                when {
-                    wallpaperPalettes.size == 5 -> 0
-                    wallpaperPalettes.size > 5 -> 5
-                    else -> 0
-                }
-            } else {
-                themeIndex
-            }]
-
-    ProvideZcamViewingConditions {
-        CompositionLocalProvider(
-            LocalTonalPalettes provides tonalPalettes.apply { Preparing() },
-            LocalTextStyle provides LocalTextStyle.current.applyTextDirection(),
-        ) {
-            val lightColors = dynamicLightColorScheme()
-            val darkColors = dynamicDarkColorScheme()
-            MaterialTheme(
-                motionScheme = MotionScheme.expressive(),
-                colorScheme = if (useDarkTheme) darkColors else lightColors,
-                typography =
-                    LocalBasicFonts.current
-                        .asTypography(LocalContext.current)
-                        .applyTextDirection(),
-                shapes = Shapes,
-                content = content,
-            )
-        }
-    }
+    InkTheme(
+        colors = if (useDarkTheme) darkInkColors() else lightInkColors(),
+        typography = typography,
+        shapes = Shapes,
+        content = content,
+    )
 }

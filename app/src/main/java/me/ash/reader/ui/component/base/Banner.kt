@@ -9,6 +9,7 @@
 package me.ash.reader.ui.component.base
 
 import android.view.SoundEffectConstants
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,13 +30,18 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.contentColorFor
 
 @Composable
 fun Banner(
     modifier: Modifier = Modifier,
     title: String,
     desc: String? = null,
-    backgroundColor: Color = MaterialTheme.colorScheme.primaryFixed,
+    backgroundColor: Color = InkTheme.colors.surface,
     icon: ImageVector? = null,
     action: (@Composable () -> Unit)? = null,
     onClick: () -> Unit = {},
@@ -51,14 +51,13 @@ fun Banner(
         title = title,
         desc = desc,
         backgroundColor = backgroundColor,
-        contentColor = MaterialTheme.colorScheme.contentColorFor(backgroundColor),
+        contentColor = contentColorFor(backgroundColor),
         icon = icon?.let {
             {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier,
-                    tint = MaterialTheme.colorScheme.contentColorFor(backgroundColor),
                 )
                 Spacer(modifier = Modifier.width(16.dp))
             }
@@ -68,27 +67,31 @@ fun Banner(
     )
 }
 
-
+/** A prominent clickable card: an outlined box with a title, an optional description and action. */
 @Composable
 fun Banner(
     modifier: Modifier = Modifier,
     title: String,
     desc: String? = null,
-    backgroundColor: Color = MaterialTheme.colorScheme.primaryFixed,
-    contentColor: Color = MaterialTheme.colorScheme.contentColorFor(backgroundColor),
+    backgroundColor: Color = InkTheme.colors.surface,
+    contentColor: Color = contentColorFor(backgroundColor),
     icon: (@Composable () -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
     onClick: () -> Unit = {},
 ) {
     val view = LocalView.current
+    val colors = InkTheme.colors
+    val descColor =
+        if (contentColor == colors.onSurface) colors.onSurfaceVariant else contentColor
 
     Surface(
         modifier = modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth(),
         color = backgroundColor,
-        shape = RoundedCornerShape(32.dp),
+        shape = InkTheme.shapes.large,
         contentColor = contentColor,
+        border = BorderStroke(1.dp, colors.outline),
         onClick = {
             view.playSoundEffect(SoundEffectConstants.CLICK)
             onClick()
@@ -111,15 +114,14 @@ fun Banner(
                 Text(
                     text = title,
                     maxLines = if (desc == null) 2 else 1,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                    style = InkTheme.typography.titleLarge.copy(fontSize = 20.sp),
                     overflow = TextOverflow.Ellipsis,
                 )
                 desc?.let {
                     Text(
-//                        modifier = Modifier.animateContentSize(tween()),
                         text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = contentColor.copy(alpha = .7f),
+                        style = InkTheme.typography.bodyMedium,
+                        color = descColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

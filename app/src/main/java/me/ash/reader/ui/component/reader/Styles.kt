@@ -21,8 +21,6 @@
 package me.ash.reader.ui.component.reader
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
@@ -38,8 +36,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LocalTextStyle
 import me.ash.reader.infrastructure.preference.*
-import me.ash.reader.ui.ext.alphaLN
 
 val MediumContentWidth = 600.dp
 val ExpandedContentWidth = 768.dp
@@ -61,19 +60,20 @@ fun imageShape(): RoundedCornerShape =
 @Stable
 @Composable
 @ReadOnlyComposable
-fun onSurfaceColor(): Color = MaterialTheme.colorScheme.onSurface
+fun onSurfaceColor(): Color = InkTheme.colors.onSurface
 
 @Stable
 @Composable
 @ReadOnlyComposable
-fun onSurfaceVariantColor(): Color = MaterialTheme.colorScheme.onSurfaceVariant
+fun onSurfaceVariantColor(): Color = InkTheme.colors.onSurfaceVariant
 
 @Stable
 @Composable
 @ReadOnlyComposable
 fun textHorizontalPadding(): Int = LocalReadingTextHorizontalPadding.current
 
-@Stable @Composable @ReadOnlyComposable fun bodyForeground(): Color = onSurfaceVariantColor()
+/** Body text is full black (white in the dark theme): gray text loses contrast on e-ink. */
+@Stable @Composable @ReadOnlyComposable fun bodyForeground(): Color = onSurfaceColor()
 
 @Stable
 @Composable
@@ -93,7 +93,7 @@ fun bodyStyle(): TextStyle =
 @Composable
 @ReadOnlyComposable
 fun h1Style(): TextStyle =
-    MaterialTheme.typography.headlineMedium.merge(
+    InkTheme.typography.headlineMedium.merge(
         fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
         fontWeight =
             if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
@@ -106,7 +106,7 @@ fun h1Style(): TextStyle =
 @Composable
 @ReadOnlyComposable
 fun h2Style(): TextStyle =
-    MaterialTheme.typography.headlineMedium.merge(
+    InkTheme.typography.headlineMedium.merge(
         fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
         fontWeight =
             if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
@@ -119,7 +119,7 @@ fun h2Style(): TextStyle =
 @Composable
 @ReadOnlyComposable
 fun h3Style(): TextStyle =
-    MaterialTheme.typography.headlineSmall.merge(
+    InkTheme.typography.headlineSmall.merge(
         fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
         fontWeight =
             if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
@@ -132,7 +132,7 @@ fun h3Style(): TextStyle =
 @Composable
 @ReadOnlyComposable
 fun h4Style(): TextStyle =
-    MaterialTheme.typography.titleLarge.merge(
+    InkTheme.typography.titleLarge.merge(
         fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
         fontWeight =
             if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
@@ -145,7 +145,7 @@ fun h4Style(): TextStyle =
 @Composable
 @ReadOnlyComposable
 fun h5Style(): TextStyle =
-    MaterialTheme.typography.titleLarge.merge(
+    InkTheme.typography.titleLarge.merge(
         fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
         fontWeight =
             if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
@@ -158,7 +158,7 @@ fun h5Style(): TextStyle =
 @Composable
 @ReadOnlyComposable
 fun h6Style(): TextStyle =
-    MaterialTheme.typography.titleLarge.merge(
+    InkTheme.typography.titleLarge.merge(
         TextStyle(
             fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
             fontWeight =
@@ -175,10 +175,10 @@ fun h6Style(): TextStyle =
 @ReadOnlyComposable
 fun captionStyle(): TextStyle =
     LocalTextStyle.current.merge(
-        MaterialTheme.typography.bodySmall.merge(
+        InkTheme.typography.bodySmall.merge(
             TextStyle(
                 fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-                color = bodyForeground().copy(alpha = 0.6f),
+                color = onSurfaceVariantColor(),
                 textAlign = TextAlign.Center,
             )
         )
@@ -192,7 +192,7 @@ fun linkTextStyle(): TextStyle =
         TextStyle(
             fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
             fontSize = LocalReadingTextFontSize.current.sp,
-            color = MaterialTheme.colorScheme.primary,
+            color = InkTheme.colors.primary,
             textDecoration = TextDecoration.Underline,
         )
     )
@@ -201,7 +201,7 @@ fun linkTextStyle(): TextStyle =
 @Composable
 @ReadOnlyComposable
 fun textLinkStyles(): TextLinkStyles {
-    val color = MaterialTheme.colorScheme.primary
+    val color = InkTheme.colors.primary
     val baseStyle =
         LocalTextStyle.current
             .merge(
@@ -213,21 +213,20 @@ fun textLinkStyles(): TextLinkStyles {
             .toSpanStyle()
     return TextLinkStyles(
         style = baseStyle,
-        pressedStyle = baseStyle.copy(color = color.copy(alpha = .5f)),
+        pressedStyle = baseStyle.copy(color = InkTheme.colors.onPrimary, background = color),
     )
 }
 
 @Stable
 @Composable
 fun codeBlockStyle(): TextStyle =
-    MaterialTheme.typography.titleSmall.merge(
+    InkTheme.typography.titleSmall.merge(
         SpanStyle(color = bodyForeground(), fontFamily = FontFamily.Monospace)
     )
 
 @Stable
 @Composable
-fun codeBlockBackground(): Color =
-    MaterialTheme.colorScheme.secondary.copy(alpha = (0.dp).alphaLN(weight = 3.2f))
+fun codeBlockBackground(): Color = InkTheme.colors.surfaceVariant
 
 @Stable
 @Composable
@@ -237,7 +236,7 @@ fun boldStyle(): TextStyle =
 @Stable
 @Composable
 fun codeInlineStyle(): TextStyle =
-    MaterialTheme.typography.titleSmall.merge(
+    InkTheme.typography.titleSmall.merge(
         color = bodyForeground(),
         fontFamily = FontFamily.Monospace,
     )

@@ -1,6 +1,5 @@
 package me.ash.reader.ui.component.swipe
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,11 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -26,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.LocalInkDisplay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -66,12 +65,15 @@ fun SwipeableActionsBox(
     state.visibleAction != null -> state.visibleAction!!.value.background
     else -> Color.Transparent
   }
-  val animatedBackgroundColor: Color = if (state.layoutWidth == 0) {
-    // Use the current color immediately because paparazzi can only capture the 1st frame.
-    // https://github.com/cashapp/paparazzi/issues/1261
-    backgroundColor
-  } else {
-    animateColorAsState(backgroundColor).value
+  // The row moves under the finger, which ink cannot see as a scroll: report it, so the panel uses
+  // its fast mode during the swipe and clears ghosting once the row is back at rest.
+  val inkDisplay = LocalInkDisplay.current
+  LaunchedEffect(state, inkDisplay) {
+    var lastOffset = state.offset.value
+    snapshotFlow { state.offset.value }.collect { offset ->
+      inkDisplay.reportMotion(offset - lastOffset)
+      lastOffset = offset
+    }
   }
 
   val scope = rememberCoroutineScope()
@@ -79,12 +81,12 @@ fun SwipeableActionsBox(
     modifier = Modifier
       .onSizeChanged { state.layoutWidth = it.width }
       .absoluteOffset { IntOffset(x = state.offset.value.roundToInt(), y = 0) }
-      .drawOverContent { state.ripple.draw(scope = this) }
       .horizontalDraggable(
         enabled = !state.isResettingOnRelease,
         onDragStopped = {
           scope.launch {
             state.handleOnDragStopped()
+            inkDisplay.reportMotionEnded()
           }
         },
         state = state.draggableState,
@@ -97,7 +99,7 @@ fun SwipeableActionsBox(
       modifier = Modifier.matchParentSize(),
       action = action,
       offset = state.offset.value,
-      backgroundColor = animatedBackgroundColor,
+      backgroundColor = backgroundColor,
       content = { action.value.icon() }
     )
   }
@@ -133,12 +135,5 @@ private fun ActionIconBox(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     content()
-  }
-}
-
-private fun Modifier.drawOverContent(onDraw: DrawScope.() -> Unit): Modifier {
-  return drawWithContent {
-    drawContent()
-    onDraw(this)
   }
 }

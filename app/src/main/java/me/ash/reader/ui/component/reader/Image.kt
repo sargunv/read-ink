@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Size
 import coil.size.pxOrElse
+import dev.sargunv.ink.InkTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import me.ash.reader.ui.ext.extractDomain
@@ -112,7 +112,8 @@ private fun ArticleImage(
                             addHeader("Referer", domain!!)
                         }
                         data(data = data)
-                        crossfade(true)
+                        // E-ink: images appear at once instead of fading in.
+                        crossfade(false)
                         precision(Precision.INEXACT)
                         size(size)
                     }
@@ -144,7 +145,7 @@ private fun ArticleImage(
                         .fillMaxWidth()
                         .aspectRatio(16 / 9f)
                         .padding(contentPadding)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
+                        .background(InkTheme.colors.surfaceVariant, shape)
             )
         }
 

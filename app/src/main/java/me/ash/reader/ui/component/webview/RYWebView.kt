@@ -1,7 +1,9 @@
 package me.ash.reader.ui.component.webview
 
+import android.annotation.SuppressLint
 import android.util.Log
-import androidx.compose.material3.MaterialTheme
+import android.view.MotionEvent
+import android.webkit.WebView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,13 +15,16 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import dev.sargunv.ink.InkDisplay
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LocalInkDisplay
+import dev.sargunv.ink.lightInkColors
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
 import me.ash.reader.infrastructure.preference.LocalReadingFonts
 import me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding
 import me.ash.reader.infrastructure.preference.LocalReadingImageRoundedCorners
-import me.ash.reader.infrastructure.preference.LocalReadingPageTonalElevation
 import me.ash.reader.infrastructure.preference.LocalReadingSubheadBold
 import me.ash.reader.infrastructure.preference.LocalReadingSubheadUpperCase
 import me.ash.reader.infrastructure.preference.LocalReadingTextAlign
@@ -31,8 +36,6 @@ import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
 import me.ash.reader.infrastructure.preference.ReadingFontsPreference
 import me.ash.reader.ui.ext.ExternalFonts
 import me.ash.reader.ui.ext.openURL
-import me.ash.reader.ui.ext.surfaceColorAtElevation
-import me.ash.reader.ui.theme.palette.alwaysLight
 
 @Composable
 fun RYWebView(
@@ -45,17 +48,18 @@ fun RYWebView(
     val maxWidth = LocalConfiguration.current.screenWidthDp.dp.value
     val openLink = LocalOpenLink.current
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
-    val tonalElevation = LocalReadingPageTonalElevation.current
-    val backgroundColor =
-        MaterialTheme.colorScheme.surfaceColorAtElevation(tonalElevation.value.dp).toArgb()
+    val colors = InkTheme.colors
+    val inkDisplay = LocalInkDisplay.current
+    // E-ink: no tonal surfaces, and body text in full black rather than gray for contrast.
+    val backgroundColor = colors.surface.toArgb()
     val selectionTextColor = Color.Black.toArgb()
-    val selectionBgColor = (MaterialTheme.colorScheme.tertiaryContainer alwaysLight true).toArgb()
-    val textColor: Int = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+    val selectionBgColor = lightInkColors().outlineVariant.toArgb()
+    val textColor: Int = colors.onSurface.toArgb()
     val textBold: Boolean = LocalReadingTextBold.current.value
     val textAlign: String = LocalReadingTextAlign.current.toTextAlignCSS()
     val textMargin: Int = LocalReadingTextHorizontalPadding.current
-    val boldTextColor: Int = MaterialTheme.colorScheme.onSurface.toArgb()
-    val linkTextColor: Int = MaterialTheme.colorScheme.primary.toArgb()
+    val boldTextColor: Int = colors.onSurface.toArgb()
+    val linkTextColor: Int = colors.primary.toArgb()
     val subheadBold: Boolean = LocalReadingSubheadBold.current.value
     val subheadUpperCase: Boolean = LocalReadingSubheadUpperCase.current.value
     val readingFonts = LocalReadingFonts.current
@@ -64,9 +68,8 @@ fun RYWebView(
     val lineHeight: Float = LocalReadingTextLineHeight.current
     val imgMargin: Int = LocalReadingImageHorizontalPadding.current
     val imgBorderRadius: Int = LocalReadingImageRoundedCorners.current
-    val codeTextColor: Int = MaterialTheme.colorScheme.tertiary.toArgb()
-    val codeBgColor: Int =
-        MaterialTheme.colorScheme.surfaceColorAtElevation((tonalElevation.value + 6).dp).toArgb()
+    val codeTextColor: Int = colors.onSurface.toArgb()
+    val codeBgColor: Int = colors.surfaceVariant.toArgb()
     val boldCharacters = LocalReadingBoldCharacters.current
 
     val webView by
@@ -84,7 +87,7 @@ fun RYWebView(
                             },
                         ),
                     onImageClick = onImageClick,
-                )
+                ).apply { reportScrollingTo(inkDisplay) }
             )
         }
 
@@ -139,4 +142,22 @@ fun RYWebView(
             }
         },
     )
+}
+
+/**
+ * Reports this view's own scrolling to ink, which cannot see scrolling inside an Android view, so
+ * the panel uses its fast mode while the page moves and clears ghosting after it settles.
+ */
+@SuppressLint("ClickableViewAccessibility")
+private fun WebView.reportScrollingTo(display: InkDisplay) {
+    setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+        display.reportMotion((scrollY - oldScrollY).toFloat())
+    }
+    setOnTouchListener { _, event ->
+        if (event.actionMasked == MotionEvent.ACTION_UP ||
+            event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            display.reportMotionEnded()
+        }
+        false
+    }
 }

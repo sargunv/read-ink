@@ -32,9 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,6 +47,9 @@ import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
 import java.io.InputStream
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingImageMaximize
@@ -664,7 +664,7 @@ private fun TextComposer.appendTextChildren(
                                                                 minHeight = 64.dp,
                                                             )
                                                             .background(
-                                                                Color.Black.copy(alpha = .3f),
+                                                                Color.Black,
                                                                 shape = CircleShape,
                                                             ),
                                                     contentAlignment = Alignment.Center,

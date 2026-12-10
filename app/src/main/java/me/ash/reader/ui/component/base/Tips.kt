@@ -3,14 +3,13 @@ package me.ash.reader.ui.component.base
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 
 @Composable
@@ -26,13 +25,13 @@ fun Tips(
         Icon(
             imageVector = Icons.Outlined.Info,
             contentDescription = stringResource(R.string.tips_and_support),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = InkTheme.colors.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Light),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = InkTheme.typography.bodyMedium,
+            color = InkTheme.colors.onSurfaceVariant,
         )
     }
 }

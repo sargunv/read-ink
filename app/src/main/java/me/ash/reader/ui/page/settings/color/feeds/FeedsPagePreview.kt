@@ -32,7 +32,7 @@ import me.ash.reader.infrastructure.preference.FeedsGroupListExpandPreference
 import me.ash.reader.infrastructure.preference.FeedsTopBarTonalElevationPreference
 import me.ash.reader.ui.component.FilterBar
 import me.ash.reader.ui.component.base.FeedbackIconButton
-import me.ash.reader.ui.ext.surfaceColorAtElevation
+import androidx.compose.material3.surfaceColorAtElevation
 import me.ash.reader.ui.page.home.feeds.FeedItem
 import me.ash.reader.ui.page.home.feeds.GroupItem
 import me.ash.reader.ui.page.home.feeds.GroupWithFeedsContainer

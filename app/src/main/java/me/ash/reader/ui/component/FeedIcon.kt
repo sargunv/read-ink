@@ -4,9 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +15,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.Base64Image
 import me.ash.reader.ui.component.base.RYAsyncImage
@@ -73,13 +73,13 @@ private fun FontIcon(modifier: Modifier, size: Dp, feedName: String) {
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary),
+            .background(InkTheme.colors.primary),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = feedName.ifEmpty { " " }.first().toString(),
-            style = MaterialTheme.typography.bodyMedium.merge(
-                color = MaterialTheme.colorScheme.onPrimary,
+            style = InkTheme.typography.bodyMedium.merge(
+                color = InkTheme.colors.onPrimary,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
             )

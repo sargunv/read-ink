@@ -13,18 +13,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SecureTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldColors
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,12 +28,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.room.util.copy
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.IconButton
+import dev.sargunv.ink.LocalContentColor
+import dev.sargunv.ink.OutlinedSecureTextField
+import dev.sargunv.ink.OutlinedTextField
+import dev.sargunv.ink.SecureTextField
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextField
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Deprecated("Use overloads with text field state instead")
 @Composable
 fun RYOutlineTextField(
@@ -160,7 +154,6 @@ fun RYTextField2(
 
         SecureTextField(
             state = state,
-            colors = textFieldColors(),
             label =
                 if (label.isEmpty()) null
                 else {
@@ -189,7 +182,6 @@ fun RYTextField2(
         TextField(
             state = state,
             modifier = modifier.focusRequester(focusRequester),
-            colors = textFieldColors(),
             label =
                 if (label.isEmpty()) null
                 else {
@@ -299,15 +291,6 @@ fun RYOutlinedTextField2(
         )
     }
 }
-
-@Composable
-private fun textFieldColors(): TextFieldColors =
-    TextFieldDefaults.colors(
-        unfocusedContainerColor = Color.Transparent,
-        focusedContainerColor = Color.Transparent,
-        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f),
-        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f),
-    )
 
 @Composable
 private fun PasteButton(

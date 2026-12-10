@@ -8,11 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -22,8 +17,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.RadioButton
+import dev.sargunv.ink.Text
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RadioDialog(
     modifier: Modifier = Modifier,
@@ -42,7 +39,7 @@ fun RadioDialog(
                 text = title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleLarge,
+                style = InkTheme.typography.titleLarge,
             )
         },
         text = {
@@ -59,7 +56,7 @@ fun RadioDialog(
                     Row(
                         modifier =
                             Modifier.fillMaxWidth()
-                                .clip(MaterialTheme.shapes.extraLarge)
+                                .clip(InkTheme.shapes.small)
                                 .selectable(selected = option.selected) {
                                     option.onClick()
                                     onDismissRequest()
@@ -76,10 +73,10 @@ fun RadioDialog(
                             modifier = Modifier.padding(start = 6.dp),
                             text = option.text,
                             style =
-                                MaterialTheme.typography.bodyLarge
+                                InkTheme.typography.bodyLarge
                                     .copy(baselineShift = BaselineShift.None)
                                     .merge(other = option.style),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = InkTheme.colors.onSurface,
                         )
                     }
                 }

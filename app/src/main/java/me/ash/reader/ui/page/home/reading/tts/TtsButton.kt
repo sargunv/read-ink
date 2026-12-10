@@ -4,6 +4,9 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -36,8 +39,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import me.ash.reader.R
 import me.ash.reader.infrastructure.android.TextToSpeechManager
-import me.ash.reader.ui.motion.Direction
-import me.ash.reader.ui.motion.sharedYAxisTransitionSlow
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -48,16 +49,10 @@ fun TtsButton(
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
-    val motionScheme = MaterialTheme.motionScheme
     AnimatedContent(
         targetState = state,
         contentKey = { it is TextToSpeechManager.State.Reading },
-        transitionSpec = {
-            sharedYAxisTransitionSlow(
-                direction = if (targetState is TextToSpeechManager.State.Reading) Direction.Forward else Direction.Backward,
-                motionScheme = motionScheme
-            )
-        }) { state ->
+        transitionSpec = { EnterTransition.None togetherWith ExitTransition.None }) { state ->
         when (state) {
             is TextToSpeechManager.State.Reading -> {
                 Box(

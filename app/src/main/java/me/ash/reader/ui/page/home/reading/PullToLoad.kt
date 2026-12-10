@@ -3,13 +3,11 @@ package me.ash.reader.ui.page.home.reading
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.FloatExponentialDecaySpec
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDecay
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.layout.offset
-import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
@@ -35,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import me.ash.reader.ui.page.home.reading.PullToLoadDefaults.ContentOffsetMultiple
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -107,18 +104,16 @@ private class ReaderNestedScrollConnection(
  * @param onLoadPrevious The function to be called to load the previous item when pulled down.
  * @param loadThreshold The threshold below which, if a release
  * occurs, [onLoadNext] or [onLoadPrevious] will be called.
+ * @param snapAnimationSpec How the pull returns to rest. It snaps by default: on e-ink a spring
+ * back would repaint the screen on every frame.
  */
 @Composable
-@ExperimentalMaterialApi
 fun rememberPullToLoadState(
     key: Any?,
     onLoadPrevious: (() -> Unit)?,
     onLoadNext: (() -> Unit)?,
     loadThreshold: Dp = PullToLoadDefaults.loadThreshold(),
-    snapAnimationSpec: AnimationSpec<Float> = spring(
-        dampingRatio = Spring.DampingRatioLowBouncy,
-        stiffness = Spring.StiffnessLow
-    )
+    snapAnimationSpec: AnimationSpec<Float> = snap(),
 ): PullToLoadState {
     require(loadThreshold > 0.dp) { "The load trigger must be greater than zero!" }
 
@@ -343,11 +338,14 @@ object PullToLoadDefaults {
 
 }
 
+/**
+ * Adds pull-to-load to a scrolling container. By default the content stays still while pulled, as
+ * content following the finger repaints the e-ink panel on every frame; show the pull with an
+ * indicator instead, or pass [contentOffsetY] to move the content.
+ */
 fun Modifier.pullToLoad(
     state: PullToLoadState,
-    contentOffsetY: Density.(Float) -> Int = { fraction ->
-        (ContentOffsetMultiple.dp * fraction).roundToPx()
-    },
+    contentOffsetY: Density.(Float) -> Int = { 0 },
     onScroll: ((Float) -> Unit)? = null,
     enabled: Boolean = true,
 ): Modifier =

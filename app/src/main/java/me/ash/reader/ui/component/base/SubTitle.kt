@@ -2,18 +2,18 @@ package me.ash.reader.ui.component.base
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
 
 @Composable
 fun Subtitle(
     modifier: Modifier = Modifier,
     text: String,
-    color: Color = MaterialTheme.colorScheme.primary,
+    color: Color = InkTheme.colors.primary,
 ) {
     Text(
         text = text,
@@ -21,6 +21,6 @@ fun Subtitle(
             .fillMaxWidth()
             .padding(vertical = 8.dp),
         color = color,
-        style = MaterialTheme.typography.labelLarge
+        style = InkTheme.typography.labelLarge
     )
 }

@@ -3,8 +3,8 @@ package me.ash.reader.ui.ext
 import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
-import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.FontFamily
+import dev.sargunv.ink.InkTypography
 import me.ash.reader.ui.theme.SystemTypography
 import java.io.File
 
@@ -45,67 +45,21 @@ class ExternalFonts(
 
     companion object {
 
-        fun loadBasicTypography(ctx: Context): Typography = loadTypography(ctx, FontType.BasicFont)
+        fun loadBasicTypography(ctx: Context): InkTypography = loadTypography(ctx, FontType.BasicFont)
 
-        fun loadReadingTypography(ctx: Context): Typography = loadTypography(ctx, FontType.ReadingFont)
+        fun loadReadingTypography(ctx: Context): InkTypography = loadTypography(ctx, FontType.ReadingFont)
 
-        private var basicTypography: Typography? = null
-        private var readingTypography: Typography? = null
+        private var basicTypography: InkTypography? = null
+        private var readingTypography: InkTypography? = null
 
         private fun createFontFamily(ctx: Context, type: FontType): FontFamily =
             File(type.toPath(ctx)).takeIf { it.exists() }
                 ?.run { FontFamily(Typeface.createFromFile(this)) } ?: FontFamily.Default
 
-        private fun createTypography(fontFamily: FontFamily): Typography =
-            Typography(
-                displayLarge = SystemTypography.displayLarge.copy(
-                    fontFamily = fontFamily,
-                ),
-                displayMedium = SystemTypography.displayMedium.copy(
-                    fontFamily = fontFamily,
-                ),
-                displaySmall = SystemTypography.displaySmall.copy(
-                    fontFamily = fontFamily,
-                ),
-                headlineLarge = SystemTypography.headlineLarge.copy(
-                    fontFamily = fontFamily
-                ),
-                headlineMedium = SystemTypography.headlineMedium.copy(
-                    fontFamily = fontFamily
-                ),
-                headlineSmall = SystemTypography.headlineSmall.copy(
-                    fontFamily = fontFamily
-                ),
-                titleLarge = SystemTypography.titleLarge.copy(
-                    fontFamily = fontFamily
-                ),
-                titleMedium = SystemTypography.titleMedium.copy(
-                    fontFamily = fontFamily
-                ),
-                titleSmall = SystemTypography.titleSmall.copy(
-                    fontFamily = fontFamily
-                ),
-                labelLarge = SystemTypography.labelLarge.copy(
-                    fontFamily = fontFamily
-                ),
-                bodyLarge = SystemTypography.bodyLarge.copy(
-                    fontFamily = fontFamily
-                ),
-                bodyMedium = SystemTypography.bodyMedium.copy(
-                    fontFamily = fontFamily
-                ),
-                bodySmall = SystemTypography.bodySmall.copy(
-                    fontFamily = fontFamily
-                ),
-                labelMedium = SystemTypography.labelMedium.copy(
-                    fontFamily = fontFamily
-                ),
-                labelSmall = SystemTypography.labelSmall.copy(
-                    fontFamily = fontFamily
-                ),
-            )
+        private fun createTypography(fontFamily: FontFamily): InkTypography =
+            SystemTypography.withFontFamily(fontFamily)
 
-        private fun loadTypography(ctx: Context, type: FontType): Typography =
+        private fun loadTypography(ctx: Context, type: FontType): InkTypography =
             when (type) {
                 FontType.BasicFont -> basicTypography ?: createTypography(createFontFamily(ctx, type))
                     .also { basicTypography = it }

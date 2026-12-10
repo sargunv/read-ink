@@ -2,11 +2,8 @@ package me.ash.reader.ui.page.home.flow
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -36,7 +33,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FabPosition
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -98,25 +94,20 @@ import me.ash.reader.ui.component.scrollbar.drawVerticalScrollIndicator
 import me.ash.reader.ui.component.scrollbar.scrollIndicator
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.openURL
-import me.ash.reader.ui.motion.Direction
-import me.ash.reader.ui.motion.sharedXAxisTransitionSlow
-import me.ash.reader.ui.motion.sharedYAxisTransitionExpressive
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
 import me.ash.reader.ui.page.home.reading.PullToLoadDefaults
 import me.ash.reader.ui.page.home.reading.PullToLoadDefaults.ContentOffsetMultiple
 import me.ash.reader.ui.page.home.reading.PullToLoadState
 import me.ash.reader.ui.page.home.reading.pullToLoad
 import me.ash.reader.ui.page.home.reading.rememberPullToLoadState
+import dev.sargunv.ink.FabPosition
 
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalSharedTransitionApi::class,
     ExperimentalMaterialApi::class,
 )
 @Composable
 fun FlowPage(
-    sharedTransitionScope: SharedTransitionScope,
-    animatedVisibilityScope: AnimatedVisibilityScope,
     isTwoPane: Boolean,
     viewModel: ArticleListReaderViewModel,
     onNavigateUp: () -> Unit,
@@ -491,32 +482,10 @@ fun FlowPage(
                         )
                     }
                 }
-                val contentTransitionVertical =
-                    sharedYAxisTransitionExpressive(direction = Direction.Forward)
-                val contentTransitionBackward =
-                    sharedXAxisTransitionSlow(direction = Direction.Backward)
-                val contentTransitionForward =
-                    sharedXAxisTransitionSlow(direction = Direction.Forward)
                 AnimatedContent(
                     targetState = flowUiState,
                     contentKey = { it.pagerData.filterState.copy(searchContent = null) },
-                    transitionSpec = {
-                        val targetFilter = targetState.pagerData.filterState
-                        val initialFilter = initialState.pagerData.filterState
-
-                        if (targetFilter.filter.index > initialFilter.filter.index) {
-                            contentTransitionForward
-                        } else if (targetFilter.filter.index < initialFilter.filter.index) {
-                            contentTransitionBackward
-                        } else if (
-                            targetFilter.group != initialFilter.group ||
-                                targetFilter.feed != initialFilter.feed
-                        ) {
-                            contentTransitionVertical
-                        } else {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        }
-                    },
+                    transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                 ) { flowUiState ->
                     val pager = flowUiState.pagerData.pager
                     val filterState = flowUiState.pagerData.filterState
@@ -709,13 +678,6 @@ fun FlowPage(
             floatingActionButtonPosition = FabPosition.Center,
             bottomBar = {
                 FilterBar(
-                    modifier =
-                        with(sharedTransitionScope) {
-                            Modifier.sharedElement(
-                                sharedContentState = rememberSharedContentState("filterBar"),
-                                animatedVisibilityScope = animatedVisibilityScope,
-                            )
-                        },
                     filter = filterUiState.filter,
                     filterBarStyle = filterBarStyle.value,
                     filterBarFilled = true,

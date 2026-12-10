@@ -1,7 +1,6 @@
 package me.ash.reader.ui.component.base
 
 import android.graphics.drawable.PictureDrawable
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -11,24 +10,23 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import coil.compose.rememberAsyncImagePainter
 import com.caverock.androidsvg.SVG
-import me.ash.reader.infrastructure.preference.LocalDarkTheme
+import dev.sargunv.ink.InkTheme
 import me.ash.reader.ui.svg.parseDynamicColor
-import me.ash.reader.ui.theme.palette.LocalTonalPalettes
 
+/** An SVG illustration recolored to the gray levels of the current theme. */
 @Composable
 fun DynamicSVGImage(
     modifier: Modifier = Modifier,
     svgImageString: String,
     contentDescription: String,
 ) {
-    val useDarkTheme = LocalDarkTheme.current.isDarkTheme()
-    val tonalPalettes = LocalTonalPalettes.current
+    val useDarkTheme = InkTheme.colors.isDark
     var size by remember { mutableStateOf(IntSize.Zero) }
     val pic by
-        remember(useDarkTheme, tonalPalettes, size) {
+        remember(useDarkTheme, size) {
             mutableStateOf(
                 PictureDrawable(
-                    SVG.getFromString(svgImageString.parseDynamicColor(tonalPalettes, useDarkTheme))
+                    SVG.getFromString(svgImageString.parseDynamicColor(useDarkTheme))
                         .renderToPicture(size.width, size.height)
                 )
             )
@@ -42,8 +40,6 @@ fun DynamicSVGImage(
                 }
             }
     ) {
-        Crossfade(targetState = pic) {
-            Image(contentDescription = contentDescription, painter = rememberAsyncImagePainter(it))
-        }
+        Image(contentDescription = contentDescription, painter = rememberAsyncImagePainter(pic))
     }
 }

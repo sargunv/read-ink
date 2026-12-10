@@ -15,20 +15,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
 
 @Composable
 fun SelectableSettingGroupItem(
@@ -41,23 +39,29 @@ fun SelectableSettingGroupItem(
     onClick: () -> Unit,
 ) {
     val view = LocalView.current
+    val colors = InkTheme.colors
+    // Selected rows are inverted; disabled ones use the disabled gray instead of alpha.
+    val contentColor = when {
+        !enable -> colors.disabled
+        selected -> colors.onPrimary
+        else -> colors.onSurface
+    }
 
     Surface(
         modifier = modifier
             .clickable {
                 view.playSoundEffect(SoundEffectConstants.CLICK)
                 onClick()
-            }
-            .alpha(if (enable) 1f else 0.5f),
-        color = Color.Unspecified,
+            },
+        color = Color.Transparent,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .background(
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Unspecified,
-                    shape = RoundedCornerShape(24.dp)
+                    color = if (selected) colors.primary else Color.Unspecified,
+                    shape = InkTheme.shapes.large
                 )
                 .padding(8.dp, 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -67,23 +71,22 @@ fun SelectableSettingGroupItem(
                     imageVector = it,
                     contentDescription = title,
                     modifier = Modifier.padding(start = 8.dp, end = 16.dp),
-                    tint = if (selected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = contentColor
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     maxLines = if (desc == null) 2 else 1,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                    color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
+                    style = InkTheme.typography.titleLarge.copy(fontSize = 20.sp),
+                    color = contentColor,
                 )
                 desc?.let {
                     Text(
                         text = it,
-                        color = if (selected) MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        color = contentColor,
                         maxLines = 1,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = InkTheme.typography.bodyMedium,
                     )
                 }
             }

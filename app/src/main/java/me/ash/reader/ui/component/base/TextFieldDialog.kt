@@ -3,22 +3,20 @@ package me.ash.reader.ui.component.base
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.DialogProperties
+import dev.sargunv.ink.AlertDialog
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextButton
 import me.ash.reader.R
 
 @Deprecated("Use overload with TextFieldState instead")
@@ -77,15 +75,7 @@ fun TextFieldDialog(
                     onConfirm(value)
                 },
             ) {
-                Text(
-                    text = confirmText,
-                    color =
-                        if (value.isNotBlank()) {
-                            Color.Unspecified
-                        } else {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
-                        },
-                )
+                Text(text = confirmText)
             }
         },
         dismissButton = { TextButton(onClick = onDismissRequest) { Text(text = dismissText) } },
@@ -141,15 +131,7 @@ fun TextFieldDialog(
                     onConfirm(textFieldState.text.toString())
                 },
             ) {
-                Text(
-                    text = confirmText,
-                    color =
-                        if (textFieldState.text.isNotBlank()) {
-                            Color.Unspecified
-                        } else {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
-                        },
-                )
+                Text(text = confirmText)
             }
         },
         dismissButton = { TextButton(onClick = onDismissRequest) { Text(text = dismissText) } },
@@ -203,15 +185,7 @@ fun TextFieldDialog(
                     onConfirm(textFieldState.text.toString())
                 },
             ) {
-                Text(
-                    text = confirmText,
-                    color =
-                        if (textFieldState.text.isNotBlank()) {
-                            Color.Unspecified
-                        } else {
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
-                        },
-                )
+                Text(text = confirmText)
             }
         },
         dismissButton = { TextButton(onClick = onDismissRequest) { Text(text = dismissText) } },

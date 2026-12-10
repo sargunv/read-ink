@@ -1,10 +1,10 @@
 package me.ash.reader.infrastructure.preference
 
 import android.content.Context
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.font.FontFamily
 import androidx.datastore.preferences.core.Preferences
+import dev.sargunv.ink.InkTypography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -52,7 +52,7 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
                     ?: FontFamily.Default
         }
 
-    fun asTypography(context: Context): Typography =
+    fun asTypography(context: Context): InkTypography =
         when (this) {
             System -> SystemTypography
             GoogleSans -> SystemTypography.applyFontFamily(GoogleSansFontFamily)
