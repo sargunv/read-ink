@@ -16,10 +16,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import dev.sargunv.ink.internal.InkWindow
-import dev.sargunv.ink.internal.StaticDialogWindow
 
 /** Defaults for [AlertDialog]. */
 public object AlertDialogDefaults {
@@ -38,11 +35,12 @@ public object AlertDialogDefaults {
 }
 
 /**
- * A dialog window for custom content, with ink's e-ink window behavior: it appears and disappears
- * without animation and without dimming the screen behind it, REGAL is off while it is showing (as
- * with Onyx's own dialogs), and scrolling inside it uses fast mode like the main window.
+ * A transient [Dialog] for custom dialog content: no animation or dimmed backdrop, and REGAL off
+ * while it is showing, as with Onyx's own dialogs.
  *
- * [content] is placed as is; give it a background and border, for example with a [Surface].
+ * [content] is placed as is; give it a background and border, for example with a [Surface]. For a
+ * full-screen window that is not a prompt, such as an image viewer, use [Dialog] with `transient =
+ * false`.
  *
  * @param onDismissRequest called when the user asks to close the dialog, by pressing back or
  *   tapping outside of it (see [properties]).
@@ -58,8 +56,7 @@ public fun BasicAlertDialog(
   content: @Composable () -> Unit,
 ) {
   Dialog(onDismissRequest = onDismissRequest, properties = properties) {
-    StaticDialogWindow()
-    InkWindow(transientKind = "dialog") { Box(modifier) { content() } }
+    Box(modifier) { content() }
   }
 }
 
@@ -151,12 +148,12 @@ private fun AlertDialogContentPreview() {
     ) {
       Column(Modifier.padding(24.dp)) {
         Text(
-          "Delete feed?",
+          "Discard draft?",
           Modifier.padding(bottom = 16.dp),
           style = InkTheme.typography.headlineSmall,
         )
         Text(
-          "Its articles are removed too.",
+          "Your changes will be lost.",
           Modifier.padding(bottom = 24.dp),
           style = InkTheme.typography.bodyMedium,
         )
@@ -165,7 +162,7 @@ private fun AlertDialogContentPreview() {
           horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         ) {
           TextButton(onClick = {}) { Text("Cancel") }
-          TextButton(onClick = {}) { Text("Delete") }
+          TextButton(onClick = {}) { Text("Discard") }
         }
       }
     }

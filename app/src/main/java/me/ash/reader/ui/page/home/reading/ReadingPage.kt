@@ -90,6 +90,9 @@ fun ReadingPage(
         readerState.content,
         enabled = readerState.articleId != null && readerState.content !is ReaderState.Loading,
     )
+    // Closing the full-screen image viewer uncovers the whole article: flash once the viewer's
+    // window is gone and the article has been drawn again.
+    FullRefreshEffect(showFullScreenImageViewer, enabled = !showFullScreenImageViewer)
 
     Scaffold(
         containerColor = InkTheme.colors.surface,

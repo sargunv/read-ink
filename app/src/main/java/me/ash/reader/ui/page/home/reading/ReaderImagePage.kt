@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,13 +37,12 @@ import androidx.core.view.HapticFeedbackConstantsCompat
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
-import dev.sargunv.ink.BasicAlertDialog
+import dev.sargunv.ink.Dialog
 import dev.sargunv.ink.DropdownMenu
 import dev.sargunv.ink.DropdownMenuItem
 import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.LocalInkDisplay
 import dev.sargunv.ink.OutlinedIconButton
 import dev.sargunv.ink.ReportMotionEffect
 import dev.sargunv.ink.Text
@@ -64,14 +62,12 @@ fun ReaderImageViewer(
     onDownloadImage: (String) -> Unit,
     onDismissRequest: () -> Unit = {},
 ) {
-    // Closing the viewer uncovers the whole article, so flash the screen behind it.
-    val parentInkDisplay = LocalInkDisplay.current
-    DisposableEffect(parentInkDisplay) { onDispose { parentInkDisplay.requestFullRefresh() } }
-
-    BasicAlertDialog(
+    // The image is content, not a prompt, so the viewer is not a transient window.
+    Dialog(
         onDismissRequest = onDismissRequest,
         properties =
             DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        transient = false,
     ) {
         Box(modifier = Modifier.fillMaxSize().background(InkTheme.colors.background)) {
             val view = LocalView.current
