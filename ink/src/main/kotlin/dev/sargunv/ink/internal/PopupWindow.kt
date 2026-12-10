@@ -44,11 +44,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.findViewTreeSavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import dev.sargunv.ink.AreaPositionProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -225,6 +227,25 @@ internal class PopupHost(private val parentView: View, initial: PopupWindowPrope
     composeView.id = generateViewId()
     addView(composeView, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
     applyFlags()
+    // The page's window does not always lay out again when the keyboard comes or goes (nothing in
+    // it may read the keyboard's insets), but this window, the keyboard's target, is told.
+    ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+      requestLayout()
+      insets
+    }
+    ViewCompat.setWindowInsetsAnimationCallback(
+      this,
+      object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+        override fun onProgress(
+          insets: WindowInsetsCompat,
+          running: List<WindowInsetsAnimationCompat>,
+        ) = insets
+
+        override fun onEnd(animation: WindowInsetsAnimationCompat) {
+          requestLayout()
+        }
+      },
+    )
   }
 
   fun setContent(parent: CompositionContext, content: @Composable () -> Unit) {
@@ -367,12 +388,16 @@ internal class PopupHost(private val parentView: View, initial: PopupWindowPrope
     val anchor = anchorBounds ?: return
     if (size.width <= 0 || size.height <= 0 || area.width <= 0) return
     val position =
-      provider.calculatePosition(
-        anchorBounds = anchor,
-        windowSize = IntSize(area.right, area.bottom),
-        layoutDirection = popupLayoutDirection,
-        popupContentSize = size,
-      )
+      if (provider is AreaPositionProvider) {
+        provider.calculatePosition(anchor, area, popupLayoutDirection, size)
+      } else {
+        provider.calculatePosition(
+          anchorBounds = anchor,
+          windowSize = IntSize(area.right, area.bottom),
+          layoutDirection = popupLayoutDirection,
+          popupContentSize = size,
+        )
+      }
     val x = position.x.coerceIn(area.left, maxOf(area.left, area.right - size.width))
     val y = position.y.coerceIn(area.top, maxOf(area.top, area.bottom - size.height))
     if (

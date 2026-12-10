@@ -93,18 +93,21 @@ public object DialogDefaults {
  * in a bordered box over the page.
  *
  * The box is paper with a 2 px [InkColors.ink] border and nothing else: no dim, no shadow, no
- * animation, and the page behind stays as it was. It sits [InkSpace.popupMargin] from the screen's
- * sides (at most [DialogDefaults.MaxWidth] wide), with [InkSpace.dialogPadding] of padding on every
- * side, so a primary button's end edge lines up with the end of the body and of a text field. The
- * title is [DialogDefaults.titleStyle] with [InkSpace.dialogTitleGap] below it; the body is
- * [DialogDefaults.bodyStyle]; the foot is aligned to the end, text actions first and then at most
- * one primary [Button], and in right-to-left layouts it reverses with the primary still at the end.
+ * animation, and the page behind stays as it was. Its outer edges are on the page's rule extent,
+ * [InkSpace.ruleInset] from the screen's sides (at most [DialogDefaults.MaxWidth] wide), so its
+ * border covers the ends of any hairline of the page it crosses and nothing pokes out past it. It
+ * has [InkSpace.dialogPadding] of padding on every side, so a primary button's end edge lines up
+ * with the end of the body and of a text field. The title is [DialogDefaults.titleStyle] with
+ * [InkSpace.dialogTitleGap] below it; the body is [DialogDefaults.bodyStyle]; the foot is aligned
+ * to the end, text actions first and then at most one primary [Button], and in right-to-left
+ * layouts it reverses with the primary still at the end.
  *
  * The dialog's window is exactly its border box. It is placed by [CenteredDialogPosition]: at the
  * vertical centre of the page, then moved up to the nearest boundary between the page's rows (rows
  * marked with [rowBoundary]), so its top border never cuts a row's text in half. With the keyboard
- * up, it is placed the same way in the space above the keyboard. REGAL is off while it shows.
- * Content taller than the space scrolls between the title and the foot.
+ * up, it is placed the same way in the space above the keyboard. The status bar is left out when
+ * centring. REGAL is off while it shows. Content taller than the space scrolls between the title
+ * and the foot.
  *
  * Never stack dialogs: for a second step, change what this dialog shows. It keeps its window, and a
  * step that is shorter than an earlier one keeps the box's height (its foot stays put), so the
@@ -113,6 +116,9 @@ public object DialogDefaults {
  *
  * With [LocalPopupPolicy]'s [PopupPolicy.flashOnShow], the dialog's rectangle gets one full refresh
  * once it has drawn.
+ *
+ * This is not `androidx.compose.ui.window.Dialog`, whose window adds a platform frame, a dim and an
+ * animation; import this one (`dev.sargunv.ink.Dialog`) in screens built with ink.
  *
  * @param onDismissRequest called when the user presses back or taps outside the dialog (see
  *   [dismissOnBackPress] and [dismissOnClickOutside]).
@@ -168,7 +174,7 @@ internal fun DialogBox(
   val tallest = remember { TallestHeight() }
   Column(
     modifier
-      .popupWidth(space.popupMargin, DialogDefaults.MaxWidth)
+      .popupWidth(space.ruleInset, DialogDefaults.MaxWidth)
       .neverShorter(tallest)
       .borderPx(stroke.rulePx, colors.ink, colors.paper)
       .padding(stroke.rule)
@@ -278,8 +284,7 @@ public fun ConfirmDialog(
  * @param title what the dialog is for ("Subscribe").
  * @param confirmLabel the action, on the primary button ("Find feed").
  * @param onConfirm called when the primary button is tapped.
- * @param dismissLabel the text action that closes the dialog ("Cancel"); it calls
- *   [onDismissRequest].
+ * @param dismissLabel the text action that closes the dialog ("Cancel"); it calls [onDismiss].
  * @param modifier the [Modifier] for the dialog's border box.
  * @param confirmEnabled whether the primary button can be tapped, for example once the field has
  *   text.
@@ -289,6 +294,8 @@ public fun ConfirmDialog(
  *   not draw its own help.
  * @param link a line under the field and help, usually an [InlineLink] to an alternative ("Have a
  *   list of feeds? Import an OPML file"); drawn in [DialogDefaults.bodyStyle].
+ * @param onDismiss called when the [dismissLabel] text action is tapped; by default
+ *   [onDismissRequest].
  * @param field the text field.
  */
 @Composable
@@ -303,6 +310,7 @@ public fun TextDialog(
   inProgressLabel: String? = null,
   help: String? = null,
   link: (@Composable () -> Unit)? = null,
+  onDismiss: () -> Unit = onDismissRequest,
   field: @Composable () -> Unit,
 ) {
   Dialog(
@@ -312,7 +320,7 @@ public fun TextDialog(
     actions = {
       TextDialogFoot(
         dismissLabel,
-        onDismissRequest,
+        onDismiss,
         confirmLabel,
         onConfirm,
         confirmEnabled,

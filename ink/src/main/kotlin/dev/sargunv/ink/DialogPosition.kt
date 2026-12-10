@@ -8,9 +8,9 @@ import androidx.compose.ui.window.PopupPositionProvider
 
 /**
  * Places a [Dialog] on the page behind it: centred horizontally, and vertically at the centre of
- * the page, then moved up to the nearest boundary between the page's rows ([RowBoundaries.snapUp]),
- * so the dialog's top border never cuts a row's text in half. The page around the dialog stays as
- * it was, and lines up with the dialog's edge.
+ * the space the system bars leave, then moved up to the nearest boundary between the page's rows
+ * ([RowBoundaries.snapUp]), so the dialog's top border never cuts a row's text in half. The page
+ * around the dialog stays as it was, and lines up with the dialog's edge.
  *
  * The window size it is given is the space the page leaves visible, so with the keyboard up the
  * same rule applies to the space above the keyboard. A dialog taller than that space starts at its
@@ -24,22 +24,49 @@ import androidx.compose.ui.window.PopupPositionProvider
  *   centres the dialog without snapping.
  */
 public class CenteredDialogPosition(private val rowBoundaries: RowBoundaries?) :
-  PopupPositionProvider {
+  PopupPositionProvider, AreaPositionProvider {
   override fun calculatePosition(
     anchorBounds: IntRect,
     windowSize: IntSize,
     layoutDirection: LayoutDirection,
     popupContentSize: IntSize,
+  ): IntOffset =
+    calculatePosition(
+      anchorBounds,
+      IntRect(0, 0, windowSize.width, windowSize.height),
+      layoutDirection,
+      popupContentSize,
+    )
+
+  override fun calculatePosition(
+    anchorBounds: IntRect,
+    area: IntRect,
+    layoutDirection: LayoutDirection,
+    popupContentSize: IntSize,
   ): IntOffset {
-    val x = (windowSize.width - popupContentSize.width) / 2
-    val maxTop = maxOf(0, windowSize.height - popupContentSize.height)
-    val centred = (windowSize.height - popupContentSize.height).coerceAtLeast(0) / 2
+    val x = area.left + maxOf(0, area.width - popupContentSize.width) / 2
+    val maxTop = maxOf(area.top, area.bottom - popupContentSize.height)
+    val centred = area.top + maxOf(0, area.height - popupContentSize.height) / 2
     val top = rowBoundaries?.snapUp(centred) ?: centred
-    return IntOffset(maxOf(0, x), top.coerceIn(0, maxTop))
+    return IntOffset(x, top.coerceIn(area.top, maxTop))
   }
 
   override fun equals(other: Any?): Boolean =
     other is CenteredDialogPosition && rowBoundaries === other.rowBoundaries
 
   override fun hashCode(): Int = System.identityHashCode(rowBoundaries)
+}
+
+/**
+ * A popup position provider that is given the visible area of the page's window (the part system
+ * bars and the keyboard leave) rather than only its bottom-right corner, so it can centre within
+ * it. Ink's popup window prefers this method when a provider implements it.
+ */
+internal interface AreaPositionProvider {
+  fun calculatePosition(
+    anchorBounds: IntRect,
+    area: IntRect,
+    layoutDirection: LayoutDirection,
+    popupContentSize: IntSize,
+  ): IntOffset
 }

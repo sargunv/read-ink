@@ -73,14 +73,15 @@ class PopupWindowSizeTest {
     }
     val host = popupHost(isPopup())
     assertWindowIsBox(host)
-    // Narrow items: the menu is its minimum width, 216 dp. Height: a 2 px border and 8 dp (15 px)
+    // Narrow items: the menu is a value menu's minimum width, 240 dp. Height: a 2 px border and 8
+    // dp (15 px)
     // of paper at the top and bottom, three 48 dp (90 px) items, and a divider of 15 + 1 + 15 px.
-    assertEquals(405, host.params.width)
+    assertEquals(450, host.params.width)
     assertEquals(2 * (2 + 15) + 3 * 90 + (15 + 1 + 15), host.params.height)
     // Its end edge is on the row's rule end (12 dp = 23 px in from the end) and it overlaps the
     // row's bottom (100 dp = 188 px) by 6 dp (11 px).
     val width = rootWidth()
-    assertEquals(width - 23 - 405, host.params.x)
+    assertEquals(width - 23 - 450, host.params.x)
     assertEquals(188 - 11, host.params.y)
   }
 
@@ -143,10 +144,11 @@ class PopupWindowSizeTest {
     }
     val host = popupHost(isDialog())
     assertWindowIsBox(host)
-    // 16 dp (30 px) from both sides of the screen.
+    // On the rule extent, 12 dp (23 px) from both sides of the screen, where rows' hairlines end,
+    // so its 2 px border covers their ends.
     val width = rootWidth()
-    assertEquals(width - 2 * 30, host.params.width)
-    assertEquals(30, host.params.x)
+    assertEquals(width - 2 * 23, host.params.width)
+    assertEquals(23, host.params.x)
     // Centred, then moved up to the top of the row the centre falls in.
     val centred = (rootHeight() - host.params.height) / 2
     val expected = (0..10).map { it * 188 }.last { it <= centred }
