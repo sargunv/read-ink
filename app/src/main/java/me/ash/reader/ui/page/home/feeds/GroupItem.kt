@@ -1,6 +1,5 @@
 package me.ash.reader.ui.page.home.feeds
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -62,34 +61,4 @@ fun GroupItem(
             },
         )
     }
-}
-
-/** Upstream's signature, for callers not yet ported: the group with no long-press menu. */
-@Deprecated("Pass the expanded state as a value, and a menu")
-@Composable
-fun GroupItem(
-    group: Group,
-    isExpanded: () -> Boolean,
-    onExpanded: () -> Unit = {},
-    @Suppress("UNUSED_PARAMETER") onLongClick: () -> Unit = {},
-    groupOnClick: () -> Unit = {},
-) {
-    ContentsGroup(
-        name = group.name,
-        expanded = isExpanded(),
-        onExpandedChange = { onExpanded() },
-        onClick = groupOnClick,
-    )
-}
-
-/**
- * Upstream's card around a group and its feeds. Paper boxes no content (a group is set apart by
- * the hairline that closes it), so this only stacks its [content].
- */
-@Composable
-inline fun GroupWithFeedsContainer(
-    modifier: Modifier = Modifier,
-    crossinline content: @Composable () -> Unit,
-) {
-    Column(modifier = modifier) { content() }
 }

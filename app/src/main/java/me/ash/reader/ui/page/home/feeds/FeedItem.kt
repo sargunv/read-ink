@@ -69,16 +69,3 @@ fun FeedItem(
         )
     }
 }
-
-/** Upstream's signature, for callers not yet ported: the row while [isExpanded], with no menu. */
-@Deprecated("Fold feeds by leaving them out of the list, and pass a menu")
-@Composable
-fun FeedItem(
-    feed: Feed,
-    isLastItem: () -> Boolean = { false },
-    isExpanded: () -> Boolean,
-    onClick: () -> Unit = {},
-    @Suppress("UNUSED_PARAMETER") onLongClick: () -> Unit = {},
-) {
-    if (isExpanded()) FeedItem(feed = feed, isLastItem = isLastItem(), onClick = onClick)
-}
