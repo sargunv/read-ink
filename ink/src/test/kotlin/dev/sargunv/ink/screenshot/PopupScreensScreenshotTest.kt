@@ -1,5 +1,7 @@
 package dev.sargunv.ink.screenshot
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import dev.sargunv.ink.ChoiceMenuItem
+import dev.sargunv.ink.ContentsRowDefaults
 import dev.sargunv.ink.IconButton
 import dev.sargunv.ink.InkColors
 import dev.sargunv.ink.InkTheme
@@ -42,6 +46,7 @@ import dev.sargunv.ink.TextField
 import dev.sargunv.ink.TopBar
 import dev.sargunv.ink.icons.InkIcons
 import dev.sargunv.ink.lightInk
+import java.io.File
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,7 +80,25 @@ class PopupScreensScreenshotTest {
       }
     }
     waitForIdle()
-    captureScreenRoboImage("${Palma.OUTPUT_DIR}/$name.png")
+    val path = "${Palma.OUTPUT_DIR}/$name.png"
+    captureScreenRoboImage(path)
+    cropToPalma(File(path))
+  }
+
+  /**
+   * Crops a whole-screen capture to the Palma's 824x1648 px. The test window is 440x880 dp
+   * (825x1650 px), since a qualifier cannot name the Palma's 439.47x878.93 dp, so popups placed
+   * against the window's end or centre land up to 1 px right of or below where they land on the
+   * Palma.
+   */
+  private fun cropToPalma(file: File) {
+    if (!file.exists()) return
+    val image = BitmapFactory.decodeFile(file.path) ?: return
+    if (image.width <= Palma.WIDTH_PX && image.height <= Palma.HEIGHT_PX) return
+    val width = minOf(image.width, Palma.WIDTH_PX)
+    val height = minOf(image.height, Palma.HEIGHT_PX)
+    val cropped = Bitmap.createBitmap(image, 0, 0, width, height)
+    file.outputStream().use { cropped.compress(Bitmap.CompressFormat.PNG, 100, it) }
   }
 
   @Test
@@ -100,15 +123,8 @@ class PopupScreensScreenshotTest {
             end = SettingsRowEnd.Value("Every hour"),
             minHeight = 56.dp,
           )
-          Menu(
-            expanded = true,
-            onDismissRequest = {},
-            anchor = MenuAnchor.BelowValueRowAtRuleEnd,
-            modifier = Modifier.width(240.dp),
-          ) {
-            intervals.forEach {
-              MenuItem(it, onClick = {}, end = if (it == "Every hour") MenuItemEnd.Check else null)
-            }
+          Menu(expanded = true, onDismissRequest = {}, anchor = MenuAnchor.BelowValueRowAtRuleEnd) {
+            intervals.forEach { ChoiceMenuItem(it, selected = it == "Every hour", onClick = {}) }
           }
         }
         SettingsRow(
@@ -171,13 +187,7 @@ class PopupScreensScreenshotTest {
             windowInsets = NoInsets,
           )
           ListTabs()
-          // The mockup sets this menu 256 dp wide by hand; by default it fits its longest item.
-          Menu(
-            expanded = true,
-            onDismissRequest = {},
-            anchor = MenuAnchor.BelowTabsAtEnd,
-            modifier = Modifier.width(256.dp),
-          ) {
+          Menu(expanded = true, onDismissRequest = {}, anchor = MenuAnchor.BelowTabsAtEnd) {
             MenuLabel("Mark as read")
             MenuItem("All", onClick = {}, end = MenuItemEnd.Count(61))
             MenuItem(
@@ -206,7 +216,7 @@ class PopupScreensScreenshotTest {
         Menu(
           expanded = true,
           onDismissRequest = {},
-          anchor = MenuAnchor.BelowRowAtBlockStart(blockStart = 44.dp),
+          anchor = ContentsRowDefaults.menuAnchor(nested = true),
         ) {
           listOf("Rename…", "Move to group…", "Edit address…", "Clear articles…", "Unsubscribe…")
             .forEach { MenuItem(it, onClick = {}) }

@@ -20,8 +20,12 @@ import dev.sargunv.ink.lightInk
  * The BOOX Palma's screen, which Paper's mockups (`design/paper2/png`) are rendered at: 824x1648 px
  * at 300 ppi, density 1.875 (about 440x879 dp).
  *
- * Screenshot tests run on Robolectric with native graphics and these qualifiers (a window slightly
- * larger than the screen; [capturePalma] crops to the exact size):
+ * Screenshot tests run on Robolectric with native graphics and these qualifiers: a 440x880 dp
+ * window, 825x1650 px, slightly larger than the screen, since a qualifier cannot name the Palma's
+ * 439.47x878.93 dp. [capturePalma] lays its content out on exactly 824x1648 px; tests that capture
+ * popups over the whole window crop to that size, but popups placed against the window's end or
+ * centre land up to 1 px right of or below where they land on the Palma.
+ *
  * ```
  * @RunWith(RobolectricTestRunner::class)
  * @GraphicsMode(GraphicsMode.Mode.NATIVE)

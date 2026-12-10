@@ -9,15 +9,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.BottomBar
 import dev.sargunv.ink.IconButton
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.InlineLink
 import dev.sargunv.ink.Page
 import dev.sargunv.ink.ReaderChrome
 import dev.sargunv.ink.ReaderFooter
@@ -249,26 +254,58 @@ class BarsScreenshotTest {
 
   @Composable
   private fun ReaderPage() {
+    val type = InkTheme.type
+    val ink2 = InkTheme.colors.ink2
     Box(Modifier.fillMaxSize()) {
-      Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 96.dp)) {
-        Text(
-          "Ars Technica · Internet culture",
-          style = InkTheme.type.meta,
-          color = InkTheme.colors.ink2,
-        )
+      // The article runs on under the footer, as tall as its text.
+      Column(
+        Modifier.fillMaxSize()
+          .wrapContentHeight(Alignment.Top, unbounded = true)
+          .padding(start = 24.dp, end = 24.dp, top = 96.dp),
+      ) {
+        Text("Ars Technica · Internet culture", style = type.meta, color = ink2)
         Spacer(Modifier.height(8.dp))
-        Text("The long, strange afterlife of RSS", style = InkTheme.type.display)
+        Text("The long, strange afterlife of RSS", style = type.display)
         Spacer(Modifier.height(12.dp))
-        repeat(3) {
-          Text(
-            "Every few years someone writes the obituary. Google Reader shut down in 2013, " +
-              "browsers quietly dropped the orange icon, and social feeds promised to do the " +
-              "job better. And yet the format never went away.",
-            style = InkTheme.type.body,
-            textAlign = TextAlign.Start,
-          )
-          Spacer(Modifier.height(14.dp))
+        Text(
+          "Two decades after it was declared dead, the humble feed quietly powers podcasts, " +
+            "newsletters and a new wave of independent readers.",
+          style = type.dek,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text("Mara Lindqvist · Dec 10 · 9 min read", style = type.meta, color = ink2)
+        Spacer(Modifier.height(24.dp))
+        Text(
+          "Every few years someone writes the obituary. Google Reader shut down in 2013, " +
+            "browsers quietly dropped the orange icon, and social feeds promised to do the " +
+            "job better. And yet the format never went away. It simply stopped asking for " +
+            "attention.",
+          style = type.body,
+          textAlign = TextAlign.Start,
+        )
+        // The paragraph's 14 dp margin and the figure's 6 dp collapse, as in CSS.
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.fillMaxWidth().height(180.dp).background(InkTheme.colors.wash)) {
+          FakePhoto(dark = true)
         }
+        Text(
+          "The reading room in Malmö, where the city library posts every new arrival to a " +
+            "public feed.",
+          Modifier.padding(top = 8.dp),
+          style = type.caption,
+          color = ink2,
+        )
+        Spacer(Modifier.height(18.dp))
+        InlineLink(
+          buildAnnotatedString {
+            append("Today the same plain files carry ")
+            withLink(LinkAnnotation.Clickable("podcasts") {}) {
+              append("most of the world’s podcasts")
+            }
+            append(", a growing share of newsletters and the feeds of nearly every blog.")
+          },
+          style = type.body,
+        )
       }
       ReaderFooter(
         start = "7 min left in article",

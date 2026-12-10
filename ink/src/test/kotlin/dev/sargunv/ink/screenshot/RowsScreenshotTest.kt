@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.sargunv.ink.ArticleRow
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.ButtonKind
 import dev.sargunv.ink.CheckMark
 import dev.sargunv.ink.ContentsGroup
 import dev.sargunv.ink.ContentsRow
@@ -33,7 +36,9 @@ import dev.sargunv.ink.SecureTextField
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.SliderRow
+import dev.sargunv.ink.Specimen
 import dev.sargunv.ink.Switch
+import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextField
 import dev.sargunv.ink.darkInk
 import org.junit.Rule
@@ -172,7 +177,7 @@ private fun Feeds(pressed: String?) {
 
 @Composable
 private fun Articles() {
-  Column(Modifier.fillMaxSize()) {
+  Column(Page) {
     Chrome(128.dp)
     ArticleList()
   }
@@ -180,7 +185,7 @@ private fun Articles() {
 
 @Composable
 private fun Settings() {
-  Column(Modifier.fillMaxSize()) {
+  Column(Page) {
     Chrome(80.dp)
     SectionHeading("Reading")
     SettingsRow(
@@ -247,14 +252,20 @@ private val SubHeadingPadding =
 @Composable
 private fun Reading() {
   val type = InkTheme.type
-  Column(Modifier.fillMaxSize()) {
+  Column(Page) {
     Chrome(80.dp)
-    // The specimen (another family) and its hairline.
-    Box(Modifier.fillMaxWidth().height(168.dp)) {
-      val colors = InkTheme.colors
-      Canvas(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        drawRect(colors.line, Offset(0f, size.height - 1f), size.copy(height = 1f))
-      }
+    Specimen {
+      Text("Aeon Essays", color = InkTheme.colors.ink2, style = type.source)
+      Text(
+        "On the virtue of finishing things",
+        Modifier.padding(vertical = 4.dp),
+        style = type.head.copy(fontSize = 20.sp, lineHeight = 25.sp),
+      )
+      Text(
+        "A list with an end is a kind of mercy. When the last item is read, the day is allowed " +
+          "to move on.",
+        style = type.body,
+      )
     }
     SectionHeading("Typeface", contentPadding = SubHeadingPadding)
     SettingsRow(
@@ -303,7 +314,7 @@ private fun Reading() {
 
 @Composable
 private fun FeedSettings() {
-  Column(Modifier.fillMaxSize()) {
+  Column(Page) {
     Chrome(80.dp)
     SettingsRow(
       "Address",
@@ -339,5 +350,13 @@ private fun FeedSettings() {
       end = SettingsRowEnd.Chevron,
       showHairline = false,
     )
+    Box(Modifier.padding(start = 24.dp, top = 26.dp)) {
+      Button(onClick = {}, kind = ButtonKind.Secondary) { Text("Unsubscribe") }
+    }
   }
 }
+
+/**
+ * A page's column of rows, as tall as its content: the last rows run off the screen, unsqueezed.
+ */
+private val Page = Modifier.fillMaxSize().wrapContentHeight(Alignment.Top, unbounded = true)
