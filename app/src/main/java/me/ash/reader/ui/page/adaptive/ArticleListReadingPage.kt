@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.LocalBackgroundTextMeasurementExecutor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,7 +100,15 @@ fun ArticleListReaderPage(
         // Flash when the panes change, except when a narrow window opens the reader: ReadingPage
         // flashes for a new article once its content is drawn, and a flash here would come first
         // and only show the reader's old or loading state.
-        FullRefreshEffect(isTwoPane, showList, showReader, enabled = isTwoPane || !showReader)
+        val lastIsTwoPane = remember { booleanArrayOf(isTwoPane) }
+        val layoutChanged = isTwoPane != lastIsTwoPane[0]
+        SideEffect { lastIsTwoPane[0] = isTwoPane }
+        FullRefreshEffect(
+            isTwoPane,
+            showList,
+            showReader,
+            enabled = isTwoPane || !showReader || layoutChanged,
+        )
 
         val listPane: @Composable (Modifier) -> Unit = { paneModifier ->
             Box(modifier = paneModifier) {
