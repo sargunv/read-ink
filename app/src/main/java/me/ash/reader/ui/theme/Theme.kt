@@ -3,9 +3,9 @@ package me.ash.reader.ui.theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.darkInkColors
-import dev.sargunv.ink.lightInkColors
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.darkInkColors
+import dev.sargunv.ink.legacy.lightInkColors
 import me.ash.reader.infrastructure.preference.LocalBasicFonts
 
 /**

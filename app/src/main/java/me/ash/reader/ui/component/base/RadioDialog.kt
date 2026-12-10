@@ -17,9 +17,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.RadioButton
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.RadioButton
+import dev.sargunv.ink.legacy.Text
 
 @Composable
 fun RadioDialog(

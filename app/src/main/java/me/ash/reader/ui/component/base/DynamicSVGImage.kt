@@ -10,7 +10,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import coil.compose.rememberAsyncImagePainter
 import com.caverock.androidsvg.SVG
-import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.legacy.InkTheme
 import me.ash.reader.ui.svg.parseDynamicColor
 
 /** An SVG illustration recolored to the gray levels of the current theme. */

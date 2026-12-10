@@ -14,9 +14,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.LocalTextStyle
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.LocalTextStyle
+import dev.sargunv.ink.legacy.Text
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.ui.component.reader.bodyStyle

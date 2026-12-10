@@ -10,10 +10,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.IconButton
-import dev.sargunv.ink.OutlinedTextField
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.IconButton
+import dev.sargunv.ink.legacy.OutlinedTextField
+import dev.sargunv.ink.legacy.Text
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.ui.ext.findActivity

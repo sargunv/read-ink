@@ -40,12 +40,12 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.RadioButton
-import dev.sargunv.ink.Surface
-import dev.sargunv.ink.Text
-import dev.sargunv.ink.VerticalDivider
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.RadioButton
+import dev.sargunv.ink.legacy.Surface
+import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.legacy.VerticalDivider
 
 /**
  * The press source of the enclosing [SettingItem] when its action is not separated, so the action

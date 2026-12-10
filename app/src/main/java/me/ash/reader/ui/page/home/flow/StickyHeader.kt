@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Text
 
 @Composable
 fun StickyHeader(

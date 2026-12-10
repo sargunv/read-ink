@@ -22,9 +22,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.LocalTextStyle
-import dev.sargunv.ink.Scaffold
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.LocalTextStyle
+import dev.sargunv.ink.legacy.Scaffold
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import me.ash.reader.R

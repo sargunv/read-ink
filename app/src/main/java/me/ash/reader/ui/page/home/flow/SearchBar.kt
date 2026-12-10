@@ -22,12 +22,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.IconButton
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Surface
-import dev.sargunv.ink.Text
-import dev.sargunv.ink.TextField
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.IconButton
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Surface
+import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.legacy.TextField
 import me.ash.reader.R
 
 @Composable

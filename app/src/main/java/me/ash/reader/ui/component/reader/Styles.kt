@@ -36,8 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.LocalTextStyle
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.LocalTextStyle
 import me.ash.reader.infrastructure.preference.*
 
 val MediumContentWidth = 600.dp

@@ -47,9 +47,9 @@ import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.Surface
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.Surface
+import dev.sargunv.ink.legacy.Text
 import java.io.InputStream
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingImageMaximize

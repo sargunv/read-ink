@@ -20,6 +20,7 @@ app/                      Android app (upstream Read You, Kotlin package me.ash.
 ink/                      e-ink design system (Android library, package dev.sargunv.ink)
   src/main/kotlin/dev/sargunv/ink/            public theme and components
   src/main/kotlin/dev/sargunv/ink/internal/   EPD wrapper, window setup, indication
+  src/main/kotlin/dev/sargunv/ink/legacy/     pre-Paper components, until every screen is ported
 docs/                     Read Ink design notes (boox-epd.md)
 fastlane/                 upstream store metadata
 gradle/libs.versions.toml dependency versions

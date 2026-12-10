@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.ModalBottomSheet
-import dev.sargunv.ink.SheetState
-import dev.sargunv.ink.rememberModalBottomSheetState
+import dev.sargunv.ink.legacy.ModalBottomSheet
+import dev.sargunv.ink.legacy.SheetState
+import dev.sargunv.ink.legacy.rememberModalBottomSheetState
 
 /**
  * A bottom sheet shown while [drawerState] is visible, above [content]. Open and close it with

@@ -28,8 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.OutlinedCard
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.OutlinedCard
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.BasicFontsPreference
 import me.ash.reader.infrastructure.preference.LocalBasicFonts

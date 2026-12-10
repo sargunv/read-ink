@@ -16,8 +16,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Text
 
 /** A segment of a [BlockRadioButton]: outlined when unselected, inverted when [selected]. */
 @Composable

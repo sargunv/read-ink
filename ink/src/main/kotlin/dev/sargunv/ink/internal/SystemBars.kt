@@ -8,15 +8,21 @@ import android.view.View
 import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
-import dev.sargunv.ink.InkTheme
 
 /**
- * Makes the system bar icons of the current window contrast with the theme's background, and turns
- * off the translucent scrim the system may draw behind the bars, so they stay flat and legible.
+ * Whether the current theme's page is light, so system bar icons should be dark. Each theme
+ * provides it from its own colors; [SystemBarsAppearance] reads it.
+ */
+internal val LocalLightSystemBars = staticCompositionLocalOf { true }
+
+/**
+ * Makes the system bar icons of the current window contrast with the theme's page (see
+ * [LocalLightSystemBars]), and turns off the translucent scrim the system may draw behind the bars,
+ * so they stay flat and legible.
  *
  * The activity sets the bars once from the device's day/night setting, which need not match the
  * app's theme, and dialog windows that draw behind the bars do not inherit them at all.
@@ -24,7 +30,7 @@ import dev.sargunv.ink.InkTheme
 @Composable
 internal fun SystemBarsAppearance() {
   val view = LocalView.current
-  val lightBackground = InkTheme.colors.background.luminance() > 0.5f
+  val lightBackground = LocalLightSystemBars.current
   DisposableEffect(view, lightBackground) {
     val window = view.ownWindow()
     if (window != null) {

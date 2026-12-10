@@ -7,10 +7,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.IconButton
-import dev.sargunv.ink.IconButtonDefaults
-import dev.sargunv.ink.LocalContentColor
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.IconButton
+import dev.sargunv.ink.legacy.IconButtonDefaults
+import dev.sargunv.ink.legacy.LocalContentColor
 
 @Composable
 fun CanBeDisabledIconButton(

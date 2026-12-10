@@ -39,11 +39,11 @@ import androidx.compose.ui.unit.dp
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.util.withContext as withAndroidContext
-import dev.sargunv.ink.HorizontalDivider
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Surface
-import dev.sargunv.ink.Text
-import dev.sargunv.ink.TextButton
+import dev.sargunv.ink.legacy.HorizontalDivider
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Surface
+import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.legacy.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.R

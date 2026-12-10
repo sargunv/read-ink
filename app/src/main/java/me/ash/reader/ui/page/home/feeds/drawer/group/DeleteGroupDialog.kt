@@ -7,9 +7,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.Text
-import dev.sargunv.ink.TextButton
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.legacy.TextButton
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.ext.collectAsStateValue

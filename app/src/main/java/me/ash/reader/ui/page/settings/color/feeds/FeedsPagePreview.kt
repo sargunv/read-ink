@@ -20,8 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.TopAppBar
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.TopAppBar
 import me.ash.reader.R
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.general.Filter

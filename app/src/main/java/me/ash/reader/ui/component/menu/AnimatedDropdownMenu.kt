@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.PopupProperties
-import dev.sargunv.ink.DropdownMenu
+import dev.sargunv.ink.legacy.DropdownMenu
 
 /**
  * A dropdown menu centered horizontally on [offset] within its anchor, below the anchor when it
@@ -22,7 +22,7 @@ import dev.sargunv.ink.DropdownMenu
  * @param modifier [Modifier] to be applied to the menu's content
  * @param offset the horizontal position in the anchor to center the menu on
  * @param properties [PopupProperties] for further customization of this popup's behavior
- * @param content the content of this dropdown menu, typically a [dev.sargunv.ink.DropdownMenuItem]
+ * @param content the content of this dropdown menu, typically a [dev.sargunv.ink.legacy.DropdownMenuItem]
  */
 @Composable
 fun AnimatedDropdownMenu(

@@ -17,7 +17,7 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Scale
 import coil.size.Size
-import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.legacy.InkTheme
 import me.ash.reader.ui.ext.extractDomain
 
 val SIZE_1000 = Size(1000, 1000)

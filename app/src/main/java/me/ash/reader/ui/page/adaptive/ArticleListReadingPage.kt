@@ -19,7 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.VerticalDivider
+import dev.sargunv.ink.legacy.VerticalDivider
 import java.util.concurrent.Executors
 import kotlinx.coroutines.delay
 import kotlinx.parcelize.Parcelize

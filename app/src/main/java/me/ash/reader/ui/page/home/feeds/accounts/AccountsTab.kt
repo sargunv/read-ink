@@ -26,9 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.account.Account
 import me.ash.reader.ui.component.base.RYDialog

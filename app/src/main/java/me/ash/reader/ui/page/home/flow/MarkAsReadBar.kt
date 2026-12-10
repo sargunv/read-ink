@@ -10,10 +10,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.Button
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.OutlinedButton
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.Button
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.OutlinedButton
+import dev.sargunv.ink.legacy.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.general.MarkAsReadConditions
 

@@ -4,7 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import dev.sargunv.ink.Icon
+import dev.sargunv.ink.legacy.Icon
 import me.ash.reader.domain.model.general.Filter
 import me.ash.reader.ui.component.base.Banner
 

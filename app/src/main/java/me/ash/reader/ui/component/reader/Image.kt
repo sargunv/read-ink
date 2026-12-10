@@ -24,7 +24,7 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Size
 import coil.size.pxOrElse
-import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.legacy.InkTheme
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import me.ash.reader.ui.ext.extractDomain

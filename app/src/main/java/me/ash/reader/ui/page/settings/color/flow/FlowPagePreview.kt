@@ -18,9 +18,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Text
-import dev.sargunv.ink.TopAppBar
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.legacy.TopAppBar
 import me.ash.reader.R
 import me.ash.reader.domain.model.article.Article
 import me.ash.reader.domain.model.article.ArticleWithFeed

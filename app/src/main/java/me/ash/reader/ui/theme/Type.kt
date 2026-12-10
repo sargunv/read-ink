@@ -11,7 +11,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.InkTypography
+import dev.sargunv.ink.legacy.InkTypography
 import java.text.Bidi
 import me.ash.reader.R
 

@@ -13,10 +13,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.FabPosition
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Scaffold
-import dev.sargunv.ink.TopAppBar
+import dev.sargunv.ink.legacy.FabPosition
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Scaffold
+import dev.sargunv.ink.legacy.TopAppBar
 
 /**
  * A screen with an optional untitled top bar built from [navigationIcon] and [actions].

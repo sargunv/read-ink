@@ -51,10 +51,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
-import dev.sargunv.ink.FabPosition
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Text
-import dev.sargunv.ink.TopAppBar
+import dev.sargunv.ink.legacy.FabPosition
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.legacy.TopAppBar
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull

@@ -16,9 +16,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.LocalContentColor
-import dev.sargunv.ink.LocalTextStyle
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.LocalContentColor
+import dev.sargunv.ink.legacy.LocalTextStyle
+import dev.sargunv.ink.legacy.Text
 
 @Composable
 fun BoldCharactersIcon(

@@ -11,7 +11,7 @@ package me.ash.reader.ui.component.base
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import dev.sargunv.ink.Switch
+import dev.sargunv.ink.legacy.Switch
 import me.ash.reader.ui.page.settings.LocalInteractionSources
 import me.ash.reader.ui.page.settings.ReportSettingItemState
 

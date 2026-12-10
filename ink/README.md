@@ -8,6 +8,14 @@ e-ink idioms built in: a monochrome palette, borders instead of shadows, no
 animation, and popups that the panel can redraw on their own. It does not depend
 on any Material artifact.
 
+> **Transition.** The components documented below now live in
+> `dev.sargunv.ink.legacy` (internals in `dev.sargunv.ink.legacy.internal`), so
+> that apps keep compiling while their screens move to the Paper design system,
+> which is being built in `dev.sargunv.ink`. The e-ink panel layer
+> (`InkDisplay`, `LocalInkDisplay`, `dev.sargunv.ink.internal.epd`, the window
+> setup and the press indication in `dev.sargunv.ink.internal`) is shared by
+> both.
+
 On Boox devices it drives the panel through the Onyx SDK
 (`com.onyx.android.sdk:onyxsdk-device`). On any other device the panel calls are
 no-ops, so the same UI runs on phones and emulators.

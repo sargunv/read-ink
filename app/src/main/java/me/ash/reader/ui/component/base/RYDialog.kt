@@ -3,7 +3,7 @@ package me.ash.reader.ui.component.base
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.DialogProperties
-import dev.sargunv.ink.AlertDialog
+import dev.sargunv.ink.legacy.AlertDialog
 
 @Composable
 fun RYDialog(

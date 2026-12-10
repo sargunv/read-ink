@@ -17,10 +17,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.FilterChip
-import dev.sargunv.ink.FilterChipDefaults
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.FilterChip
+import dev.sargunv.ink.legacy.FilterChipDefaults
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.Text
 
 /** A filter chip; [selectedIcon] appears instantly while [selected]. */
 @Composable

@@ -15,11 +15,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.OutlinedCard
-import dev.sargunv.ink.OutlinedIconButton
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.OutlinedCard
+import dev.sargunv.ink.legacy.OutlinedIconButton
+import dev.sargunv.ink.legacy.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.domain.model.group.GroupWithFeed

@@ -10,10 +10,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.NavigationBar
-import dev.sargunv.ink.NavigationBarItem
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.NavigationBar
+import dev.sargunv.ink.legacy.NavigationBarItem
+import dev.sargunv.ink.legacy.Text
 import me.ash.reader.domain.model.general.Filter
 import me.ash.reader.infrastructure.preference.FlowFilterBarStylePreference
 

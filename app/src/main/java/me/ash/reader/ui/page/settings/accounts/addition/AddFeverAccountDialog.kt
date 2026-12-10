@@ -25,11 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.LoadingIndicator
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.LoadingIndicator
 import dev.sargunv.ink.LocalInkDisplay
-import dev.sargunv.ink.Text
-import dev.sargunv.ink.TextButton
+import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.legacy.TextButton
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.domain.model.account.Account

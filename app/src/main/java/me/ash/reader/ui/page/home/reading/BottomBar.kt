@@ -26,9 +26,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import dev.sargunv.ink.HorizontalDivider
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Surface
+import dev.sargunv.ink.legacy.HorizontalDivider
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Surface
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingRenderer
 import me.ash.reader.infrastructure.preference.ReadingRendererPreference

@@ -13,10 +13,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.DialogProperties
-import dev.sargunv.ink.AlertDialog
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.Text
-import dev.sargunv.ink.TextButton
+import dev.sargunv.ink.legacy.AlertDialog
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.legacy.TextButton
 import me.ash.reader.R
 
 @Deprecated("Use overload with TextFieldState instead")

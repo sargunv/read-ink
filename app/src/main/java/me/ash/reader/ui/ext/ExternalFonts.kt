@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
 import androidx.compose.ui.text.font.FontFamily
-import dev.sargunv.ink.InkTypography
+import dev.sargunv.ink.legacy.InkTypography
 import me.ash.reader.ui.theme.SystemTypography
 import java.io.File
 

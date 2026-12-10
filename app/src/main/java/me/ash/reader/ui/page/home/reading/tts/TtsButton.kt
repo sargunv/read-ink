@@ -26,9 +26,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.CircularProgressIndicator
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.legacy.CircularProgressIndicator
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.InkTheme
 import me.ash.reader.R
 import me.ash.reader.infrastructure.android.TextToSpeechManager
 

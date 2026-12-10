@@ -41,11 +41,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.work.WorkInfo
-import dev.sargunv.ink.Button
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Text
-import dev.sargunv.ink.TextButton
+import dev.sargunv.ink.legacy.Button
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.legacy.TextButton
 import java.util.Date
 import kotlinx.coroutines.launch
 import me.ash.reader.R

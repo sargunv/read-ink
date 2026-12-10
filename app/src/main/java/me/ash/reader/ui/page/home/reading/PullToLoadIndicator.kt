@@ -14,9 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.Icon
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.PullToRefreshDefaults
+import dev.sargunv.ink.legacy.Icon
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.PullToRefreshDefaults
 import me.ash.reader.ui.page.home.reading.PullToLoadState.Status.Idle
 import me.ash.reader.ui.page.home.reading.PullToLoadState.Status.PulledDown
 import me.ash.reader.ui.page.home.reading.PullToLoadState.Status.PulledUp

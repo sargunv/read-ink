@@ -18,10 +18,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import dev.sargunv.ink.Badge
-import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Surface
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.legacy.Badge
+import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.legacy.Surface
+import dev.sargunv.ink.legacy.Text
 import kotlinx.coroutines.launch
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.ui.component.FeedIcon

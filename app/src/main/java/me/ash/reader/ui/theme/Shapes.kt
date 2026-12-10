@@ -3,7 +3,7 @@ package me.ash.reader.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.InkShapes
+import dev.sargunv.ink.legacy.InkShapes
 
 /** Ink's near-square corners, which suit e-ink better than Material's large radii. */
 val Shapes = InkShapes()
