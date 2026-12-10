@@ -37,7 +37,6 @@ import me.ash.reader.ui.page.settings.color.reading.BoldCharactersPage
 import me.ash.reader.ui.page.settings.color.reading.ReadingImagePage
 import me.ash.reader.ui.page.settings.color.reading.ReadingStylePage
 import me.ash.reader.ui.page.settings.color.reading.ReadingTextPage
-import me.ash.reader.ui.page.settings.color.reading.ReadingTitlePage
 import me.ash.reader.ui.page.settings.color.reading.ReadingVideoPage
 import me.ash.reader.ui.page.settings.display.EinkDisplayPage
 import me.ash.reader.ui.page.settings.interaction.InteractionPage
@@ -211,9 +210,6 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             navigateToReadingBoldCharacters = {
                                 backStack.add(Route.ReadingBoldCharacters)
                             },
-                            navigateToReadingPageTitle = {
-                                backStack.add(Route.ReadingPageTitle)
-                            },
                             navigateToReadingPageText = {
                                 backStack.add(Route.ReadingPageText)
                             },
@@ -227,7 +223,6 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     }
                 Route.ReadingBoldCharacters ->
                     NavEntry(key) { BoldCharactersPage(onBack = onBack) }
-                Route.ReadingPageTitle -> NavEntry(key) { ReadingTitlePage(onBack = onBack) }
                 Route.ReadingPageText -> NavEntry(key) { ReadingTextPage(onBack = onBack) }
                 Route.ReadingPageImage -> NavEntry(key) { ReadingImagePage(onBack = onBack) }
                 Route.ReadingPageVideo -> NavEntry(key) { ReadingVideoPage(onBack = onBack) }

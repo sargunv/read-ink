@@ -18,7 +18,6 @@ import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.FlowArticleListDescPreference
-import me.ash.reader.infrastructure.preference.LocalFlowArticleListDateStickyHeader
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListDesc
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListFeedIcon
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListFeedName
@@ -38,8 +37,10 @@ import me.ash.reader.ui.page.settings.color.feeds.feedsListSettings
  * Article list: what each article row shows and the order of unread articles, then the feeds
  * list's settings (folded in from the feeds page style, which Paper reduces to two switches).
  *
- * Paper has no tonal surfaces, filter bar styles, pull to load or greyed-out read articles (weight
- * alone marks unread), so those settings have no controls; their preferences stay stored.
+ * Paper has no tonal surfaces, filter bar styles, pull to load, greyed-out read articles (weight
+ * alone marks unread) or sticky date headers (dividers always scroll between days), so those
+ * settings have no controls; their preferences stay stored. Summaries are two lines at most, so
+ * the summary length is a switch: a stored "long" counts as on.
  */
 @Composable
 fun FlowPageStylePage(
@@ -51,7 +52,6 @@ fun FlowPageStylePage(
     val articleListImage = LocalFlowArticleListImage.current
     val articleListDesc = LocalFlowArticleListDesc.current
     val articleListTime = LocalFlowArticleListTime.current
-    val articleListStickyDate = LocalFlowArticleListDateStickyHeader.current
     val sortUnreadArticles = LocalSortUnreadArticles.current
 
     val scope = rememberCoroutineScope()
@@ -77,16 +77,16 @@ fun FlowPageStylePage(
                     onClick = { (!articleListImage).put(context, scope) },
                     end = SettingsRowEnd.Switch(articleListImage.value),
                 )
-                ChoiceMenuRow(
+                SettingsRow(
                     title = stringResource(R.string.ink_settings_summaries),
-                    options = FlowArticleListDescPreference.values.map {
-                        RadioDialogOption(
-                            text = it.description(),
-                            selected = it == articleListDesc,
-                        ) {
-                            it.put(context, scope)
+                    onClick = {
+                        if (articleListDesc == FlowArticleListDescPreference.NONE) {
+                            FlowArticleListDescPreference.SHORT.put(context, scope)
+                        } else {
+                            FlowArticleListDescPreference.NONE.put(context, scope)
                         }
                     },
+                    end = SettingsRowEnd.Switch(articleListDesc != FlowArticleListDescPreference.NONE),
                 )
                 SettingsRow(
                     title = stringResource(R.string.feed_names),
@@ -96,17 +96,13 @@ fun FlowPageStylePage(
                 SettingsRow(
                     title = stringResource(R.string.ink_settings_feed_icons),
                     onClick = { (!articleListFeedIcon).put(context, scope) },
+                    description = stringResource(R.string.ink_settings_feed_icons_articles_desc),
                     end = SettingsRowEnd.Switch(articleListFeedIcon.value),
                 )
                 SettingsRow(
                     title = stringResource(R.string.ink_settings_dates),
                     onClick = { (!articleListTime).put(context, scope) },
                     end = SettingsRowEnd.Switch(articleListTime.value),
-                )
-                SettingsRow(
-                    title = stringResource(R.string.ink_settings_date_dividers),
-                    onClick = { (!articleListStickyDate).put(context, scope) },
-                    end = SettingsRowEnd.Switch(articleListStickyDate.value),
                 )
                 ChoiceMenuRow(
                     title = stringResource(R.string.ink_settings_unread_order),

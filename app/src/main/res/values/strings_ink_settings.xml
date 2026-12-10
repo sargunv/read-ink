@@ -72,7 +72,6 @@
     <string name="ink_settings_renderer_webview_desc">Shows articles as a web page. Needed for bold characters.</string>
     <string name="ink_settings_renderer_native_desc">Draws articles with the app\'s own text. Needed to maximize images.</string>
     <string name="ink_settings_bold_characters_webview_only">Only with the WebView renderer</string>
-    <string name="ink_settings_reading_title_desc">Weight, case and alignment of titles and subheads</string>
     <string name="ink_settings_reading_text_desc">Alignment and letter spacing</string>
     <string name="ink_settings_reading_images_desc">Image size</string>
     <string name="ink_settings_maximize_native_only">Only with the native component renderer</string>
@@ -83,8 +82,9 @@
     <string name="ink_settings_thumbnails">Thumbnails</string>
     <string name="ink_settings_summaries">Summaries</string>
     <string name="ink_settings_feed_icons">Feed icons</string>
+    <string name="ink_settings_feed_icons_articles_desc">In article rows</string>
+    <string name="ink_settings_feed_icons_feeds_desc">On the feeds page</string>
     <string name="ink_settings_dates">Dates</string>
-    <string name="ink_settings_date_dividers">Date dividers</string>
     <string name="ink_settings_unread_order">Unread articles</string>
     <string name="ink_settings_newest_first_value">Newest first</string>
     <string name="ink_settings_oldest_first_value">Oldest first</string>

@@ -81,7 +81,6 @@ private enum class LineSpacing(val multiple: Float, @StringRes val label: Int) {
 fun ReadingStylePage(
     onBack: () -> Unit,
     navigateToReadingBoldCharacters: () -> Unit,
-    navigateToReadingPageTitle: () -> Unit,
     navigateToReadingPageText: () -> Unit,
     navigateToReadingPageImage: () -> Unit,
     @Suppress("UNUSED_PARAMETER") navigateToReadingPageVideo: () -> Unit,
@@ -230,12 +229,6 @@ fun ReadingStylePage(
                     end = SettingsRowEnd.Chevron,
                     enabled = isWebView,
                     disabledReason = stringResource(R.string.ink_settings_bold_characters_webview_only),
-                )
-                SettingsRow(
-                    title = stringResource(R.string.title),
-                    onClick = navigateToReadingPageTitle,
-                    description = stringResource(R.string.ink_settings_reading_title_desc),
-                    end = SettingsRowEnd.Chevron,
                 )
                 SettingsRow(
                     title = stringResource(R.string.text),

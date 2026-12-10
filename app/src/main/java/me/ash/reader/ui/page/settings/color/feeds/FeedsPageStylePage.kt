@@ -72,6 +72,7 @@ fun LazyListScope.feedsListSettings(heading: (@Composable () -> Unit)? = null) {
         SettingsRow(
             title = stringResource(R.string.ink_settings_feed_icons),
             onClick = { (!feedIcon).put(context, scope) },
+            description = stringResource(R.string.ink_settings_feed_icons_feeds_desc),
             end = SettingsRowEnd.Switch(feedIcon.value),
             showHairline = false,
         )

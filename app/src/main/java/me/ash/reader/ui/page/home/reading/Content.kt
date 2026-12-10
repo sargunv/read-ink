@@ -25,7 +25,6 @@ import dev.sargunv.ink.LoadingLine
 import java.util.Date
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingRenderer
-import me.ash.reader.infrastructure.preference.LocalReadingSubheadUpperCase
 import me.ash.reader.infrastructure.preference.ReadingRendererPreference
 import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.component.reader.LocalTextContentWidth
@@ -70,7 +69,6 @@ fun Content(
     endOfArticle: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val subheadUpperCase = LocalReadingSubheadUpperCase.current
     val renderer = LocalReadingRenderer.current
 
     val textContentWidth = LocalTextContentWidth.current
@@ -143,7 +141,7 @@ fun Content(
                         } else {
                             Reader(
                                 context = context,
-                                subheadUpperCase = subheadUpperCase.value,
+                                subheadUpperCase = false, // Paper sets no text in capitals
                                 link = link ?: "",
                                 content = content,
                                 onImageClick = onImageClick,
