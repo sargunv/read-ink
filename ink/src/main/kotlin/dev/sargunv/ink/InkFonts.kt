@@ -6,13 +6,14 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 
 /**
- * The typefaces bundled with ink, all under the SIL Open Font License 1.1 (see `ink/licenses`).
- * Pass them to [InkType] to choose an app's reading and interface faces.
+ * The typefaces bundled with ink, all under the SIL Open Font License 1.1 (shipped in the app's
+ * assets under `ink/licenses/`). Pass them to [InkType] to choose an app's reading and interface
+ * faces.
  *
  * Every family is a set of static instances rather than a variable font, so text renders the same
- * on every Android version and a WebView can load the same files. A weight or style that a family
- * does not include is matched to the nearest one it does (Compose's font matching), never
- * synthesized.
+ * on every Android version, and a `WebView` can load the same files ([InkWebFonts]). A weight or
+ * style that a family does not include is matched to the nearest one it does (Compose's font
+ * matching), never synthesized.
  *
  * Glyphs a family lacks (scripts other than Latin, Greek and Cyrillic) fall back to the system's
  * default font.
