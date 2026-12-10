@@ -1,80 +1,61 @@
 package me.ash.reader.ui.page.settings.color.reading
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.LocalTextStyle
-import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Specimen
+import dev.sargunv.ink.Text
 import me.ash.reader.R
-import me.ash.reader.infrastructure.preference.*
-import me.ash.reader.ui.component.reader.bodyStyle
-import me.ash.reader.ui.component.reader.h3Style
-import me.ash.reader.ui.component.reader.textHorizontalPadding
+import me.ash.reader.infrastructure.preference.LocalReadingHyphenation
+import me.ash.reader.infrastructure.preference.LocalReadingTextAlign
+import me.ash.reader.infrastructure.preference.LocalReadingTextFontSize
+import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
+import me.ash.reader.ui.theme.ReadingTheme
 
+/**
+ * The reading view's specimen (Paper `13-settings-reading`): a source line, a headline and a
+ * paragraph set as the reader sets articles, in the chosen face, size, line spacing, alignment,
+ * hyphenation and "Bolder text", with a hairline under it. It redraws in place as a setting
+ * changes.
+ */
 @Composable
-fun TitleAndTextPreview() {
-    val context = LocalContext.current
-    val titleBold = LocalReadingTitleBold.current
-    val subtitleBold = LocalReadingSubheadBold.current
-    val titleUpperCase = LocalReadingTitleUpperCase.current
-    val subheadUpperCase = LocalReadingSubheadUpperCase.current
-    val titleAlign = LocalReadingTitleAlign.current
-    val subtitleAlign = LocalReadingSubheadAlign.current
+fun TitleAndTextPreview(modifier: Modifier = Modifier) {
+    val fontSize = LocalReadingTextFontSize.current
+    val lineHeight = LocalReadingTextLineHeight.current
+    val align = LocalReadingTextAlign.current
+    val hyphenation = LocalReadingHyphenation.current.value
 
-
-    val titleUpperCaseString by remember {
-        derivedStateOf {
-            context.getString(R.string.title).uppercase()
-        }
-    }
-
-    val subheadUpperCaseString by remember {
-        derivedStateOf {
-            context.getString(R.string.subhead).uppercase()
-        }
-    }
-    Column(modifier = Modifier.padding(24.dp)) {
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = textHorizontalPadding().dp),
-            text = if (titleUpperCase.value) titleUpperCaseString else stringResource(id = R.string.title),
-            color = InkTheme.colors.onSurface,
-            style = InkTheme.typography.headlineLarge.copy(
-                fontFamily = LocalReadingFonts.current.asFontFamily(context),
-                fontWeight = if (titleBold.value) FontWeight.Bold else FontWeight.Medium,
-            ),
-            textAlign = titleAlign.toTextAlign(),
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(
-            text = if (subheadUpperCase.value) subheadUpperCaseString else stringResource(id = R.string.subhead),
-            style = h3Style().copy(textAlign = bodyStyle().textAlign),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = textHorizontalPadding().dp)
-        )
-        Spacer(modifier = Modifier.height(20.dp))
-        CompositionLocalProvider(
-            LocalTextStyle provides LocalTextStyle.current.run {
-                merge(lineHeight = if (lineHeight.isSpecified) (lineHeight.value * LocalReadingTextLineHeight.current).sp else TextUnit.Unspecified)
-            }) {
+    ReadingTheme {
+        Specimen(modifier) {
+            val type = InkTheme.type
             Text(
-                text = stringResource(id = R.string.preview_article_desc),
-                style = bodyStyle(),
-                modifier = Modifier.padding(horizontal = textHorizontalPadding().dp)
+                text = stringResource(R.string.ink_settings_specimen_source),
+                style = type.source,
+                color = InkTheme.colors.ink2,
+            )
+            Text(
+                text = stringResource(R.string.ink_settings_specimen_title),
+                modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
+                style = type.head.copy(
+                    fontSize = 20.sp,
+                    lineHeight = 26.sp,
+                ),
+            )
+            // The reader's body is 18/28; the size and the line spacing scale it.
+            val bodyLineHeight = fontSize * (28f / 18f) * lineHeight
+            Text(
+                text = stringResource(R.string.ink_settings_specimen_body),
+                style = type.body.copy(
+                    fontSize = fontSize.sp,
+                    lineHeight = bodyLineHeight.sp,
+                    textAlign = align.toTextAlign(),
+                    hyphens = if (hyphenation) Hyphens.Auto else Hyphens.None,
+                ),
             )
         }
     }

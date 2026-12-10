@@ -69,16 +69,19 @@ fun EinkDisplayPage(onBack: () -> Unit) {
             SettingsRow(
                 title = stringResource(R.string.ink_refresh_mode),
                 onClick = null,
-                description = stringResource(
-                    when {
-                        !display.isEink -> R.string.ink_refresh_mode_not_eink_desc
-                        mode == InkRefreshMode.Standard -> R.string.ink_refresh_mode_standard_desc
-                        mode == InkRefreshMode.Speed -> R.string.ink_refresh_mode_speed_desc
-                        mode == InkRefreshMode.SystemSpeed ->
-                            R.string.ink_refresh_mode_system_speed_desc
-                        else -> R.string.ink_refresh_mode_unknown_desc
-                    }
-                ),
+                // Until the mode has been read, an empty line keeps the row's height, so the page
+                // doesn't reflow (or say "unknown") a frame later.
+                description = when {
+                    !display.isEink -> stringResource(R.string.ink_refresh_mode_not_eink_desc)
+                    mode == null -> ""
+                    mode == InkRefreshMode.Standard ->
+                        stringResource(R.string.ink_refresh_mode_standard_desc)
+                    mode == InkRefreshMode.Speed ->
+                        stringResource(R.string.ink_refresh_mode_speed_desc)
+                    mode == InkRefreshMode.SystemSpeed ->
+                        stringResource(R.string.ink_refresh_mode_system_speed_desc)
+                    else -> stringResource(R.string.ink_refresh_mode_unknown_desc)
+                },
                 showHairline = display.isEink,
             )
             if (display.isEink) {

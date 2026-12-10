@@ -1,185 +1,79 @@
 package me.ash.reader.ui.page.settings.color.feeds
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.OutlinedCard
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
-import me.ash.reader.infrastructure.preference.*
-import me.ash.reader.ui.component.base.*
-import me.ash.reader.ui.page.settings.SettingItem
+import me.ash.reader.infrastructure.preference.LocalFeedsFeedIcon
+import me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand
+import me.ash.reader.infrastructure.preference.not
+import me.ash.reader.ui.component.base.BackIconButton
+import me.ash.reader.ui.component.base.RYScaffold
 
+/**
+ * The feeds list's settings on a page of their own. The settings home shows them on the Article
+ * list page instead ([feedsListSettings]).
+ *
+ * Paper's contents list has no tonal surfaces and its tabs have one style, so upstream's top bar,
+ * group list and filter bar style settings have no controls; their preferences stay stored.
+ */
 @Composable
 fun FeedsPageStylePage(
     onBack: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val filterBarStyle = LocalFeedsFilterBarStyle.current
-    val filterBarPadding = LocalFeedsFilterBarPadding.current
-    val filterBarTonalElevation = LocalFeedsFilterBarTonalElevation.current
-    val topBarTonalElevation = LocalFeedsTopBarTonalElevation.current
-    val groupListExpand = LocalFeedsGroupListExpand.current
-    val groupListTonalElevation = LocalFeedsGroupListTonalElevation.current
-
-    val scope = rememberCoroutineScope()
-
-    var filterBarStyleDialogVisible by remember { mutableStateOf(false) }
-    var filterBarPaddingDialogVisible by remember { mutableStateOf(false) }
-    var groupListTonalElevationDialogVisible by remember { mutableStateOf(false) }
-
-    var filterBarPaddingValue: Int? by remember { mutableStateOf(filterBarPadding) }
-
     RYScaffold(
-        containerColor = InkTheme.colors.background,
-        navigationIcon = {
-            FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = InkTheme.colors.onSurface,
-                onClick = onBack
-            )
-        },
-        content = {
-            LazyColumn {
-                item {
-                    DisplayText(text = stringResource(R.string.feeds_page), desc = "")
-                }
-
-                // Preview
-                item {
-                    OutlinedCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp),
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            FeedsPagePreview(
-                                topBarTonalElevation = topBarTonalElevation,
-                                groupListExpand = groupListExpand,
-                                filterBarStyle = filterBarStyle.value,
-                                filterBarFilled = true,
-                                filterBarPadding = filterBarPadding.dp,
-                                filterBarTonalElevation = filterBarTonalElevation.value.dp,
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-
-                // Top Bar: its only setting was tonal elevation, which e-ink does not draw.
-
-                // Group List
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.group_list)
-                    )
-                    SettingItem(
-                        title = stringResource(R.string.always_expand),
-                        onClick = {
-                            (!groupListExpand).put(context, scope)
-                        },
-                    ) {
-                        RYSwitch(activated = groupListExpand.value) {
-                            (!groupListExpand).put(context, scope)
-                        }
-                    }
-/*                    SettingItem(
-                        title = stringResource(R.string.tonal_elevation),
-                        desc = "${groupListTonalElevation.value}dp",
-                        onClick = {
-                            groupListTonalElevationDialogVisible = true
-                        },
-                    ) {}
-                    Tips(text = stringResource(R.string.tips_group_list_tonal_elevation))
-                    Spacer(modifier = Modifier.height(24.dp))*/
-                }
-
-                // Filter Bar
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.filter_bar),
-                    )
-                    SettingItem(
-                        title = stringResource(R.string.style),
-                        desc = filterBarStyle.toDesc(context),
-                        onClick = {
-                            filterBarStyleDialogVisible = true
-                        },
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.horizontal_padding),
-                        desc = "${filterBarPadding}dp",
-                        onClick = {
-                            filterBarPaddingValue = filterBarPadding
-                            filterBarPaddingDialogVisible = true
-                        },
-                    ) {}
-                    // E-ink does not draw tonal elevation, so it is not offered for the filter bar.
-                }
-                item {
-                    Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-                }
-            }
-        }
-    )
-
-    RadioDialog(
-        visible = filterBarStyleDialogVisible,
-        title = stringResource(R.string.style),
-        options = FeedsFilterBarStylePreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = filterBarStyle == it,
-            ) {
-                it.put(context, scope)
-            }
-        }
+        title = stringResource(R.string.ink_settings_contents),
+        navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
-        filterBarStyleDialogVisible = false
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 8.dp)
+        ) {
+            feedsListSettings()
+            item {
+                Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
+        }
     }
+}
 
-    TextFieldDialog(
-        visible = filterBarPaddingDialogVisible,
-        title = stringResource(R.string.horizontal_padding),
-        value = (filterBarPaddingValue ?: "").toString(),
-        placeholder = stringResource(R.string.value),
-        onValueChange = {
-            filterBarPaddingValue = it.filter { it.isDigit() }.toIntOrNull()
-        },
-        onDismissRequest = {
-            filterBarPaddingDialogVisible = false
-        },
-        onConfirm = {
-            FeedsFilterBarPaddingPreference.put(context, scope, filterBarPaddingValue ?: 0)
-            filterBarPaddingDialogVisible = false
-        }
-    )
+/**
+ * The feeds list's settings as list items, after an optional [heading]: whether groups start
+ * expanded, and whether feeds show their icons. The last row has no hairline.
+ */
+fun LazyListScope.feedsListSettings(heading: (@Composable () -> Unit)? = null) {
+    item {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val groupListExpand = LocalFeedsGroupListExpand.current
+        val feedIcon = LocalFeedsFeedIcon.current
 
-/*    RadioDialog(
-        visible = groupListTonalElevationDialogVisible,
-        title = stringResource(R.string.tonal_elevation),
-        options = FeedsGroupListTonalElevationPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                selected = it == groupListTonalElevation,
-            ) {
-                it.put(context, scope)
-            }
-        }
-    ) {
-        groupListTonalElevationDialogVisible = false
-    }*/
+        heading?.invoke()
+        SettingsRow(
+            title = stringResource(R.string.ink_settings_expand_groups),
+            onClick = { (!groupListExpand).put(context, scope) },
+            description = stringResource(R.string.ink_settings_expand_groups_desc),
+            end = SettingsRowEnd.Switch(groupListExpand.value),
+        )
+        SettingsRow(
+            title = stringResource(R.string.ink_settings_feed_icons),
+            onClick = { (!feedIcon).put(context, scope) },
+            end = SettingsRowEnd.Switch(feedIcon.value),
+            showHairline = false,
+        )
+    }
 }
