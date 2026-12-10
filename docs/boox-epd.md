@@ -341,12 +341,13 @@ Settings, and ink itself makes no panel call except the REGAL toggle around
 dialogs, menus and sheets. Long-press traces include the finger lifting after
 the menu shows, as the Launcher's does.
 
-One difference remains: Compose invalidates a whole window at a time, and ink's
-dialogs and sheets use full-screen windows (so they can keep clear of the
-keyboard themselves), so a change inside an open dialog (typing, a radio tap)
-logs a full-screen rect where a stock dialog logs its own box. It is still a
-partial update, so only the changed pixels are driven. Ink's menus are
-content-sized popup windows.
+These traces predate Paper. Then, ink's dialogs and sheets used full-screen
+windows (so they could keep clear of the keyboard themselves), so a change
+inside an open dialog (typing, a radio tap) logged a full-screen rect where a
+stock dialog logs its own box. Paper has no sheets, and draws every menu, dialog
+and toast in a window exactly the size of its border box (Paper section 7), so a
+change inside a dialog should now log the dialog's own box, as a stock dialog's
+does. Re-trace with `adb logcat -s SDM` to confirm on the panel.
 
 ## Compose implications
 
@@ -361,17 +362,28 @@ The policy ink follows, grounded in the traces above:
   open, image loads, dialog steps): no app-driven refresh. The framework and the
   user's per-app settings (refresh mode, tap-count GC, Home refresh, Smart
   Button) handle ghosting, as they do for Boox's own apps.
-- **Dialogs, menus, sheets:** their own windows, static: no dim, no shadow, no
-  enter or exit animation, a flat box with a border. No refresh on show or
-  dismiss. REGAL off while they show, as kui dialogs do; harmless, and only
-  effective in a REGAL mode.
-- **Scrolling:** nothing. The framework's scroll handling covers every touch
-  scroll in HD or Regal, and Speed leaves ghosting by the user's choice.
+- **Dialogs, menus, toasts:** each its own window, exactly the size of its
+  border box, static: no dim, no shadow, no enter or exit animation, a flat box
+  with a border. No refresh on show or dismiss. REGAL off while they show, as
+  kui dialogs do; harmless, and only effective in a REGAL mode. There are no
+  sheets.
+- **Scrolling:** nothing in HD or Regal, where the framework's scroll handling
+  covers every touch scroll. In app-scope Speed (`getFastModeIndex() == 2`),
+  where nothing else cleans up, "Clean up after long scrolls" (on by default,
+  and acting only in that mode) asks for one full refresh once the panel is idle
+  after a scroll of more than a screen (`Modifier.cleanUpAfterLongScroll`).
 - **Switches, radios, text entry, pressed states:** nothing.
-- **An explicit full refresh** (a "refresh screen" action, or an opt-in "every N
-  pages" counter): only after the new content has drawn and the panel is idle
+- **An explicit full refresh** ("Refresh screen" in an overflow menu or the
+  E-ink display settings, or the opt-in "Full refresh every N screens" counter,
+  off by default): only after the new content has drawn and the panel is idle
   (`waitForUpdateFinished`, then `applyGCOnce` and a redraw). A GC issued before
   the destination's first frame is what produced the flash sequence above.
+- **Experiment, "Flash new popups once"** (off by default): one GC limited to a
+  new popup's rectangle after its first frame.
+
+The E-ink display settings page says which mode the app is in (from
+`InkDisplay.refreshMode()`), recommends HD, and opens E-ink Center
+(`InkDisplay.openRefreshSettings()`).
 
 App code never calls `EpdController` directly.
 

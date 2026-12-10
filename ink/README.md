@@ -12,9 +12,7 @@ differs from it, its "As built" notes say so. The API is shaped like Material 3
 parameters, slots), but the components and visuals come from Paper. It does not
 depend on any Material artifact.
 
-Paper lives in `dev.sargunv.ink` (and `dev.sargunv.ink.icons`). The previous
-components are in `dev.sargunv.ink.legacy` until every screen of the app has
-moved (see [Legacy components](#legacy-components-temporary)).
+Paper lives in `dev.sargunv.ink` (and `dev.sargunv.ink.icons`).
 
 ## Setup
 
@@ -80,14 +78,15 @@ setContent {
 Every component draws its pressed state inverted (paper on ink), instantly and
 for at least 80 ms, and nothing moves, fades or ripples.
 
-| Group    | Components                                                                                                                                                                                                                                                                                                 |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Screens  | `Page` (top bar, tabs, content, bottom bar; the content is laid out between the bars, never under them), `ReaderChrome` (bars summoned over a page without reflowing it), `ReaderFooter`, `FullScreenWindow` (an image viewer's own window).                                                               |
-| Bars     | `TopBar` with `TopBarTitle`, `TopBarLabel` or `TopBarMasthead`, `IconButton`, `Tabs` and `Tab`, `Toolbar` and `ToolbarItem` (glyph over word; a two-state item fills its glyph when on), `BottomBar`.                                                                                                      |
-| Rows     | `ContentsRow` and `ContentsGroup` (a table of contents with counts and foldable groups), `ArticleRow` (source, headline, summary, thumbnail; weight marks unread), `SettingsRow` with a `SettingsRowEnd` (chevron, value, switch, check, radio), `SliderRow`, `SectionHeading`, `DateDivider`, `Specimen`. |
-| Controls | `Button` (`ButtonKind.Primary` filled or `Secondary` outlined), `TextAction` (a word where an action is expected), `InlineLink`, `Switch`, `Radio`, `CheckMark`, `StepSlider`, `TextField`, `SecureTextField`, `SearchField`.                                                                              |
-| Popups   | `Menu` with `MenuItem`, `ChoiceMenuItem`, `MenuLabel`, `MenuDivider`; `Dialog`, `ConfirmDialog`, `TextDialog`; `ToastHost` with `ToastHostState`. See [Popups](#popups).                                                                                                                                   |
-| States   | `LoadingLine` (one static line, no spinner), `ProgressBar` (coarse steps), `EmptyState`, `ErrorState`.                                                                                                                                                                                                     |
+| Group    | Components                                                                                                                                                                                                                                                                                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Screens  | `Page` (top bar, tabs, content, bottom bar; the content is laid out between the bars, never under them), `ReaderChrome` (bars summoned over a page without reflowing it; `ReaderChromeDefaults.isSummonTap` for the middle-third tap), `ReaderFooter`, `FullScreenWindow` (an image viewer's own window).                                                                                              |
+| Bars     | `TopBar` with `TopBarTitle`, `TopBarLabel` or `TopBarMasthead` (inverted while its menu is open), `IconButton`, `Tabs` and `Tab`, `TabsSlot` (a search field or other content in the tabs' box), `Toolbar` and `ToolbarItem` (glyph over word; a two-state item fills its glyph when on; an optional long-press shortcut), `BottomBar`.                                                                |
+| Rows     | `ContentsRow` and `ContentsGroup` (a table of contents with counts and foldable groups), `ArticleRow` (source with an optional icon, headline, summary, thumbnail; weight marks unread), `SettingsRow` with a `SettingsRowEnd` (chevron, value, switch, check, radio), `DialogRow` with a `DialogRowEnd` (switch or value, inside a dialog), `SliderRow`, `SectionHeading`, `DateDivider`, `Specimen`. |
+| Controls | `Button` (`ButtonKind.Primary` filled or `Secondary` outlined), `TextAction` (a word where an action is expected), `InlineLink`, `Switch`, `Radio`, `CheckMark`, `StepSlider`, `TextField` (with an optional `trailing` glyph or action after the field; read-only fields look at rest, for pickers), `SecureTextField`, `SearchField`.                                                                |
+| Popups   | `Menu` with `MenuItem`, `ChoiceMenuItem`, `MenuLabel`, `MenuDivider`; `Dialog`, `ConfirmDialog`, `TextDialog`; `ToastHost` with `ToastHostState`. See [Popups](#popups).                                                                                                                                                                                                                               |
+| States   | `LoadingLine` (one static line, no spinner), `ProgressBar` (coarse steps), `EmptyState`, `ErrorState` (a plain explanation, or a slot for one with a link, centred or at the start).                                                                                                                                                                                                                   |
+| Images   | `ImageDefaults.colorFilter` (grayscale, contrast ×1.06 for article photos or ×1.08 for thumbnails, dimmed to 82% on dark), `ArticleRowDefaults.thumbnailColorFilter`.                                                                                                                                                                                                                                  |
 
 A row's menu is called from a `Box` around the row, and the row stays inverted
 while it is open:
@@ -111,9 +110,10 @@ dialog is swallowed and dismisses it. REGAL is turned off while any popup shows
 and back on shortly after the last one closes, as Onyx's own dialogs do.
 
 - **Menus** hang from the layout they are called from, at a `MenuAnchor`: below
-  the tabs at the end (overflow), below a value row at its rule end (values), or
-  below a row's inverted block (long-press). They are at least 256 dp wide (240
-  dp for values) and at most 256 dp.
+  the tabs at the end (overflow) or the start (a masthead's menu), below a value
+  row at its rule end (values) or a dialog row at its end, or below a row's
+  inverted block (long-press). They are at least 256 dp wide (240 dp for values)
+  and at most 256 dp.
 - **Dialogs** have their outer edges on the rule extent (12 dp from the sides),
   so the 2 px border covers the ends of every hairline behind them. They are
   centred in the space the status bar and keyboard leave, then moved up to the
@@ -321,64 +321,3 @@ Screenshots render the bundled fonts, not a fallback;
 `bundledFontsRenderInsteadOfAFallback` checks it. Robolectric's text
 rasterization is close to the device's but not identical, so check final details
 on the panel.
-
-## Legacy components (temporary)
-
-The pre-Paper API, in `dev.sargunv.ink.legacy`, stays only until every screen of
-the app has moved to Paper; then it is deleted. Do not use it for new screens.
-It shares the panel layer (`InkDisplay`, `internal/epd`, the window setup) with
-Paper, and its own conventions are below for the screens that still use it.
-
-### Legacy theme
-
-| API                                                                          | Notes                                                                                                                                                                                                                                                                         |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `InkTheme(colors, typography, shapes)`                                       | Nest it to override part of the theme; parameters default to the enclosing values.                                                                                                                                                                                            |
-| `InkTheme.colors` / `.typography` / `.shapes`                                | Read the current values, like `MaterialTheme`.                                                                                                                                                                                                                                |
-| `InkColors`, `lightInkColors()`, `darkInkColors()`                           | Material role names that make sense on a grayscale panel: `background`, `surface`, `surfaceVariant`, `primary`, `inverseSurface`, `outline`, `outlineVariant`, `error`, `disabled`, and their `on*` pairs. Grays sit on exact panel levels. Dark is inverted black and white. |
-| `InkTypography`                                                              | Material's 15 roles and sizes, one weight step heavier. `withFontFamily()` and `map()` restyle every role.                                                                                                                                                                    |
-| `InkShapes`                                                                  | `extraSmall` to `extraLarge`, 2 to 12 dp radii.                                                                                                                                                                                                                               |
-| `LocalContentColor`, `LocalTextStyle`, `ProvideTextStyle`, `contentColorFor` | Content color and text style propagation, set by containers.                                                                                                                                                                                                                  |
-
-### Legacy components list
-
-| Component                                                                       | E-ink behavior                                                                                                                                                                 |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Text`, `Icon`                                                                  | Default to `LocalContentColor`; no alpha de-emphasis.                                                                                                                          |
-| `Surface` (plain and clickable)                                                 | Optional `border` replaces elevation.                                                                                                                                          |
-| `Button`, `OutlinedButton`, `TextButton`                                        | Gray disabled states instead of alpha; no shape change on press.                                                                                                               |
-| `IconButton`                                                                    | Pressed state is a solid inverted disc.                                                                                                                                        |
-| `OutlinedIconButton`                                                            | Opaque disc with a hairline ring, legible over images.                                                                                                                         |
-| `IconToggleButton`                                                              | Checked is a solid inverted disc, so state never depends on color.                                                                                                             |
-| `OutlinedCard` (plain and clickable)                                            | Hairline border on the surface color instead of elevation or a tonal fill.                                                                                                     |
-| `FloatingActionButton`, `ExtendedFloatingActionButton`                          | 2 dp border instead of a shadow.                                                                                                                                               |
-| `Scaffold`, `FabPosition`                                                       | Bars and the button appear instantly.                                                                                                                                          |
-| `TopAppBar`                                                                     | Flat, hairline bottom divider, never collapse or recolor on scroll.                                                                                                            |
-| `HorizontalDivider`, `VerticalDivider`                                          | One physical pixel by default.                                                                                                                                                 |
-| `Dialog`, `AlertDialog`, `BasicAlertDialog`                                     | Own window with no animation or dim, so opening and closing redraw only what changed; REGAL off while showing; no full refresh.                                                |
-| `DropdownMenu`, `DropdownMenuItem`                                              | Bordered card in a content-sized popup window; no scale or fade; REGAL off while open; no full refresh.                                                                        |
-| `ModalBottomSheet`, `SheetState`, `rememberModalBottomSheetState`               | Appears at full height instantly; no slide, drag or dim; REGAL off while showing. A hoisted `rememberModalBottomSheetState()` starts hidden; the default state starts visible. |
-| `Switch`, `RadioButton`, `FilterChip`                                           | Thumb, dot and check appear instantly in their final state.                                                                                                                    |
-| `TextField`, `OutlinedTextField`, `SecureTextField`, `OutlinedSecureTextField`  | `TextFieldState` or `value`/`onValueChange`; static label; non-blinking cursor; errors shown by weight and a mark. `TextField(showIndicator = false)` drops the underline.     |
-| `NavigationBar`, `NavigationBarItem`                                            | Selection is an inverted pill and a bold label; hairline top divider.                                                                                                          |
-| `Badge`, `BadgedBox`                                                            | Black dot or pill with a surface-colored ring; no red.                                                                                                                         |
-| `CircularProgressIndicator`                                                     | Determinate only, moving in 10 coarse steps with no animation.                                                                                                                 |
-| `LoadingIndicator`                                                              | A static hourglass glyph where other systems spin.                                                                                                                             |
-| `PullToRefreshBox`                                                              | Content does not follow the finger; a static indicator appears once past the threshold.                                                                                        |
-| `PullToRefreshDefaults.Indicator(progress, isRefreshing)`, `IndicatorContainer` | For an app's own pull gesture: a fixed disc whose ring fills in steps, then a static glyph; or the bare disc for a custom glyph.                                               |
-
-Only components an app built on `ink` has needed are included. Add new ones in
-the same style rather than reaching for Material. Likewise, `OutlinedCard`,
-`FilterChip`, `Switch`, `RadioButton`, `DropdownMenuItem` and the text fields
-take no color parameters and use the theme's roles until an app needs more.
-
-Press feedback inverts the pressed element, so clip a custom clickable to its
-shape before `Modifier.clickable` (otherwise its square corners invert too). Two
-indications that share one interaction source cancel out where they overlap: a
-switch or radio button inside a pressable row should be display-only
-(`onCheckedChange = null`) rather than share the row's source.
-
-Legacy dialogs (`AlertDialog`, `BasicAlertDialog`) are as wide as the window
-less 24 dp on each side, up to 560 dp, and keep 24 dp clear of the system bars
-and the keyboard. Legacy dialogs, menus and sheets are their own windows with no
-animation, dim or shadow, and toggle REGAL like Paper's popups.

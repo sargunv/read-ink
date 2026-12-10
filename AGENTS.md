@@ -24,7 +24,6 @@ app/                      Android app (upstream Read You, Kotlin package me.ash.
 ink/                      e-ink design system (Android library, package dev.sargunv.ink)
   src/main/kotlin/dev/sargunv/ink/            public theme and components
   src/main/kotlin/dev/sargunv/ink/internal/   EPD wrapper, window setup, indication
-  src/main/kotlin/dev/sargunv/ink/legacy/     pre-Paper components, until every screen is ported
 docs/                     Read Ink design notes (boox-epd.md, paper.md)
 fastlane/                 upstream store metadata
 gradle/libs.versions.toml dependency versions
@@ -76,10 +75,8 @@ Screens build on `:ink`'s Paper components directly and on a few app-level
 wrappers that keep upstream's names:
 
 - `ui/theme/Theme.kt`: `AppTheme` provides Paper's `InkTheme` (Literata and
-  Source Sans 3, light or dark from the dark theme preference) inside the legacy
-  theme, so screens not yet ported keep rendering until `dev.sargunv.ink.legacy`
-  is deleted. `ReadingTheme` applies the reading face and "Bolder text" to
-  article text only.
+  Source Sans 3, light or dark from the dark theme preference). `ReadingTheme`
+  applies the reading face and "Bolder text" to article text only.
 - `ui/component/base/`: `RYScaffold` (Paper `Page` + `TopBar`, with `title` and
   `tabs` slots), `BackIconButton`, `FeedbackIconButton`, `ChoiceMenuRow` /
   `ValueMenuRow` (value row with an anchored menu, replacing `RadioDialog`),
@@ -87,7 +84,9 @@ wrappers that keep upstream's names:
   and fields), `AppToasts` (Paper toasts behind `Context.showToast`), and
   `Eink.kt` (the E-ink display settings as modifiers and effects).
 - `ui/component/menu/LongPressMenuBox`: a row that stays inverted while its
-  long-press menu is open. Paper has no sheets, chips, FABs or pull-to-refresh.
+  long-press menu is open. Paper has no sheets, chips, FABs or pull-to-refresh;
+  upstream's bottom drawer, selection chip, block buttons and animated dropdown
+  are deleted.
 - `ui/component/FilterBar`: the Unread / Starred / All tabs for the `tabs` slot.
 
 Panel refreshes: the app never requests a full refresh on navigation. The only
@@ -110,14 +109,16 @@ Read Ink's own strings go in `res/values/strings_ink_*.xml`, one file per area
   filter bar style, tonal elevation, previews' color controls) stay stored and
   keep their keys; only their UI goes.
 - Upstream code that the port leaves unused stays in place rather than being
-  deleted, so upstream changes to it merge cleanly: the color-science package
-  `ui/theme/palette`, `PullToLoadDefaults.ContentOffsetMultiple`, the
+  deleted, so upstream changes to it merge cleanly (unless it depends on a
+  Material or legacy component, which no longer exist): the color-science
+  package `ui/theme/palette`, `PullToLoadDefaults.ContentOffsetMultiple`, the
   Material-sized shapes in `ui/theme/Shapes.kt`, and helpers that were already
   dead upstream (`Modifier.pagerAnimate`, `PagerState.animateScrollToPage`). Do
   not call the animation helpers: e-ink UI does not animate.
-- `FlowPage`'s large title is item 0 of its `LazyColumn`, so list indices are
-  paging indices plus one. Convert with `toListIndex()` / `toPagingIndex()`.
-  Upstream changes that add index math to `FlowPage` merge without conflict and
-  must be checked for this offset.
+- `FlowPage`'s title is in its top bar, not item 0 of its `LazyColumn` as
+  upstream has it, so list indices equal paging indices (`HEADER_ITEM_COUNT` is
+  0). Index math still goes through `toListIndex()` / `toPagingIndex()`, and
+  upstream changes that add index math to `FlowPage` must be checked against
+  upstream's offset of one.
 - Change only the value of upstream resource strings, never their keys (for
   example `read_you` holds "Read Ink"), so upstream call sites keep compiling.
