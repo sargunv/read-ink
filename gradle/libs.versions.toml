@@ -59,6 +59,7 @@ composeBomStable = "2025.10.01"
 composeBomAlpha = "2025.10.01"
 
 # Read Ink: :ink design system
+inkComposeBom = "2025.10.01"
 onyxsdkDevice = "1.3.7"
 hiddenApiBypass = "6.1"
 robolectric = "4.16"
@@ -131,8 +132,6 @@ navigationevent = { module = "androidx.navigationevent:navigationevent", version
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationCore" }
 
 
-
-
 timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
 
 # Testing
@@ -147,6 +146,7 @@ androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 
 # Read Ink: :ink design system
+ink-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "inkComposeBom" }
 compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
 compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
 onyxsdk-device = { group = "com.onyx.android.sdk", name = "onyxsdk-device", version.ref = "onyxsdkDevice" }

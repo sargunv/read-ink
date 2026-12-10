@@ -35,7 +35,7 @@ kotlin {
 }
 
 dependencies {
-  api(platform(libs.compose.bom.stable))
+  api(platform(libs.ink.compose.bom))
   api(libs.compose.foundation)
   api(libs.compose.runtime)
   api(libs.compose.ui)
@@ -47,9 +47,9 @@ dependencies {
   // Lets the SDK reach the panel's hidden framework methods from a normal (non-system) app.
   implementation(libs.hiddenapibypass)
 
-  testImplementation(platform(libs.compose.bom.stable))
+  testImplementation(platform(libs.ink.compose.bom))
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
   testImplementation(libs.compose.ui.test.junit4)
-  debugImplementation(libs.androidx.ui.test.manifest)
+  testImplementation(libs.androidx.ui.test.manifest)
 }
