@@ -136,6 +136,9 @@ fun ReadingPage(
                                                 onLoadArticle(id, index)
                                             }
                                         } else null,
+                                    // Read Ink: the content does not follow the pull on e-ink, and
+                                    // each switch costs a full refresh, so ask for a longer pull.
+                                    loadThreshold = PullToLoadDefaults.loadThreshold(.15f),
                                 )
 
                             val listState =
