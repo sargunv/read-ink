@@ -21,10 +21,21 @@ Decompiled Onyx code is not committed to this repository.
   `com.onyx.android.sdk.api.device.epd.EpdController`). It reaches hidden
   framework methods by reflection and sends raw binder transactions to
   SurfaceFlinger.
-- Apps use a small set of idioms on top of that: choose a waveform per view, go
-  fast (A2-like) while things move, turn REGAL off for transient UI, force a
-  full GC flash after big changes, and wait for the panel before dismissing
-  things.
+- The biggest factor is the app's **per-app refresh mode** (E-ink Center /
+  EinkWise), which is system configuration, not app code. On the Palma, Onyx and
+  system apps default to HD (the HAL picks the waveform, with a 50 ms
+  debouncer); third-party apps, Read Ink included, default to Speed (every frame
+  is 1-bit A2).
+- Panel traces of the stock apps (see
+  [Measuring the panel](#measuring-the-panel)) show **no full refresh** for
+  navigation, dialogs, menus, switches, tabs, typing or app launches. The only
+  full refreshes come from the system: one after a touch scroll in a non-Onyx
+  app, and one on returning Home. A dialog or menu is its own window, so the
+  panel only redraws the pixels it covers.
+- The SDK idioms that do appear in stock apps are narrow: REGAL off under kui
+  dialogs, A2 during drags and snap scrolls, `applyGCOnce` after a horizontal
+  snap scroll or a Reader page count, and waiting for the panel before
+  dismissing a progress dialog.
 - **All stock Boox apps are View-based.** None of them use Jetpack Compose, so
   mapping these idioms onto Compose is our own design (see
   [Compose implications](#compose-implications)).
@@ -119,52 +130,23 @@ holds nulls and every call silently does nothing. `:ink` exempts
 loads, then checks each method itself. Verified on the Palma: `blocked=[]` and
 every call reports `-> ok`.
 
-**The system's own scroll handling, and per-app fast modes.** `ViewRootImpl`
-drives `OnyxScrollRefreshManager`, which calls `EInkHelper.beforeScroll` /
-`afterScroll` (`ScrollHelper`) on touch scrolls when the app's EAC scroll style
-is 1. That enters the configured scrolling refresh mode with
-`applyTransientUpdate`, and on exit calls
-`clearTransientUpdate(gcAfterScrolling)` (or `applyGCOnce` +
-`repaintEverything`). Separately, the app's per-app E-ink setting can keep it in
-a fast waveform the whole time. `ViewUpdateHelper.isInFastMode()` is
-`getFastModeIndex() != 0`, not "something is moving right now": 1 is the
-system-wide fast mode (`isInSystemFastMode`), 2 the app-scope one
-(`isInAppFastMode`), and a transient update, such as the scroll handling's,
-reads as 3. The SDK exposes the three booleans but not the index.
+**The system's own scroll handling.** `ViewRootImpl` forwards every motion event
+to `OnyxScrollRefreshManager.deliverMotionEvent`, with the whole root view as
+the scroll bounds (`checkHasScrollCallback` sets `topScrollBounds` to the root's
+visible rect). When the app's EAC scroll style is 1 (Read Ink's is), a vertical
+move past touch slop calls `EInkHelper.beforeScroll` (`ScrollHelper`), which
+applies the configured scrolling refresh mode as a transient update, and
+`ACTION_UP` calls `afterScroll`, which leaves it and, with `gcAfterScrolling`,
+issues one GC about 400 ms after the last frame. This covers every vertical
+touch drag in the window, whatever draws it (Compose lists, a `WebView`), so an
+app has nothing to add. It skips packages whose name contains `com.onyx`, which
+is why Boox Settings scrolls with no A2 frames and no GC.
 
-The two cases need opposite handling, measured on the Palma by polling
-`service call SurfaceFlinger 1048656` (the `IS_IN_FAST_MODE` transaction) during
-swipes:
-
-- **App mode Speed (EinkWise "Customize / Speed").** `dumpsys oec_service` shows
-  Read Ink's EAC config as `refreshModeIndex "refresh_mode_3"`, the index is 2
-  the whole time, and the SDM panel log shows every app update since launch
-  drawn with `waveform_mode = 4` (A2). `beforeScroll` / `afterScroll` still run,
-  but no non-A2 update follows a scroll: the system does not clear the ghosting,
-  which stays until the next full refresh. The same holds for the system-wide
-  fast mode (index 1), which stays on until the user turns it off.
-- **App mode Regal.** The index is 0 at rest. A touch scroll switches it to 3
-  for about 1.1 s (the scroll draws with `waveform_mode = 4`), and when it drops
-  back to 0 the system issues its own full refresh
-  (`waveform_mode = 2, update_mode = 1`). Ink's motion check runs after touch
-  slop plus 5 px, by which time the index is usually 3 already; an extra settle
-  flash from ink then lands about 1.7 s after the system's, a visible double
-  flash.
-
-So ink reads the mode at the start of each motion (`isInFastMode`, then
-`isInAppFastMode` and `isInSystemFastMode` only when it is on). With index 1 or
-2 it leaves the waveform alone (no `applyTransientUpdate` /
-`clearTransientUpdate` of its own) but still issues its settle `applyGCOnce`
-after a large move; check it on the device: after a scroll settles, the SDM log
-shows an `update_to_display ... waveform_mode = 2, update_mode = 1` line. With
-index 3 it does nothing for that gesture and leaves the refresh to the system,
-which flashes only when the device's "GC after scrolling" config
-(`gcAfterScrolling`) is on, as it is on the Palma in Regal mode; with it off the
-ghosting stays until the next full refresh, as the user configured. If ink's
-check wins the race against the system's asynchronous `beforeScroll` (index
-still 0), ink applies its own fast mode and the system's exit may flash before
-ink's settle does; QA saw this only on the first slow scroll after a mode
-switch.
+In app-scope Speed mode the panel already draws every update with A2, and no GC
+follows a scroll; the ghosting stays until the per-app "full refresh every N
+taps" or the user's Smart Button refresh. `ViewUpdateHelper.isInFastMode()` is
+`getFastModeIndex() != 0`: 1 is the system-wide fast mode, 2 the app-scope one
+(Speed), and a transient update such as the scroll handling's reads as 3.
 
 **App freezing.** Boox's `ApplicationFreezeHelper` disables idle third-party
 packages (`dumpsys package` shows `enabled=3 ... lastDisabledCaller: com.onyx`),
@@ -197,29 +179,34 @@ bundled in every app. The recurring idioms:
 1. **Per-view waveform.** `setViewDefaultUpdateMode(view, mode)` is the most
    common call: pick the waveform for a view's future invalidations, and
    `resetUpdateMode(view)` to restore the default.
-2. **REGAL off for transient UI.** REGAL (the low-ghosting partial waveform) is
-   on by default: `EpdController.isRegalEnabled` starts `true`, and the
-   framework's per-app refresh setup enables it. `OnyxBaseDialog.show()` and the
-   alert dialog fragments' `show()` call `disableRegal()`, and their
+2. **REGAL off for transient UI.** REGAL is the low-ghosting partial waveform
+   for apps in a REGAL refresh mode. `OnyxBaseDialog.show()` and the alert
+   dialog fragments' `show()` call `disableRegal()`, and their
    `dismiss()`/`cancel()` call `enableRegal()` again
    (`kui/dialog/OnyxBaseDialog.java`, `OnyxAlertDialogFragment.java`,
    `fragment/BaseSupportDialogFragment.java`). Turning it back on is the
    dismiss-side call, so a dialog that only enables REGAL on show would leave it
-   off for the rest of the session once dismissed.
+   off for the rest of the session once dismissed. kui popup menus
+   (`BasePopWindow`, `ContextPop*MenuView`) make no panel calls at all. Every
+   app on the Palma has `supportRegal=false`, and AOSP Settings dialogs, which
+   never toggle REGAL, trace the same as kui dialogs, so the toggle has no
+   visible effect there.
 3. **Fast mode while moving.** `FastModeController` calls
    `applyTransientUpdate(UpdateMode.ANIMATION_QUALITY)` once a drag moves at
    least 5px (`MIN_A2_TRIGGER_DISTANCE`), and `clearTransientUpdate(true)` 3
    seconds after the motion stops (or immediately). `ViewDragHelper` and
    `ItemDragHelper` do the same for drags. The Clock app's stopwatch turns fast
    mode on while it ticks.
-4. **Full refresh once motion settles.** `OnyxLinearSnapHelper` enters fast mode
-   during a fling, then calls `clearTransientUpdate(false)` and `applyGCOnce()`
-   on a debounce after scrolling stops. The ghosting from the fast frames is
-   wiped with a single flash.
-5. **Full refresh after big content changes.** The Reader calls
-   `repaintEveryThing()` 20 times (page turns, layout changes), and apps call
-   `applyGCOnce()` after navigation. `useGCForNewSurface(true)` makes the system
-   flash when a new window surface appears.
+4. **Full refresh once a snap scroll settles.** `OnyxLinearSnapHelper` enters
+   fast mode during a fling, then calls `clearTransientUpdate(false)` and
+   `applyGCOnce()` on a debounce after scrolling stops. The Launcher uses it for
+   its horizontal page snap; no stock app traced does this for a vertical list.
+5. **Full refresh in the Reader.** The Reader calls `repaintEveryThing()` (page
+   turns, layout changes), but in practice turns pages with REGAL and issues a
+   GC only every N pages (a user setting) or when a document opens. The
+   `applyGCOnce` call sites in the other apps are not on navigation paths: no
+   navigation trace in Boox Settings, Dictionary or Calendar shows a full
+   refresh. `useGCForNewSurface` is off for every app on the Palma.
 6. **Wait for the panel.** `OnyxAppCompatActivity.dismissProgressDialog` calls
    `waitForUpdateFinished()` first, so the dialog does not vanish mid-update and
    leave a ghost.
@@ -235,26 +222,158 @@ and tonal surfaces, no ripples or animations, and no spinning progress
 indicators. The Clock app is a fork of Simple Mobile Tools Clock; apart from the
 stopwatch, its UI is ordinary Android with Onyx styling.
 
+## Per-app refresh modes
+
+`dumpsys oec_service` prints each app's EAC config
+(`EACAppConfig.globalActivityConfig.refreshConfig`). Mode names come from
+`res/raw/palma_systemui.json` in framework-res; the defaults from
+`EACConstantDeviceConfig`: `getRefreshModeIndexDefault()` is `refresh_mode_3`
+for third-party apps, `getRefreshModeIndexForOnyxOrSystemDefault()` is
+`refresh_mode_4` for packages containing `com.onyx` and system apps.
+
+| App                                                 | Mode                          | Config                                               |
+| --------------------------------------------------- | ----------------------------- | ---------------------------------------------------- |
+| Read Ink (default for any third-party app)          | `refresh_mode_3`, Speed       | updateMode 2, turbo 5, antiFlicker 10, gcInterval 20 |
+| AOSP Settings, Launcher, Boox Settings, Calendar, … | `refresh_mode_4`, HD          | updateMode 0, turbo 0, antiFlicker 0, gcInterval 20  |
+| Boox Reader                                         | `refresh_mode_4`, refresh off | the app drives the panel itself                      |
+
+`TabletEACRefreshImpl.applyUpdateMode` handles the two kinds differently:
+
+- **HD, Regal, REGAL+ (modes 0, 3, 5):** `clearAppScopeUpdate()` and a
+  SurfaceFlinger debouncer (`EACUtils.applySFDebouncer`, short delay = the
+  "Animation Filter Time", 50 ms by default) with waveform 5, auto. The SDM log
+  shows `waveform_mode = 255`: the HAL picks the waveform per update.
+- **Speed and other fast modes (1, 2, 4):** no debouncer, and
+  `applyAppScopeUpdate(pkg, mode)`. Every update of the app is drawn with A2
+  (`waveform_mode = 4`, flags `2000`) over a full-screen rect.
+
+So Read Ink, left at its default, draws dialogs, text and images in 1-bit A2
+with every animation frame pushed to the panel. That is a user setting, and the
+app cannot change it (writing EAC config needs Onyx's system service). Users who
+want Read Ink to look like Boox's own apps should pick **HD** for it in EinkWise
+(Control Center > EinkWise > Refresh Mode), or long-press its icon > Optimize.
+
+## Measuring the panel
+
+Ghosting cannot be screen-recorded, but SurfaceFlinger's SDM HAL logs every
+panel update:
+
+```
+I SDM : update_to_display[1/0] -- marker[15098] waveform_mode = 4, update_mode = 0, Rect[0 0 1648 824], flags = 2000
+```
+
+- `waveform_mode` is the hardware waveform: 1 DU, 2 GC16, 3 GC4, 4 A2, 5 AUTO, 6
+  REAGL, 9 REAGL_PLUS, 255 HAL auto (what HD apps get).
+- `update_mode` 0 is partial, 1 full (a flashing refresh).
+- `Rect` is `x y w h` in the panel's native landscape space, 1648x824 on the
+  Palma. The portrait UI rect is `x' = 824 - (y + h)`, `y' = x`, `w' = h`,
+  `h' = w` (checked with Calculator keys and corner rects).
+- `flags`: `20` an app's `applyGCOnce`, `1000` a system GC (scroll end, Home),
+  `2000` app-scope A2 (Speed), `400000` seen while the IME is up.
+
+`adb logcat -v epoch -s SDM InkEpd OnyxPowerManager` around one interaction,
+with the interaction driven from the host and the host-to-device clock offset
+measured first, gives an exact trace: when each update reached the panel, which
+waveform, which region, and how long the screen took to settle.
+`OnyxPowerManager`'s `GOING_TO_WAKEUP_FROM_IDLE` line lands about 5 ms before
+the first update after a touch, so times below are measured from it. A trace
+"settles" at the last update of the first burst (gaps of at most 400 ms).
+
+A window stack change (an activity transition, a dialog or popup added or
+removed) makes SurfaceFlinger recompose and log a full-screen rect, still
+`update_mode = 0`: the panel only drives the pixels that changed. When only a
+popup's content changes, the rect is the popup window or view.
+
+### Golden traces: stock apps
+
+About 60 traces of AOSP Settings, Launcher, Boox Settings, Dictionary, Calendar,
+Calculator and Clock, all in HD:
+
+| Interaction                                | Pattern                                                                                  | Settles    | Full refreshes |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- | ---------- | -------------- |
+| Navigate forward (Settings, Boox Settings) | W255 partials, full-screen and content rects                                             | 454–590 ms | 0              |
+| Back                                       | 5–16 W255 partials                                                                       | 98–513 ms  | 0              |
+| Dialog open (AOSP and kui)                 | 7–14 W255 full-screen partials, then the dialog window rect                              | 246–474 ms | 0              |
+| Dialog cancel                              | 5–6 W255 partials                                                                        | 81–119 ms  | 0              |
+| Radio tap in a dialog                      | the dialog window rect, then the radio list rect                                         | 73 ms      | 0              |
+| Popup menu open (Launcher, Calendar)       | ~8 W255 full-screen partials, then the popup window rect                                 | 231 ms     | 0              |
+| Popup menu dismiss                         | 5 W255 partials                                                                          | 69–123 ms  | 0              |
+| Switch toggle (Dictionary, Calendar)       | touch partials, then the switch rect only (72x41)                                        | 106 ms     | 0              |
+| Typing (Dictionary, Calendar)              | per-character partials on the field rect                                                 | 277–305 ms | 0              |
+| Bottom tab switch (Calendar, Clock)        | 3–5 partials, content rect                                                               | 50–85 ms   | 0              |
+| App launch from the dock                   | 13 W255 partials                                                                         | 280 ms     | 0              |
+| Scroll (AOSP Settings)                     | transient A2 every ~19 ms during the drag, then one GC16 FULL (flags 1000) ~400 ms after | 1.5 s      | 1 (system)     |
+| Scroll (Boox Settings)                     | 7–8 W255 partials, the list jumps one step                                               | 487–742 ms | 0              |
+| Go Home                                    | GC16 FULL (flags 1000) mid-transition: "Full Refresh When Back to Home Screen"           | 1.0 s      | 1 (system)     |
+
+37 injected Calculator taps did not trigger the tap-count GC (`gcInterval`), so
+it may count only real touches.
+
+### Read Ink before and after
+
+Read Ink used to request `applyGCOnce` plus a window redraw on every back-stack
+change, filter change, theme change, article open, image load, subscribe-dialog
+step and top-bar tap, and after large scrolls settled. The GC applies to the
+panel's next update, which was often the old screen's last frame, so a
+navigation flashed the old screen, then drew the new one in A2 after it: the "A,
+white, A, black, B" sequence users saw, adding 0.4–1.1 s.
+
+Traces on the Palma, same interactions, settle time from the touch:
+
+| Interaction                 | Before (Speed)         | After (Speed) | After (HD)          | Stock (HD)  |
+| --------------------------- | ---------------------- | ------------- | ------------------- | ----------- |
+| Feeds → article list        | GC at 1097 ms, 1264 ms | no GC         | no GC, 219 ms       | 454–590 ms  |
+| Article list → article      | GC at 760 ms, then A2  | no GC         | no GC, 596 ms       | 454–590 ms  |
+| Back to list / to Feeds     | GC at 386–411 ms       | no GC         | no GC, 318–758 ms   | 98–513 ms   |
+| Settings, Usage             | GC at 285 / 380 ms     | no GC         | no GC, 311 / 386 ms | 459–590 ms  |
+| Menu open (long press)      | 15 A2 frames, 854 ms   | no GC, 849 ms | 5 partials, 886 ms  | 860 ms      |
+| Menu dismiss                | 89 ms                  | 100 ms        | 130 ms              | 69–123 ms   |
+| Radio dialog open / dismiss | 273 / 131 ms           | 284 / 37 ms   | 1 partial / 41 ms   | 279 / 81 ms |
+| Bottom sheet open / dismiss | 830 / 148 ms           | 882 / 143 ms  | 801 / 121 ms        | n/a         |
+| Switch toggle               | 148–360 ms             | 103–494 ms    | 101–102 ms          | 106 ms      |
+| Large scroll                | ink GC at 1457 ms      | no GC         | system GC (1000)    | system GC   |
+
+"Before" and "After (Speed)" are full-screen A2 updates throughout, because
+Speed is app-scope A2. "After (HD)" was traced with Read Ink's per-app mode
+switched to HD and then restored. In HD every update is a W255 partial, the
+scroll gets the system's transient A2 and one system GC, exactly like AOSP
+Settings, and ink itself makes no panel call except the REGAL toggle around
+dialogs, menus and sheets. Long-press traces include the finger lifting after
+the menu shows, as the Launcher's does.
+
+One difference remains: Compose invalidates a whole window at a time, and ink's
+dialogs and sheets use full-screen windows (so they can keep clear of the
+keyboard themselves), so a change inside an open dialog (typing, a radio tap)
+logs a full-screen rect where a stock dialog logs its own box. It is still a
+partial update, so only the changed pixels are driven. Ink's menus are
+content-sized popup windows.
+
 ## Compose implications
 
 Compose renders an entire window into one `AndroidComposeView`. Onyx's
-per-`View` APIs therefore apply to a whole window, not to a single composable:
+per-`View` APIs therefore apply to a whole window, not to a single composable,
+and a Compose window's damage is the whole window: a dialog or popup only stays
+region-limited by being its own, content-sized window.
 
-- `setViewDefaultUpdateMode(composeView, mode)` changes the waveform for
-  everything in that window. A `Dialog` or `Popup` gets its own window and view,
-  so it can have its own mode.
-- Region invalidation (`invalidate(l, t, r, b, mode)`) does not map well to
-  Compose, which issues its own invalidations.
-- System-scope calls (`applyTransientUpdate`, `enableRegal`, `applyGCOnce`,
-  `repaintEveryThing`, `waitForUpdateFinished`) are not tied to a view and map
-  cleanly onto Compose effects such as scroll state, dialog lifecycle, and
-  navigation transitions.
+The policy ink follows, grounded in the traces above:
 
-So the design system encapsulates the idioms at the component level: scrolling
-containers drive fast mode and a settle-time full refresh, dialogs and popups
-turn REGAL off while showing, navigation changes trigger a full refresh, and the
-theme is designed for a monochrome panel. App code never calls `EpdController`
-directly.
+- **Navigation and content changes** (push, pop, tabs, filters, theme, article
+  open, image loads, dialog steps): no app-driven refresh. The framework and the
+  user's per-app settings (refresh mode, tap-count GC, Home refresh, Smart
+  Button) handle ghosting, as they do for Boox's own apps.
+- **Dialogs, menus, sheets:** their own windows, static: no dim, no shadow, no
+  enter or exit animation, a flat box with a border. No refresh on show or
+  dismiss. REGAL off while they show, as kui dialogs do; harmless, and only
+  effective in a REGAL mode.
+- **Scrolling:** nothing. The framework's scroll handling covers every touch
+  scroll in HD or Regal, and Speed leaves ghosting by the user's choice.
+- **Switches, radios, text entry, pressed states:** nothing.
+- **An explicit full refresh** (a "refresh screen" action, or an opt-in "every N
+  pages" counter): only after the new content has drawn and the panel is idle
+  (`waitForUpdateFinished`, then `applyGCOnce` and a redraw). A GC issued before
+  the destination's first frame is what produced the flash sequence above.
+
+App code never calls `EpdController` directly.
 
 ## Reproducing this
 
@@ -276,6 +395,9 @@ Useful files in the decompiled output:
 - `com/onyx/android/sdk/api/device/epd/EpdController.java`: SDK facade
 - `com/onyx/android/sdk/device/SDMDevice.java`: Qualcomm backend, with the
   reflection table of every hidden method
+- `android/onyx/optimization/OnyxScrollRefreshManager.java`,
+  `impl/TabletEACRefreshImpl.java`, `EACUtils.java`: per-app scroll handling,
+  refresh modes and the debouncer
 - `com/onyx/android/sdk/kui/utils/FastModeController.java`,
   `OnyxLinearSnapHelper.java`, `kui/dialog/OnyxBaseDialog.java`: the idioms
 - `android/onyx/ViewUpdateHelper.java`: constants and SurfaceFlinger
