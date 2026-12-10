@@ -9,7 +9,9 @@ Usage, from the repository root:
 To add a glyph, draw it on the same grid as the others, save it as
 svg/<kebab-name>.svg, add a one-line description to DESCRIPTIONS below and run
 the two commands. The property is the PascalCase file name (chevron-right.svg
-becomes InkIcons.ChevronRight).
+becomes InkIcons.ChevronRight). A glyph that points along the reading direction
+(back, forward, a horizontal arrow) goes in MIRRORED too, so it flips in
+right-to-left layouts.
 
 The SVGs follow the Paper icon rules, which this script checks:
 
@@ -60,6 +62,18 @@ KNOCKOUT_COLORS = {"#fff", "#ffffff", "white", "var(--paper)"}
 
 # One line per glyph: what it shows and what it is conventionally for. Keep
 # these generic; ink is not tied to one app.
+# Glyphs that point along the reading direction, drawn mirrored in right-to-left layouts.
+MIRRORED = {
+    "arrow-left",
+    "arrow-right",
+    "back",
+    "browser",
+    "chevron-left",
+    "chevron-right",
+    "forward",
+    "undo",
+}
+
 DESCRIPTIONS = {
     "add": "A plus sign: add or create.",
     "alert": "An exclamation mark in a ring: an error or warning.",
@@ -394,6 +408,10 @@ public object InkIcons {{
 def main() -> int:
     svgs = sorted(SVG_DIR.glob("*.svg"))
     names = [s.stem for s in svgs]
+    unknown = sorted(MIRRORED - set(names))
+    if unknown:
+        print(f"mirrored glyphs not found: {unknown}", file=sys.stderr)
+        return 1
     missing = sorted(set(names) - DESCRIPTIONS.keys())
     extra = sorted(DESCRIPTIONS.keys() - set(names))
     if missing or extra:
@@ -413,7 +431,8 @@ def main() -> int:
         body.append(f"  public val {prop}: ImageVector")
         body.append("    get() =")
         body.append(f"      {field}")
-        body.append(f'        ?: inkIcon("{prop}") {{')
+        mirror = ", autoMirror = true" if name in MIRRORED else ""
+        body.append(f'        ?: inkIcon("{prop}"{mirror}) {{')
         body += emit_glyph(paths, "            ")
         body.append("          }")
         body.append(f"          .also {{ {field} = it }}")

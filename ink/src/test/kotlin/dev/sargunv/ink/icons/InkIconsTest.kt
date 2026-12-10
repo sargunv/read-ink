@@ -54,6 +54,23 @@ class InkIconsTest {
   }
 
   @Test
+  fun directionalGlyphsMirrorInRightToLeftLayouts() {
+    val mirrored =
+      setOf(
+        "ArrowLeft",
+        "ArrowRight",
+        "Back",
+        "Browser",
+        "ChevronLeft",
+        "ChevronRight",
+        "Forward",
+        "Undo",
+      )
+    for ((name, vector) in glyphs) assertEquals(name, name in mirrored, vector.autoMirror)
+    assertTrue(InkIcons.Back.snappedTo(unitPx = 3, strokePx = 5).autoMirror)
+  }
+
+  @Test
   fun gridFollowsDensity() {
     assertEquals(1, iconUnitPx(1f))
     assertEquals(2, iconUnitPx(1.875f))

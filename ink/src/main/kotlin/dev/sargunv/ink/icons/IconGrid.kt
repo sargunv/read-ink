@@ -118,14 +118,22 @@ private fun ImageVector.Builder.addRestroked(node: VectorNode, strokeUnits: Floa
 
 private val Ink = SolidColor(Color.Black)
 
-/** Builds a glyph on the 24-unit grid, inside the quarter-unit snapping group. */
-internal fun inkIcon(name: String, content: ImageVector.Builder.() -> Unit): ImageVector =
+/**
+ * Builds a glyph on the 24-unit grid, inside the quarter-unit snapping group. An [autoMirror] glyph
+ * is drawn mirrored in right-to-left layouts.
+ */
+internal fun inkIcon(
+  name: String,
+  autoMirror: Boolean = false,
+  content: ImageVector.Builder.() -> Unit,
+): ImageVector =
   ImageVector.Builder(
       name = name,
       defaultWidth = IconGridUnits.dp,
       defaultHeight = IconGridUnits.dp,
       viewportWidth = IconGridUnits.toFloat(),
       viewportHeight = IconGridUnits.toFloat(),
+      autoMirror = autoMirror,
     )
     .addGroup(
       name = IconSnapGroupName,

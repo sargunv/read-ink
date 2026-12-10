@@ -94,7 +94,7 @@ public object InkIcons {
   public val ArrowLeft: ImageVector
     get() =
       _arrowLeft
-        ?: inkIcon("ArrowLeft") {
+        ?: inkIcon("ArrowLeft", autoMirror = true) {
             stroke {
               moveTo(20f, 12f)
               horizontalLineTo(5f)
@@ -111,7 +111,7 @@ public object InkIcons {
   public val ArrowRight: ImageVector
     get() =
       _arrowRight
-        ?: inkIcon("ArrowRight") {
+        ?: inkIcon("ArrowRight", autoMirror = true) {
             stroke {
               moveTo(4f, 12f)
               horizontalLineTo(19f)
@@ -209,7 +209,7 @@ public object InkIcons {
   public val Back: ImageVector
     get() =
       _back
-        ?: inkIcon("Back") {
+        ?: inkIcon("Back", autoMirror = true) {
             stroke {
               moveTo(20f, 12f)
               horizontalLineTo(5f)
@@ -286,7 +286,7 @@ public object InkIcons {
   public val Browser: ImageVector
     get() =
       _browser
-        ?: inkIcon("Browser") {
+        ?: inkIcon("Browser", autoMirror = true) {
             stroke {
               moveTo(11f, 5f)
               horizontalLineTo(5f)
@@ -338,7 +338,7 @@ public object InkIcons {
   public val ChevronLeft: ImageVector
     get() =
       _chevronLeft
-        ?: inkIcon("ChevronLeft") {
+        ?: inkIcon("ChevronLeft", autoMirror = true) {
             stroke {
               moveTo(15f, 5f)
               lineTo(8f, 12f)
@@ -353,7 +353,7 @@ public object InkIcons {
   public val ChevronRight: ImageVector
     get() =
       _chevronRight
-        ?: inkIcon("ChevronRight") {
+        ?: inkIcon("ChevronRight", autoMirror = true) {
             stroke {
               moveTo(9f, 5f)
               lineTo(16f, 12f)
@@ -705,7 +705,7 @@ public object InkIcons {
   public val Forward: ImageVector
     get() =
       _forward
-        ?: inkIcon("Forward") {
+        ?: inkIcon("Forward", autoMirror = true) {
             stroke {
               moveTo(9f, 5f)
               lineTo(16f, 12f)
@@ -1434,7 +1434,7 @@ public object InkIcons {
   public val Undo: ImageVector
     get() =
       _undo
-        ?: inkIcon("Undo") {
+        ?: inkIcon("Undo", autoMirror = true) {
             stroke {
               moveTo(9f, 5f)
               lineTo(5f, 9f)
