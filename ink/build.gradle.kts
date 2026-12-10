@@ -47,6 +47,8 @@ dependencies {
   implementation(libs.onyxsdk.device) { exclude(group = "com.alibaba.fastjson2") }
   // Lets the SDK reach the panel's hidden framework methods from a normal (non-system) app.
   implementation(libs.hiddenapibypass)
+  // Detects the panel on a background thread at process start (see EpdInitializer).
+  implementation(libs.startup.runtime)
 
   testImplementation(platform(libs.ink.compose.bom))
   testImplementation(libs.junit)

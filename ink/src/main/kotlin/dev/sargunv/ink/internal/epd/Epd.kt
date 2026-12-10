@@ -152,6 +152,13 @@ internal class OnyxEpd(
     private const val ViewUpdateHelperClass = "android.onyx.ViewUpdateHelper"
 
     /**
+     * The result of [detect] for this device, computed once. [EpdInitializer] computes it on a
+     * background thread at process start, so the first composition does not wait for the SDK to
+     * load; touching it earlier computes it on the calling thread instead.
+     */
+    val Detected: OnyxEpd by lazy { detect() }
+
+    /**
      * Hidden API signature prefixes the SDK needs: the panel helper, and `View`'s update-mode
      * overloads of `invalidate`.
      */

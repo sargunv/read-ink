@@ -157,6 +157,6 @@ internal class EpdSession(
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
     /** The session for the real device panel. */
-    val Default: EpdSession by lazy { EpdSession(OnyxEpd.detect()) }
+    val Default: EpdSession by lazy { EpdSession(OnyxEpd.Detected) }
   }
 }
