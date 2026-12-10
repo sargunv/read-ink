@@ -100,6 +100,8 @@ import me.ash.reader.ui.page.home.reading.rememberPullToLoadState
  * with the articles and the small bar shows it once it is gone. Article indices are offset by it.
  */
 private const val TITLE_ITEM_COUNT = 1
+private const val TITLE_ITEM_KEY = "me.ash.reader.flow.title"
+private const val CONTENT_TYPE_TITLE = 3
 
 /**
  * The [LazyColumn] index of the paging item at this index. Convert every paging index through this
@@ -109,8 +111,6 @@ private fun Int.toListIndex(): Int = this + TITLE_ITEM_COUNT
 
 /** The paging item index of this [LazyColumn] index; negative for the title item. */
 private fun Int.toPagingIndex(): Int = this - TITLE_ITEM_COUNT
-private const val TITLE_ITEM_KEY = "me.ash.reader.flow.title"
-private const val CONTENT_TYPE_TITLE = 3
 
 @Composable
 fun FlowPage(
@@ -242,6 +242,7 @@ fun FlowPage(
     var pagingItems: LazyPagingItems<ArticleFlowItem>? by remember { mutableStateOf(null) }
 
     if (isTwoPane) {
+        var syncedArticleId by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(readerState) {
             if (readerState.articleId != null) {
                 val articleId = readerState.articleId
@@ -259,9 +260,13 @@ fun FlowPage(
                     }
                     val before = position()
                     listState.scrollToItem(index.toListIndex(), scrollOffset = -200)
-                    // A jump replaces the list: flash, but only if the list actually moved.
-                    if (position() != before) inkDisplay.requestFullRefresh()
+                    // A jump replaces the list: flash if it moved. For a newly opened article,
+                    // ReadingPage flashes the whole window once the article is drawn.
+                    if (position() != before && articleId == syncedArticleId) {
+                        inkDisplay.requestFullRefresh()
+                    }
                 }
+                syncedArticleId = articleId
             }
         }
     } else {
