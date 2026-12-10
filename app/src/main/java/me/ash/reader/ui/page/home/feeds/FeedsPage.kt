@@ -20,17 +20,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
@@ -53,6 +45,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.eventFlow
 import androidx.work.WorkInfo
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.IconButton
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LocalInkDisplay
+import dev.sargunv.ink.PullToRefreshBox
+import dev.sargunv.ink.PullToRefreshDefaults
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TopAppBar
+import dev.sargunv.ink.rememberSheetState
 import kotlin.collections.set
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -80,10 +81,7 @@ import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionDrawer
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeDialog
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.settings.accounts.AccountViewModel
-import dev.sargunv.ink.rememberSheetState
-import androidx.compose.material3.surfaceColorAtElevation
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedsPage(
     //    navController: NavHostController,
@@ -100,6 +98,7 @@ fun FeedsPage(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
+    val inkDisplay = LocalInkDisplay.current
     val topBarTonalElevation = LocalFeedsTopBarTonalElevation.current
     val groupListTonalElevation = LocalFeedsGroupListTonalElevation.current
     val groupListExpand = LocalFeedsGroupListExpand.current
@@ -128,7 +127,6 @@ fun FeedsPage(
     val owner = LocalLifecycleOwner.current
 
     var isSyncing by remember { mutableStateOf(false) }
-    val syncingState = rememberPullToRefreshState()
     val syncingScope = rememberCoroutineScope()
     val doSync: () -> Unit = {
         isSyncing = true
@@ -166,8 +164,7 @@ fun FeedsPage(
         groupWithFeedList.forEach { groupWithFeed -> groupsVisible[groupWithFeed.group.id] = false }
     }
 
-    val groupDrawerState =
-        rememberSheetState()
+    val groupDrawerState = rememberSheetState()
     val feedDrawerState = rememberSheetState()
 
     BackHandler(true) { context.findActivity()?.moveTaskToBack(false) }
@@ -182,47 +179,69 @@ fun FeedsPage(
                         onClick = {
                             scope.launch {
                                 if (listState.firstVisibleItemIndex != 0) {
-                                    listState.animateScrollToItem(0)
+                                    listState.scrollToItem(0)
+                                    inkDisplay.requestFullRefresh()
                                 }
                             }
                         },
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() },
                     ),
-                title = {},
+                title = {
+                    if (isSyncing) {
+                        Text(
+                            text = stringResource(R.string.syncing),
+                            color = InkTheme.colors.onSurfaceVariant,
+                            style = InkTheme.typography.bodyMedium,
+                        )
+                    }
+                },
                 navigationIcon = {
                     FeedbackIconButton(
                         modifier = Modifier.size(20.dp),
                         imageVector = Icons.Outlined.Settings,
                         contentDescription = stringResource(R.string.settings),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = InkTheme.colors.onSurface,
                         showBadge = newVersion.whetherNeedUpdate(currentVersion, skipVersion),
                     ) {
                         navigateToSettings()
                     }
                 },
                 actions = {
+                    FeedbackIconButton(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = stringResource(R.string.refresh),
+                        tint = InkTheme.colors.onSurface,
+                        enabled = !isSyncing,
+                        onClick = doSync,
+                    )
                     if (subscribeViewModel.rssService.get().addSubscription) {
                         FeedbackIconButton(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = stringResource(R.string.subscribe),
-                            tint = MaterialTheme.colorScheme.onSurface,
+                            tint = InkTheme.colors.onSurface,
                         ) {
                             subscribeViewModel.showDrawer()
                         }
                     }
                 },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor =
-                            MaterialTheme.colorScheme.surfaceColorAtElevation(
-                                topBarTonalElevation.value.dp
-                            )
-                    ),
+                containerColor = InkTheme.colors.background,
             )
         },
         content = {
-            PullToRefreshBox(state = syncingState, isRefreshing = isSyncing, onRefresh = doSync) {
+            PullToRefreshBox(
+                isRefreshing = isSyncing,
+                onRefresh = doSync,
+                // The top bar shows a static "Syncing…" while a sync runs, so the indicator only
+                // confirms that releasing the pull will start one.
+                indicator = { isArmed, _ ->
+                    PullToRefreshDefaults.Indicator(
+                        isArmed = isArmed,
+                        isRefreshing = false,
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                },
+            ) {
                 LazyColumn(modifier = Modifier.fillMaxSize().drawVerticalScrollIndicator(listState), state = listState) {
                     item {
                         DisplayText(text = feedsUiState.account?.name ?: "", desc = "") {
@@ -251,8 +270,8 @@ fun FeedsPage(
                         ) {
                             Text(
                                 text = stringResource(R.string.feeds),
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelLarge,
+                                color = InkTheme.colors.primary,
+                                style = InkTheme.typography.labelLarge,
                             )
                             IconButton(
                                 onClick = {
@@ -267,7 +286,7 @@ fun FeedsPage(
                                         if (hasGroupVisible) Icons.Rounded.UnfoldLess
                                         else Icons.Rounded.UnfoldMore,
                                     contentDescription = stringResource(R.string.unfold_less),
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = InkTheme.colors.primary,
                                 )
                             }
                         }
@@ -287,7 +306,7 @@ fun FeedsPage(
                                             .getOrPut(group.id, groupListExpand::value)
                                             .not()
                                 },
-                                onLongClick = { scope.launch { groupDrawerState.show() } },
+                                onLongClick = { groupDrawerState.show() },
                             ) {
                                 feedsViewModel.changeFilter(
                                     filterState.copy(group = group, feed = null)
@@ -308,7 +327,7 @@ fun FeedsPage(
                                         )
                                         navigationToFlow()
                                     },
-                                    onLongClick = { scope.launch { feedDrawerState.show() } },
+                                    onLongClick = { feedDrawerState.show() },
                                 )
                             }
                         }

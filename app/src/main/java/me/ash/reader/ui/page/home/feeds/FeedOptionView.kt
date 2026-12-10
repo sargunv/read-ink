@@ -11,9 +11,6 @@ import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInBrowser
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,11 +18,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.component.base.RYSelectionChip
 import me.ash.reader.ui.component.base.Subtitle
-import me.ash.reader.ui.theme.palette.alwaysLight
 
 @Composable
 fun FeedOptionView(
@@ -89,12 +89,12 @@ private fun EditableUrl(text: String, onClick: () -> Unit, onLongClick: () -> Un
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         Text(
             modifier =
-                Modifier.clip(MaterialTheme.shapes.small)
+                Modifier.clip(InkTheme.shapes.small)
                     .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                     .padding(horizontal = 4.dp, vertical = 2.dp),
             text = text,
-            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
-            style = MaterialTheme.typography.bodyMedium,
+            color = InkTheme.colors.onSurfaceVariant,
+            style = InkTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -128,7 +128,6 @@ private fun Preset(
                         modifier = Modifier.padding(start = 8.dp).size(20.dp),
                         imageVector = Icons.AutoMirrored.Outlined.Article,
                         contentDescription = stringResource(R.string.parse_full_content),
-                        tint = MaterialTheme.colorScheme.onSurface alwaysLight true,
                     )
                 },
             ) {
@@ -145,7 +144,6 @@ private fun Preset(
                         modifier = Modifier.padding(start = 8.dp).size(20.dp),
                         imageVector = Icons.Outlined.OpenInBrowser,
                         contentDescription = stringResource(R.string.open_in_browser),
-                        tint = MaterialTheme.colorScheme.onSurface alwaysLight true,
                     )
                 },
             ) {
@@ -170,7 +168,6 @@ private fun Preset(
                     modifier = Modifier.padding(start = 8.dp).size(20.dp),
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = stringResource(R.string.allow_notification),
-                    tint = MaterialTheme.colorScheme.onSurface alwaysLight true,
                 )
             },
         ) {
@@ -246,20 +243,18 @@ private fun AddToGroup(
 
 @Composable
 private fun NewGroupButton(onAddNewGroup: () -> Unit, modifier: Modifier) {
-    Box(
-        modifier =
-            modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .clickable { onAddNewGroup() },
-        contentAlignment = Alignment.Center,
+    Surface(
+        onClick = onAddNewGroup,
+        modifier = modifier.size(36.dp),
+        shape = CircleShape,
+        border = BorderStroke(1.dp, InkTheme.colors.outline),
     ) {
-        Icon(
-            modifier = Modifier.size(20.dp),
-            imageVector = Icons.Outlined.Add,
-            contentDescription = stringResource(R.string.create_new_group),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                modifier = Modifier.size(20.dp),
+                imageVector = Icons.Outlined.Add,
+                contentDescription = stringResource(R.string.create_new_group),
+            )
+        }
     }
 }

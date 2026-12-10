@@ -2,21 +2,11 @@ package me.ash.reader.ui.page.home.feeds.subscribe
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.rounded.RssFeed
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
@@ -28,6 +18,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import dev.sargunv.ink.AlertDialog
+import dev.sargunv.ink.FullRefreshEffect
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextButton
 import me.ash.reader.R
 import me.ash.reader.ui.component.FeedIcon
 import me.ash.reader.ui.component.RenameDialog
@@ -38,10 +32,7 @@ import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.roundClick
 import me.ash.reader.ui.page.home.feeds.FeedOptionView
 
-@OptIn(
-    androidx.compose.ui.ExperimentalComposeUiApi::class,
-    ExperimentalAnimationApi::class
-)
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun SubscribeDialog(
     subscribeViewModel: SubscribeViewModel = hiltViewModel(),
@@ -105,62 +96,56 @@ fun SubscribeDialog(
                 )
             },
             text = {
-                AnimatedContent(
-                    targetState = subscribeState,
-                    transitionSpec = {
-                        (slideInHorizontally { width -> width } + fadeIn()).togetherWith(
-                            slideOutHorizontally { width -> -width } + fadeOut()) using null
-                    },
-                    contentKey = { it is SubscribeState.Configure }
-                ) { state ->
-                    when (state) {
-                        is SubscribeState.Input -> {
-                            val errorText = when (state) {
-                                is SubscribeState.Fetching -> ""
-                                is SubscribeState.Idle -> state.errorMessage ?: ""
-                            }
-
-                            ClipboardTextField(
-                                state = state.linkState,
-                                modifier = Modifier.fillMaxWidth(),
-                                readOnly = state is SubscribeState.Fetching,
-                                placeholder = stringResource(R.string.feed_or_site_url),
-                                errorText = errorText,
-                                imeAction = ImeAction.Search,
-                                onConfirm = {
-                                    subscribeViewModel.searchFeed()
-                                },
-                            )
+                // Switching between the URL input and the feed options replaces the dialog's
+                // content, so flash once to clear its ghost.
+                FullRefreshEffect(subscribeState is SubscribeState.Configure)
+                when (val state = subscribeState) {
+                    is SubscribeState.Input -> {
+                        val errorText = when (state) {
+                            is SubscribeState.Fetching -> ""
+                            is SubscribeState.Idle -> state.errorMessage ?: ""
                         }
 
-                        is SubscribeState.Configure -> {
-                            FeedOptionView(
-                                link = state.feedLink,
-                                groups = state.groups,
-                                selectedAllowNotificationPreset = state.notification,
-                                selectedParseFullContentPreset = state.fullContent,
-                                selectedOpenInBrowserPreset = state.browser,
-                                selectedGroupId = state.selectedGroupId,
-                                allowNotificationPresetOnClick = {
-                                    subscribeViewModel.toggleAllowNotificationPreset()
-                                },
-                                parseFullContentPresetOnClick = {
-                                    subscribeViewModel.toggleParseFullContentPreset()
-                                },
-                                openInBrowserPresetOnClick = {
-                                    subscribeViewModel.toggleOpenInBrowserPreset()
-                                },
-                                onGroupClick = {
-                                    subscribeViewModel.selectedGroup(it)
-                                },
-                                onAddNewGroup = {
-                                    subscribeViewModel.showNewGroupDialog()
-                                },
-                            )
-                        }
-
-                        SubscribeState.Hidden -> {}
+                        ClipboardTextField(
+                            state = state.linkState,
+                            modifier = Modifier.fillMaxWidth(),
+                            readOnly = state is SubscribeState.Fetching,
+                            placeholder = stringResource(R.string.feed_or_site_url),
+                            errorText = errorText,
+                            imeAction = ImeAction.Search,
+                            onConfirm = {
+                                subscribeViewModel.searchFeed()
+                            },
+                        )
                     }
+
+                    is SubscribeState.Configure -> {
+                        FeedOptionView(
+                            link = state.feedLink,
+                            groups = state.groups,
+                            selectedAllowNotificationPreset = state.notification,
+                            selectedParseFullContentPreset = state.fullContent,
+                            selectedOpenInBrowserPreset = state.browser,
+                            selectedGroupId = state.selectedGroupId,
+                            allowNotificationPresetOnClick = {
+                                subscribeViewModel.toggleAllowNotificationPreset()
+                            },
+                            parseFullContentPresetOnClick = {
+                                subscribeViewModel.toggleParseFullContentPreset()
+                            },
+                            openInBrowserPresetOnClick = {
+                                subscribeViewModel.toggleOpenInBrowserPreset()
+                            },
+                            onGroupClick = {
+                                subscribeViewModel.selectedGroup(it)
+                            },
+                            onAddNewGroup = {
+                                subscribeViewModel.showNewGroupDialog()
+                            },
+                        )
+                    }
+
+                    SubscribeState.Hidden -> {}
                 }
             },
             confirmButton = {

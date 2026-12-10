@@ -1,8 +1,5 @@
 package me.ash.reader.ui.page.home.feeds.drawer.group
 
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.ModalBottomSheetState
-import androidx.compose.material.ModalBottomSheetValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,7 +19,6 @@ import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.di.MainDispatcher
 import javax.inject.Inject
 
-@OptIn(ExperimentalMaterialApi::class)
 @HiltViewModel
 class GroupOptionViewModel @Inject constructor(
     val rssService: RssService,
@@ -213,7 +209,6 @@ class GroupOptionViewModel @Inject constructor(
     }
 }
 
-@OptIn(ExperimentalMaterialApi::class)
 data class GroupOptionUiState(
     val group: Group? = null,
     val targetGroup: Group? = null,

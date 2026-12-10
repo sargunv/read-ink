@@ -1,6 +1,7 @@
 package me.ash.reader.ui.page.home.feeds.accounts
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.account.Account
 import me.ash.reader.ui.component.base.RYDialog
@@ -61,7 +61,7 @@ fun AccountsTab(
                     Column(
                         modifier =
                             Modifier
-                                .clip(MaterialTheme.shapes.medium)
+                                .clip(InkTheme.shapes.medium)
                                 .clickable {
                                     if (selected) onClickSettings() else onAccountSwitch(account)
                                 }
@@ -76,7 +76,7 @@ fun AccountsTab(
                 Column(
                     modifier =
                         Modifier
-                            .clip(MaterialTheme.shapes.medium)
+                            .clip(InkTheme.shapes.medium)
                             .clickable(onClick = onClickManage)
                             .padding(8.dp)
                 ) {
@@ -102,11 +102,13 @@ private fun IconContainer(
             modifier
                 .size(52.dp)
                 .clip(CircleShape)
-                .background(
+                .then(
                     if (selected) {
-                        MaterialTheme.colorScheme.primaryFixed
+                        Modifier.background(InkTheme.colors.primary)
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
+                        Modifier
+                            .background(InkTheme.colors.surface)
+                            .border(1.dp, InkTheme.colors.outline, CircleShape)
                     }
                 ),
         contentAlignment = Alignment.Center,
@@ -120,8 +122,8 @@ private fun AccountIcon(account: Account, selected: Boolean) {
     val icon = account.type.toIcon().takeIf { it is ImageVector }?.let { it as ImageVector }
     val iconPainter = account.type.toIcon().takeIf { it is Painter }?.let { it as Painter }
     val contentColor =
-        if (selected) MaterialTheme.colorScheme.onPrimaryFixed
-        else MaterialTheme.colorScheme.onSurfaceVariant
+        if (selected) InkTheme.colors.onPrimary
+        else InkTheme.colors.onSurface
 
     if (icon != null) {
         Icon(
@@ -142,7 +144,6 @@ private fun AccountIcon(account: Account, selected: Boolean) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AccountLabel(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -151,8 +152,8 @@ private fun AccountLabel(text: String, modifier: Modifier = Modifier) {
             .width(52.dp),
         textAlign = TextAlign.Center,
         text = text,
-        style = MaterialTheme.typography.bodySmall.merge(fontSize = 11.sp, letterSpacing = 0.sp),
-        color = MaterialTheme.colorScheme.onSurface,
+        style = InkTheme.typography.bodySmall.merge(fontSize = 11.sp, letterSpacing = 0.sp),
+        color = InkTheme.colors.onSurface,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

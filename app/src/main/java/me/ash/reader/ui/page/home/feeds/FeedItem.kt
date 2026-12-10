@@ -7,10 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Badge
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -22,6 +18,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import dev.sargunv.ink.Badge
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
 import kotlinx.coroutines.launch
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.ui.component.FeedIcon
@@ -72,26 +72,25 @@ private fun FeedItemImpl(
                 Text(
                     modifier = Modifier.padding(start = 12.dp, end = 6.dp),
                     text = feed.name,
-                    style = MaterialTheme.typography.labelLarge.merge(
+                    style = InkTheme.typography.labelLarge.merge(
                         lineHeight = 20.sp,
                         lineHeightStyle = LineHeightStyle(
                             trim = LineHeightStyle.Trim.Both,
                             alignment = LineHeightStyle.Alignment.Center
                         )
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = InkTheme.colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (feed.important != 0) {
                 Badge(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.outline,
+                    containerColor = InkTheme.colors.surfaceVariant,
                     content = {
                         Text(
                             text = feed.important.toString(),
-                            style = MaterialTheme.typography.labelSmall
+                            style = InkTheme.typography.labelSmall
                         )
                     },
                 )
@@ -130,7 +129,7 @@ fun FeedItem(
 @Preview
 @Composable
 private fun Preview() {
-    MaterialTheme {
+    InkTheme {
         Surface {
             FeedItemImpl(
                 feed = Feed(

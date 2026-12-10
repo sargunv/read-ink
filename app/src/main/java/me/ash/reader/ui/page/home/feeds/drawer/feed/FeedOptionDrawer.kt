@@ -9,15 +9,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.material.ExperimentalMaterialApi
-import dev.sargunv.ink.SheetState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CreateNewFolder
-import dev.sargunv.ink.rememberSheetState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,7 +20,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import kotlinx.coroutines.launch
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.SheetState
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.rememberSheetState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
@@ -52,16 +49,13 @@ fun FeedOptionDrawer(
     val view = LocalView.current
     val openLink = LocalOpenLink.current
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
-    val scope = rememberCoroutineScope()
     val feedOptionUiState = feedOptionViewModel.feedOptionUiState.collectAsStateValue()
     val feed = feedOptionUiState.feed
     val toastString = stringResource(R.string.rename_toast, feedOptionUiState.newName)
 
 
     BackHandler(drawerState.isVisible) {
-        scope.launch {
-            drawerState.hide()
-        }
+        drawerState.hide()
     }
 
     BottomDrawer(
@@ -84,8 +78,8 @@ fun FeedOptionDrawer(
                             }
                         },
                         text = feed?.name ?: stringResource(R.string.unknown),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = InkTheme.typography.headlineSmall,
+                        color = InkTheme.colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -142,11 +136,11 @@ fun FeedOptionDrawer(
 
     DeleteFeedDialog(
         feedName = feed?.name ?: "",
-        onConfirm = { scope.launch { drawerState.hide() } })
+        onConfirm = { drawerState.hide() })
 
     ClearFeedDialog(
         feedName = feed?.name ?: "",
-        onConfirm = { scope.launch { drawerState.hide() } })
+        onConfirm = { drawerState.hide() })
 
     TextFieldDialog(
         visible = feedOptionUiState.newGroupDialogVisible,
@@ -176,7 +170,7 @@ fun FeedOptionDrawer(
         },
         onConfirm = {
             feedOptionViewModel.renameFeed()
-            scope.launch { drawerState.hide() }
+            drawerState.hide()
             context.showToast(toastString)
         }
     )
@@ -192,7 +186,7 @@ fun FeedOptionDrawer(
         },
         onConfirm = {
             feedOptionViewModel.changeFeedUrl()
-            scope.launch { drawerState.hide() }
+            drawerState.hide()
         }
     )
 }

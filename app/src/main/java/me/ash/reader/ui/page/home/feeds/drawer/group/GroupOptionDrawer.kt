@@ -2,23 +2,17 @@ package me.ash.reader.ui.page.home.feeds.drawer.group
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInBrowser
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,9 +22,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.foundation.layout.FlowRow
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.SheetState
+import dev.sargunv.ink.Text
 import dev.sargunv.ink.rememberSheetState
-import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.component.RenameDialog
@@ -47,15 +43,12 @@ fun GroupOptionDrawer(
     content: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val groupOptionUiState = viewModel.groupOptionUiState.collectAsStateValue()
     val group = groupOptionUiState.group
     val toastString = stringResource(R.string.rename_toast, groupOptionUiState.newName)
 
     BackHandler(drawerState.isVisible) {
-        scope.launch {
-            drawerState.hide()
-        }
+        drawerState.hide()
     }
 
     BottomDrawer(
@@ -70,7 +63,7 @@ fun GroupOptionDrawer(
                     Icon(
                         imageVector = Icons.Outlined.Folder,
                         contentDescription = group?.name ?: stringResource(R.string.unknown),
-                        tint = MaterialTheme.colorScheme.secondary,
+                        tint = InkTheme.colors.onSurface,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
@@ -80,8 +73,8 @@ fun GroupOptionDrawer(
                             }
                         },
                         text = group?.name ?: stringResource(R.string.unknown),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        style = InkTheme.typography.headlineSmall,
+                        color = InkTheme.colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -96,8 +89,8 @@ fun GroupOptionDrawer(
                     ) {
                         Text(
                             text = stringResource(R.string.group_option_tips),
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
-                            style = MaterialTheme.typography.bodyMedium,
+                            color = InkTheme.colors.onSurfaceVariant,
+                            style = InkTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -130,22 +123,22 @@ fun GroupOptionDrawer(
 
     ClearGroupDialog(
         groupName = group?.name ?: "",
-        onConfirm = { scope.launch { drawerState.hide() } })
+        onConfirm = { drawerState.hide() })
     DeleteGroupDialog(
         groupName = group?.name ?: "",
-        onConfirm = { scope.launch { drawerState.hide() } })
+        onConfirm = { drawerState.hide() })
     AllAllowNotificationDialog(
         groupName = group?.name ?: "",
-        onConfirm = { scope.launch { drawerState.hide() } })
+        onConfirm = { drawerState.hide() })
     AllParseFullContentDialog(
         groupName = group?.name ?: "",
-        onConfirm = { scope.launch { drawerState.hide() } })
+        onConfirm = { drawerState.hide() })
     AllOpenInBrowserDialog(
         groupName = group?.name ?: "",
-        onConfirm = { scope.launch { drawerState.hide() } })
+        onConfirm = { drawerState.hide() })
     AllMoveToGroupDialog(
         groupName = group?.name ?: "",
-        onConfirm = { scope.launch { drawerState.hide() } })
+        onConfirm = { drawerState.hide() })
     RenameDialog(
         visible = groupOptionUiState.renameDialogVisible,
         value = groupOptionUiState.newName,
@@ -157,7 +150,7 @@ fun GroupOptionDrawer(
         },
         onConfirm = {
             viewModel.rename()
-            scope.launch { drawerState.hide() }
+            drawerState.hide()
             context.showToast(toastString)
         }
     )

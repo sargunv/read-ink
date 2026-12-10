@@ -1,6 +1,5 @@
 package me.ash.reader.ui.page.home.feeds.drawer.group
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,13 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.OpenInBrowser
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import dev.sargunv.ink.AlertDialog
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.OutlinedButton
+import dev.sargunv.ink.RadioButton
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.interaction.alphaIndicationSelectable
@@ -43,7 +42,6 @@ private fun SingleChoiceItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
@@ -52,12 +50,12 @@ private fun SingleChoiceItem(
                 .padding(vertical = 8.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null, interactionSource = interactionSource)
+        RadioButton(selected = selected, onClick = null)
         Spacer(modifier = Modifier.width(12.dp))
         Column {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(title, style = InkTheme.typography.titleMedium)
             description?.let {
-                Text(it, modifier = Modifier, style = MaterialTheme.typography.bodySmall)
+                Text(it, modifier = Modifier, style = InkTheme.typography.bodySmall)
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
