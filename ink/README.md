@@ -2,29 +2,22 @@
 
 An e-ink design system for Jetpack Compose, built for Onyx Boox devices.
 
-`ink` is a small component library on Compose Foundation, with an API shaped
-like Material 3 (`InkTheme.colors`, `Text`, `Button`, `Scaffold`, ...), but with
-e-ink idioms built in: a monochrome palette, borders instead of shadows, no
-animation, and popups that the panel can redraw on their own. It does not depend
-on any Material artifact.
+`ink` is a small component library on Compose Foundation implementing **Paper**,
+an e-ink design system that treats the screen as a printed page you can touch:
+content is never boxed, type and whitespace carry the hierarchy, and controls
+look the way they do on Kindle, Kobo and reMarkable. The full spec, with every
+token and component size, is [docs/paper.md](../docs/paper.md). The API is
+shaped like Material 3 (`InkTheme.colors`, `Text`, `LocalContentColor`, ...),
+but the components and visuals come from Paper. It does not depend on any
+Material artifact.
 
-> **Transition.** The components documented below now live in
-> `dev.sargunv.ink.legacy` (internals in `dev.sargunv.ink.legacy.internal`), so
-> that apps keep compiling while their screens move to the Paper design system,
-> which is being built in `dev.sargunv.ink`. The e-ink panel layer
-> (`InkDisplay`, `LocalInkDisplay`, `dev.sargunv.ink.internal.epd`, the window
-> setup and the press indication in `dev.sargunv.ink.internal`) is shared by
-> both.
-
-On Boox devices it drives the panel through the Onyx SDK
-(`com.onyx.android.sdk:onyxsdk-device`). On any other device the panel calls are
-no-ops, so the same UI runs on phones and emulators.
-
-The behaviors under [E-ink behavior](#e-ink-behavior) mirror what panel traces
-of Onyx's own apps show: they leave refreshing to the system and the user's
-per-app E-ink settings, never flash on navigation, dialogs or menus, and keep
-transient UI in static windows of its own. See
-[docs/boox-epd.md](../docs/boox-epd.md) for the traces.
+> **Transition.** Paper is being built in `dev.sargunv.ink` (so far: the theme,
+> tokens, fonts, `Text`, `Icon` and the layout primitives). The previous
+> components live in `dev.sargunv.ink.legacy` (see
+> [Legacy components](#legacy-components)) until every screen of the app has
+> moved. The e-ink panel layer (`InkDisplay`, `LocalInkDisplay`,
+> `dev.sargunv.ink.internal.epd`, the window setup and the press indication in
+> `dev.sargunv.ink.internal`) is shared by both.
 
 ## Setup
 
@@ -50,15 +43,44 @@ Wrap the app's content in `InkTheme`:
 
 ```kotlin
 setContent {
-  InkTheme(colors = if (dark) darkInkColors() else lightInkColors()) {
-    Scaffold(topBar = { TopAppBar(title = { Text("Inbox") }) }) { padding ->
-      LazyColumn(contentPadding = padding) { /* ... */ }
+  InkTheme(colors = if (dark) darkInk() else lightInk()) {
+    Box(Modifier.fillMaxSize().background(InkTheme.colors.paper)) {
+      Text("Technology", style = InkTheme.type.title)
     }
   }
 }
 ```
 
-## Theme
+## Paper theme and tokens
+
+| API                                                          | Notes                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `InkTheme(colors, type, stroke)`                             | Nest it to override part of the theme; parameters default to the enclosing values. Draws nothing: give screens a `paper` background.                                                                                                                                                          |
+| `InkTheme.colors` / `.type` / `.stroke` / `.space` / `.size` | Read the current values, like `MaterialTheme`.                                                                                                                                                                                                                                                |
+| `InkColors`, `lightInk()`, `darkInk()`                       | `ink`, `ink2` (secondary text), `line` (hairlines), `rule` (under bars), `paper`, `wash` (empty image slots), all on panel gray levels. Dark is a straight inversion with dim hairlines. `inverted()` gives the colors inside a pressed element.                                              |
+| `InkType`                                                    | Paper's roles: reading (`title`, `head`, `headRead`, `group`, `entry`, `body`, `dek`, `display`) and interface (`rowTitle`, `item`, `label`, `action`, `divider`, `meta`, `source`, `tool`, `caption`, `aa`), plus `codeText`. Families are injected; `boldShift` for a reader's bolder text. |
+| `InkFonts`                                                   | The bundled families (see [Fonts](#fonts)).                                                                                                                                                                                                                                                   |
+| `InkStroke`, `InkStroke.forDensity()`                        | Hairline, rule, tab underline and icon strokes in whole device pixels (1, 2, 6, 3 on a Palma), with `Dp` getters for layout.                                                                                                                                                                  |
+| `InkSpace`, `InkSize`                                        | Gutter 24, rule overhang 12 and the other spacings; targets, bars, rows and controls, and glyph sizes that land on whole pixels.                                                                                                                                                              |
+| `LocalIconStroke`                                            | The bar-size glyph stroke in px, for icon sets.                                                                                                                                                                                                                                               |
+| `LocalContentColor`, `LocalTextStyle`, `ProvideTextStyle`    | Content color and text style propagation. The default style is `type.item`.                                                                                                                                                                                                                   |
+| `InvertedScope(inverted)`                                    | Draws a pressed element's content in paper on ink, without blending.                                                                                                                                                                                                                          |
+| `Text`, `Icon`                                               | Read the theme. `Icon` draws an `ImageVector` at `size.icon` (24 grid units of whole pixels) unless told otherwise.                                                                                                                                                                           |
+
+## Layout primitives
+
+| API                                   | Use                                                                                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Modifier.pixelSnap(minHeight)`       | A row's minimum height rounded up to whole device pixels (Compose rounds to nearest), so every hairline after it lands on a pixel.                                |
+| `Modifier.rowBoundary()`              | Registers a visible row's edges in the window's `LocalRowBoundaries`, so a popup can move its top edge to a boundary between rows (`RowBoundaries.snapUp`).       |
+| `Modifier.invertedBlock(inverted, …)` | A pressed or selected row's block within its rule extent, covering its own hairline and the previous row's. Pair it with `InvertedScope` and `indication = null`. |
+| `Modifier.touchTarget(48.dp)`         | Grows a control to a 48 dp touch target without drawing anything.                                                                                                 |
+
+## Legacy components
+
+The pre-Paper API, in `dev.sargunv.ink.legacy`. Do not use it for new screens.
+
+### Theme
 
 | API                                                                          | Notes                                                                                                                                                                                                                                                                         |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,7 +91,7 @@ setContent {
 | `InkShapes`                                                                  | `extraSmall` to `extraLarge`, 2 to 12 dp radii.                                                                                                                                                                                                                               |
 | `LocalContentColor`, `LocalTextStyle`, `ProvideTextStyle`, `contentColorFor` | Content color and text style propagation, set by containers.                                                                                                                                                                                                                  |
 
-## Components
+### Components
 
 | Component                                                                       | E-ink behavior                                                                                                                                                                 |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -234,8 +256,8 @@ Regular. `scripts/build_fonts.py` rebuilds every file from these releases.
 ## Module rules
 
 - Compose Foundation, UI and Runtime, plus androidx.core, the Onyx SDK and
-  HiddenApiBypass. No Material, Material 3 or material-icons dependency; the few
-  glyphs components need are drawn in `internal/InkGlyphs.kt`.
+  HiddenApiBypass. No Material, Material 3 or material-icons dependency; Paper's
+  glyphs are ink's own icon set.
 - Apps never call `EpdController`. The Onyx SDK stays behind the internal `Epd`
   interface in `internal/epd`, and every call is wrapped so a firmware change
   cannot crash the app.
@@ -254,3 +276,29 @@ end: scrolling and screen changes make no panel calls, menus and dialogs only
 toggle REGAL, an explicit full refresh waits for the panel and flashes once, and
 taps inside a bottom sheet do not close it. One test runs on API 28 for the
 press feedback fallback.
+
+### Screenshots
+
+Composables can be rendered to PNG on the JVM at the BOOX Palma's exact size and
+density (824x1648 px, density 1.875), with
+[Roborazzi](https://github.com/takahirom/roborazzi) on Robolectric's native
+graphics, and compared with Paper's mockups (`design/paper2/png`, rendered at
+the same size). Write a test like `screenshot/FoundationsScreenshotTest.kt`,
+which uses `capturePalma(name) { ... }` from `screenshot/Palma.kt`, then:
+
+```sh
+# Render every screenshot test to ink/build/outputs/roborazzi/<name>.png
+mise x -- ./gradlew :ink:recordRoborazziDebug
+# One test class
+mise x -- ./gradlew :ink:recordRoborazziDebug --tests '*FoundationsScreenshotTest*'
+# Diff against a mockup: put it where the screenshot goes, then compare.
+# Writes <name>_compare.png (reference | new | diff) next to it.
+cp design/paper2/png/01-foundations.png ink/build/outputs/roborazzi/paper-foundations.png
+mise x -- ./gradlew :ink:compareRoborazziDebug --tests '*FoundationsScreenshotTest*'
+```
+
+A plain `testDebugUnitTest` composes the screenshot tests but writes nothing.
+Screenshots render the bundled fonts, not a fallback;
+`bundledFontsRenderInsteadOfAFallback` checks it. Robolectric's text
+rasterization is close to the device's but not identical, so check final details
+on the panel.

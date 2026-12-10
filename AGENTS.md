@@ -7,6 +7,10 @@ Background on how Boox devices drive the e-ink panel, and the refresh idioms the
 UI should follow, is in [docs/boox-epd.md](docs/boox-epd.md). Read it before
 touching UI or refresh behavior.
 
+The UI follows Paper, the approved e-ink design system specified in
+[docs/paper.md](docs/paper.md) and implemented by `:ink`. Read it before
+building or changing a screen or component.
+
 ## Project map
 
 ```
@@ -21,7 +25,7 @@ ink/                      e-ink design system (Android library, package dev.sarg
   src/main/kotlin/dev/sargunv/ink/            public theme and components
   src/main/kotlin/dev/sargunv/ink/internal/   EPD wrapper, window setup, indication
   src/main/kotlin/dev/sargunv/ink/legacy/     pre-Paper components, until every screen is ported
-docs/                     Read Ink design notes (boox-epd.md)
+docs/                     Read Ink design notes (boox-epd.md, paper.md)
 fastlane/                 upstream store metadata
 gradle/libs.versions.toml dependency versions
 signature/                debug keystore (committed upstream)
@@ -42,6 +46,9 @@ it uses the pinned JDK.
 - `mise x -- ./gradlew :app:testGithubDebugUnitTest`: run unit tests
 - `mise x -- ./gradlew :ink:assembleDebug :ink:testDebugUnitTest`: build and
   test the ink design system (Robolectric)
+- `mise x -- ./gradlew :ink:recordRoborazziDebug`: render ink's screenshot tests
+  at the Palma's size to `ink/build/outputs/roborazzi/` (see
+  [ink/README.md](ink/README.md#screenshots))
 
 Upstream files (`app/`, root Gradle scripts, translated READMEs, fastlane
 metadata) are excluded from dprint so upstream merges stay clean. Edits there
