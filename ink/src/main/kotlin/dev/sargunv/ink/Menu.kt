@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -46,6 +47,20 @@ public object MenuDefaults {
   /** 216 dp, the narrowest a menu gets. */
   public val MinWidth: Dp = 216.dp
 
+  /**
+   * The narrowest a menu at [anchor] gets by default, so the menus of an app line up with the page
+   * the way Paper draws them: 256 dp for an overflow menu ([MenuAnchor.BelowTabsAtEnd]) and a
+   * long-press menu ([MenuAnchor.BelowRowAtBlockStart]), which then reads as one shape with its
+   * inverted row; 240 dp for a menu of values ([MenuAnchor.BelowValueRowAtRuleEnd]). A menu with
+   * longer items still grows to [MaxWidth].
+   */
+  public fun minWidth(anchor: MenuAnchor): Dp =
+    when (anchor) {
+      MenuAnchor.BelowValueRowAtRuleEnd -> 240.dp
+      MenuAnchor.BelowTabsAtEnd,
+      is MenuAnchor.BelowRowAtBlockStart -> 256.dp
+    }
+
   /** 256 dp, the widest a menu gets; longer items are cut with an ellipsis. */
   public val MaxWidth: Dp = 256.dp
 
@@ -69,15 +84,16 @@ public object MenuDefaults {
  * The menu is paper with a 2 px [InkColors.ink] border and nothing else: no halo, no shadow, no
  * dim, no animation. Its window is exactly the size of its border box, so opening and closing it
  * redraws only that rectangle of the panel, and the page behind stays as it was (the border may
- * cross page text, as Kobo's dropdown does). It is as wide as its longest item, between
- * [MenuDefaults.MinWidth] and [MenuDefaults.MaxWidth], with [InkSpace.menuPadding] of paper inside
- * the border at the top and bottom. REGAL is off while it is open.
+ * cross page text, as Kobo's dropdown does). It is as wide as its longest item, between [minWidth]
+ * (by default [MenuDefaults.minWidth] for the anchor) and [MenuDefaults.MaxWidth], with
+ * [InkSpace.menuPadding] of paper inside the border at the top and bottom. REGAL is off while it is
+ * open.
  *
- * A menu replaces Android's choice dialog (a value row opens a menu with a [MenuItemEnd.Check] on
- * the current value) and its options sheet (a long-press opens a menu of actions; switches belong
- * on a page). Group items with [MenuDivider], and put a [MenuLabel] over a group when it saves
- * repeating words. An item that opens another step ends its text in "…". The menu does not dismiss
- * itself when an item is chosen: close it in the item's `onClick`.
+ * A menu replaces Android's choice dialog (a value row opens a menu of [ChoiceMenuItem]s, with a
+ * check on the current value) and its options sheet (a long-press opens a menu of actions; switches
+ * belong on a page). Group items with [MenuDivider], and put a [MenuLabel] over a group when it
+ * saves repeating words. An item that opens another step ends its text in "…". The menu does not
+ * dismiss itself when an item is chosen: close it in the item's `onClick`.
  *
  * With [LocalPopupPolicy]'s [PopupPolicy.flashOnShow], the menu's rectangle gets one full refresh
  * once it has drawn.
@@ -86,6 +102,7 @@ public object MenuDefaults {
  * @param onDismissRequest called when the user taps outside the menu or presses back.
  * @param anchor where the menu hangs from the layout this is called from.
  * @param modifier the [Modifier] for the menu's border box.
+ * @param minWidth the narrowest the menu gets.
  * @param scrollState the scroll state of a menu taller than the screen.
  * @param content the menu's items.
  */
@@ -95,6 +112,7 @@ public fun Menu(
   onDismissRequest: () -> Unit,
   anchor: MenuAnchor,
   modifier: Modifier = Modifier,
+  minWidth: Dp = MenuDefaults.minWidth(anchor),
   scrollState: ScrollState = rememberScrollState(),
   content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -108,7 +126,7 @@ public fun Menu(
     onDismissRequest = onDismissRequest,
     flashOnShow = LocalPopupPolicy.current.flashOnShow,
   ) {
-    MenuBox(modifier, scrollState, content)
+    MenuBox(modifier, minWidth, scrollState, content)
   }
 }
 
@@ -116,6 +134,7 @@ public fun Menu(
 @Composable
 internal fun MenuBox(
   modifier: Modifier = Modifier,
+  minWidth: Dp = MenuDefaults.MinWidth,
   scrollState: ScrollState = rememberScrollState(),
   content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -123,7 +142,7 @@ internal fun MenuBox(
   val stroke = InkTheme.stroke
   Column(
     modifier
-      .widthIn(MenuDefaults.MinWidth, MenuDefaults.MaxWidth)
+      .widthIn(minWidth, MenuDefaults.MaxWidth)
       .width(IntrinsicSize.Max)
       .borderPx(stroke.rulePx, colors.ink, colors.paper)
       .padding(stroke.rule)
@@ -171,11 +190,9 @@ public fun MenuItem(
   interactionSource: MutableInteractionSource? = null,
 ) {
   val source = interactionSource ?: remember { MutableInteractionSource() }
-  val pressed by source.collectIsHeldPressedAsState()
-  val ink = InkTheme.colors.ink
-  Row(
+  MenuItemLayout(
+    text,
     modifier
-      .fillMaxWidth()
       .then(if (end == MenuItemEnd.Check) Modifier.semantics { selected = true } else Modifier)
       .clickable(
         interactionSource = source,
@@ -183,7 +200,63 @@ public fun MenuItem(
         enabled = enabled,
         role = Role.Button,
         onClick = onClick,
-      )
+      ),
+    end,
+    enabled,
+    source,
+  )
+}
+
+/**
+ * One value in a menu of values (a value row's menu): a [MenuItem] with a [MenuItemEnd.Check] while
+ * [selected], announced by accessibility services as one of a set of choices.
+ *
+ * @param text the value, on one line.
+ * @param selected whether this is the current value.
+ * @param onClick called when the value is chosen. Close the menu here.
+ * @param modifier the [Modifier] for the item.
+ * @param enabled whether the value can be chosen.
+ * @param interactionSource an optional source of the item's interactions, for observing them.
+ */
+@Composable
+public fun ChoiceMenuItem(
+  text: String,
+  selected: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  interactionSource: MutableInteractionSource? = null,
+) {
+  val source = interactionSource ?: remember { MutableInteractionSource() }
+  MenuItemLayout(
+    text,
+    modifier.selectable(
+      selected = selected,
+      interactionSource = source,
+      indication = null,
+      enabled = enabled,
+      role = Role.RadioButton,
+      onClick = onClick,
+    ),
+    if (selected) MenuItemEnd.Check else null,
+    enabled,
+    source,
+  )
+}
+
+@Composable
+private fun MenuItemLayout(
+  text: String,
+  modifier: Modifier,
+  end: MenuItemEnd?,
+  enabled: Boolean,
+  source: MutableInteractionSource,
+) {
+  val pressed by source.collectIsHeldPressedAsState()
+  val ink = InkTheme.colors.ink
+  Row(
+    modifier
+      .fillMaxWidth()
       .then(if (pressed) Modifier.background(ink) else Modifier)
       .pixelSnap(InkTheme.size.menuItem)
       .padding(start = MenuDefaults.ItemStartPadding, end = MenuDefaults.ItemEndPadding),
@@ -216,7 +289,7 @@ public fun MenuItem(
               label,
               Modifier.padding(start = MenuDefaults.ItemEndGap),
               color = colors.ink2,
-              style = InkTheme.type.meta.copy(fontFeatureSettings = InkType.TabularFigures),
+              style = InkTheme.type.meta,
               maxLines = 1,
             )
           }

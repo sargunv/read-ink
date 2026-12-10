@@ -48,7 +48,7 @@ public sealed interface MenuAnchor {
    *   [invertedBlock].
    */
   public data class BelowRowAtBlockStart(
-    val blockStart: Dp = 12.dp,
+    val blockStart: Dp = InkSpaceDefaults.ruleInset,
     val blockBottom: Dp = 0.dp,
   ) : MenuAnchor
 
