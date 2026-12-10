@@ -209,8 +209,8 @@ SDK reported failure), or `-> SKIPPED` with the reason: `no Onyx panel` on other
 devices, so the idioms can be checked on an emulator too, or `blocked` when the
 framework method behind it is unreachable.
 
-Ink detects the panel once, on a background thread at process start (an
-`androidx.startup` initializer). On a Boox, loading the Onyx SDK there logs a
+Ink detects the panel once, on a background thread at process start (from a
+content provider in its manifest). On a Boox, loading the Onyx SDK there logs a
 burst of expected errors from the SDK's `ReflectUtil`, on a thread named
 `InkEpdDetect`: `reflect bootstrap failed` (`VMRuntime.setHiddenApiExemptions`,
 which ink replaces with HiddenApiBypass) and `ClassNotFoundException` stack
@@ -230,10 +230,9 @@ one where every method is unreachable, every call is skipped as `blocked` and
 
 ## Module rules
 
-- Compose Foundation, UI and Runtime, plus androidx.core, androidx.startup, the
-  Onyx SDK and HiddenApiBypass. No Material, Material 3 or material-icons
-  dependency; the few glyphs components need are drawn in
-  `internal/InkGlyphs.kt`.
+- Compose Foundation, UI and Runtime, plus androidx.core, the Onyx SDK and
+  HiddenApiBypass. No Material, Material 3 or material-icons dependency; the few
+  glyphs components need are drawn in `internal/InkGlyphs.kt`.
 - Apps never call `EpdController`. The Onyx SDK stays behind the internal `Epd`
   interface in `internal/epd`, and every call is wrapped so a firmware change
   cannot crash the app.

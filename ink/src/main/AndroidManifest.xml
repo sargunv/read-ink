@@ -29,13 +29,8 @@
     <application tools:remove="android:allowBackup">
         <!-- Detects the e-ink panel off the main thread at process start. -->
         <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
-            android:exported="false"
-            tools:node="merge">
-            <meta-data
-                android:name="dev.sargunv.ink.internal.epd.EpdInitializer"
-                android:value="androidx.startup" />
-        </provider>
+            android:name="dev.sargunv.ink.internal.epd.EpdDetectProvider"
+            android:authorities="${applicationId}.ink-epd-detect"
+            android:exported="false" />
     </application>
 </manifest>

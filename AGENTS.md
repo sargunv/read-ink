@@ -49,9 +49,9 @@ style, 100 columns).
 
 ## Project invariants
 
-- `ink/` depends on Compose Foundation, UI and Runtime (plus androidx.core,
-  androidx.startup, the Onyx SDK and HiddenApiBypass): no Material, Material 3
-  or material-icons artifact, even transitively in release.
+- `ink/` depends on Compose Foundation, UI and Runtime (plus androidx.core, the
+  Onyx SDK and HiddenApiBypass): no Material, Material 3 or material-icons
+  artifact, even transitively in release.
 - `ink/` contains original code only, with no Read You code and nothing copied
   from decompiled Onyx sources, and no Read You concepts or strings, so it can
   be extracted and relicensed. See [ink/README.md](ink/README.md).
