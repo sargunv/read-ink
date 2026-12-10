@@ -1,8 +1,6 @@
 package dev.sargunv.ink
 
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,26 +10,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
-import androidx.compose.ui.node.DrawModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.currentValueOf
-import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.platform.InspectorInfo
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -41,11 +22,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.icons.InkIcons
-import dev.sargunv.ink.internal.collectIsHeldPressedAsState
-import kotlin.math.roundToInt
+import dev.sargunv.ink.internal.RowFrame
 
 /**
  * What the end of a [SettingsRow] shows, which says what tapping the row does. Paper's settings
@@ -266,137 +245,6 @@ public object SettingsRowDefaults {
       end is SettingsRowEnd.Check || end is SettingsRowEnd.Radio -> size.choiceRow
       else -> size.settingsRow
     }
-  }
-}
-
-// ---------------------------------------------------------------------------------------------
-// The frame every Paper row shares: pixel-snapped height, a registered row boundary, the hairline
-// at its bottom, the inverted block within the rule extent, and the press handling that drives it.
-
-/**
- * Lays out [content] as one of Paper's full-width rows. [content] gets the row's minimum height
- * (center it vertically) and is drawn in an [InvertedScope] while the row is pressed or [inverted].
- */
-@Composable
-internal fun RowFrame(
-  modifier: Modifier,
-  minHeight: Dp,
-  onClick: (() -> Unit)?,
-  onLongClick: (() -> Unit)?,
-  enabled: Boolean,
-  inverted: Boolean,
-  role: Role?,
-  blockStart: Dp,
-  hairline: Boolean,
-  hairlineStart: Dp,
-  onBlockPlaced: ((IntRect) -> Unit)?,
-  interactionSource: MutableInteractionSource?,
-  blockBottom: Dp = 0.dp,
-  content: @Composable () -> Unit,
-) {
-  val source = interactionSource ?: remember { MutableInteractionSource() }
-  val pressed by source.collectIsHeldPressedAsState()
-  val shown = inverted || (pressed && enabled && onClick != null)
-  val ruleInset = InkTheme.space.ruleInset
-  val clickable =
-    if (onClick != null) {
-      Modifier.combinedClickable(
-        interactionSource = source,
-        // The row draws its own pressed state; the theme's would invert it a second time.
-        indication = null,
-        enabled = enabled,
-        role = role,
-        onLongClick = onLongClick,
-        onClick = onClick,
-      )
-    } else {
-      Modifier
-    }
-  Box(
-    modifier
-      .fillMaxWidth()
-      .pixelSnap(minHeight)
-      .rowBoundary()
-      .blockPlacement(onBlockPlaced, blockStart, ruleInset, blockBottom)
-      .rowHairline(visible = hairline && !shown, start = hairlineStart, end = ruleInset)
-      .invertedBlock(shown, start = blockStart, end = ruleInset, bottom = blockBottom)
-      .then(clickable),
-    propagateMinConstraints = true,
-  ) {
-    InvertedScope(shown, content)
-  }
-}
-
-@Composable
-private fun Modifier.blockPlacement(
-  onBlockPlaced: ((IntRect) -> Unit)?,
-  start: Dp,
-  end: Dp,
-  bottom: Dp,
-): Modifier {
-  if (onBlockPlaced == null) return this
-  val density = LocalDensity.current
-  val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
-  var last by remember { mutableStateOf<IntRect?>(null) }
-  return onGloballyPositioned { coordinates ->
-    val origin = coordinates.positionInWindow()
-    val startPx = with(density) { start.roundToPx() }
-    val endPx = with(density) { end.roundToPx() }
-    val left = origin.x.roundToInt() + if (ltr) startPx else endPx
-    val right = origin.x.roundToInt() + coordinates.size.width - if (ltr) endPx else startPx
-    val top = origin.y.roundToInt()
-    val blockBottom = top + coordinates.size.height - with(density) { bottom.roundToPx() }
-    val rect = IntRect(left, top, right, blockBottom)
-    if (rect != last) {
-      last = rect
-      onBlockPlaced(rect)
-    }
-  }
-}
-
-/**
- * Draws a row's hairline: [InkStroke.hairlinePx] of [InkColors.line] along the bottom edge, from
- * [start] to [end] in from the row's sides (mirrored in right-to-left layouts), under the content.
- */
-internal fun Modifier.rowHairline(visible: Boolean, start: Dp, end: Dp): Modifier =
-  this then RowHairlineElement(visible, start, end)
-
-private data class RowHairlineElement(val visible: Boolean, val start: Dp, val end: Dp) :
-  ModifierNodeElement<RowHairlineNode>() {
-  override fun create() = RowHairlineNode(visible, start, end)
-
-  override fun update(node: RowHairlineNode) {
-    node.visible = visible
-    node.start = start
-    node.end = end
-    node.invalidateDraw()
-  }
-
-  override fun InspectorInfo.inspectableProperties() {
-    name = "rowHairline"
-    properties["visible"] = visible
-    properties["start"] = start
-    properties["end"] = end
-  }
-}
-
-private class RowHairlineNode(var visible: Boolean, var start: Dp, var end: Dp) :
-  Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
-  override fun ContentDrawScope.draw() {
-    if (visible) {
-      val ltr = layoutDirection == LayoutDirection.Ltr
-      val left = (if (ltr) start else end).roundToPx().toFloat()
-      val right = size.width - (if (ltr) end else start).roundToPx()
-      val px = (currentValueOf(LocalInkStroke) ?: InkStroke.forDensity(this)).hairlinePx.toFloat()
-      if (right > left) {
-        drawRect(
-          color = currentValueOf(LocalInkColors).line,
-          topLeft = Offset(left, size.height - px),
-          size = Size(right - left, px),
-        )
-      }
-    }
-    drawContent()
   }
 }
 

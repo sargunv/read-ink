@@ -27,11 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCompositionContext
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -472,23 +467,6 @@ internal class PopupHost(private val parentView: View, initial: PopupWindowPrope
     backCallback = null
   }
 }
-
-/**
- * Draws a border [widthPx] whole device pixels wide just inside the element's edges, and fills the
- * inside with [fill] if it is specified. Paper's popups and buttons have square corners and an edge
- * that never straddles pixels.
- */
-internal fun Modifier.borderPx(widthPx: Int, color: Color, fill: Color = Color.Unspecified) =
-  drawBehind {
-    if (fill.isSpecified) drawRect(fill)
-    val w = widthPx.toFloat()
-    val width = size.width
-    val height = size.height
-    drawRect(color, Offset.Zero, Size(width, w))
-    drawRect(color, Offset(0f, height - w), Size(width, w))
-    drawRect(color, Offset(0f, w), Size(w, height - 2 * w))
-    drawRect(color, Offset(width - w, w), Size(w, height - 2 * w))
-  }
 
 /**
  * The popup window of a menu: focusable (back dismisses it), modal, and dismissed by a touch

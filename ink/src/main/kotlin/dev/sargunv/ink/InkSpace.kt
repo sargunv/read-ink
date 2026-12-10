@@ -163,3 +163,6 @@ internal constructor(public val icon: Dp, public val iconInline: Dp, public val 
     }
   }
 }
+
+/** Paper's fixed spacing, for code that has no composition to read [InkTheme.space] from. */
+internal val InkSpaceDefaults = InkSpace()

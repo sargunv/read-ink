@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.icons.InkIcons
+import dev.sargunv.ink.internal.RowFrame
 
 /**
  * A row of a table of contents, as on Kobo's collections list: a name and its count, the whole row
@@ -252,11 +253,7 @@ public object ContentsRowDefaults {
 
   /** The text a row shows for [count]: null for zero or less, "999+" above [MaxCount]. */
   public fun formatCount(count: Int): String? =
-    when {
-      count <= 0 -> null
-      count > MaxCount -> "$MaxCount+"
-      else -> count.toString()
-    }
+    dev.sargunv.ink.internal.formatCount(count, MaxCount)
 }
 
 @Preview(widthDp = 440)

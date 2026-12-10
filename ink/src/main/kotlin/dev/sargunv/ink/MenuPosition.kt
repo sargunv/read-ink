@@ -132,6 +132,3 @@ public class AnchoredMenuPosition(
   override fun hashCode(): Int =
     (anchor.hashCode() * 31 + density.hashCode()) * 31 + stroke.hashCode()
 }
-
-/** Paper's fixed spacing, for code that has no composition to read [InkTheme.space] from. */
-internal val InkSpaceDefaults = InkSpace()

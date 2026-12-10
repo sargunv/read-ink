@@ -33,6 +33,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.internal.BarRule
+import dev.sargunv.ink.internal.drawRule
 
 /** Defaults for [Tabs] and [Tab]. */
 public object TabsDefaults {

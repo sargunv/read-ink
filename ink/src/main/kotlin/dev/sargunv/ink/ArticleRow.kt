@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.sargunv.ink.icons.InkIcons
+import dev.sargunv.ink.internal.RowFrame
 
 /**
  * An item in a list of articles, as in Instapaper's list: a source line, the headline, a short

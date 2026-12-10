@@ -39,6 +39,7 @@ import dev.sargunv.ink.internal.MenuWindow
 import dev.sargunv.ink.internal.PopupWindow
 import dev.sargunv.ink.internal.borderPx
 import dev.sargunv.ink.internal.collectIsHeldPressedAsState
+import dev.sargunv.ink.internal.formatCount
 
 /** Default values for [Menu] and its items. */
 public object MenuDefaults {
@@ -209,7 +210,7 @@ public fun MenuItem(
             tint = if (enabled) colors.ink else colors.ink2,
           )
         is MenuItemEnd.Count -> {
-          val label = countLabel(end.count)
+          val label = formatCount(end.count)
           if (label != null) {
             Text(
               label,
@@ -224,14 +225,6 @@ public fun MenuItem(
     }
   }
 }
-
-/** A count as Paper shows it: nothing for zero, "999+" over 999. */
-internal fun countLabel(count: Int): String? =
-  when {
-    count <= 0 -> null
-    count > 999 -> "999+"
-    else -> count.toString()
-  }
 
 /**
  * A label over a group of [MenuItem]s, in [InkType.source] and [InkColors.ink2], when it saves
