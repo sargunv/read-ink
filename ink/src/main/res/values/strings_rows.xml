@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Accessibility label for the chevron that opens a folded group in a list. -->
+    <string name="ink_group_expand">Expand</string>
+    <!-- Accessibility label for the chevron that folds an open group in a list. -->
+    <string name="ink_group_collapse">Collapse</string>
+    <!-- Accessibility label for the filled star beside an item that is starred. -->
+    <string name="ink_item_starred">Starred</string>
+    <!-- Text action after a password field that shows the typed characters. -->
+    <string name="ink_secure_field_show">Show</string>
+    <!-- Text action after a password field that hides the typed characters again. -->
+    <string name="ink_secure_field_hide">Hide</string>
+</resources>
