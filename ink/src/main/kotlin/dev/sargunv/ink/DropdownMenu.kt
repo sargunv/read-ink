@@ -188,7 +188,7 @@ public fun DropdownMenuItem(
  * to the other edge when it would not fit in the window, and keeping a margin from the window's
  * edges.
  */
-private class DropdownMenuPositionProvider(
+internal class DropdownMenuPositionProvider(
   private val offset: DpOffset,
   private val density: Density,
 ) : PopupPositionProvider {
