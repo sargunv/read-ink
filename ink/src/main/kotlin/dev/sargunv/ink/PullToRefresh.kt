@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -38,7 +39,7 @@ public object PullToRefreshDefaults {
   @Composable
   public fun Indicator(isArmed: Boolean, isRefreshing: Boolean, modifier: Modifier = Modifier) {
     if (!isArmed && !isRefreshing) return
-    IndicatorDisc(modifier) {
+    IndicatorContainer(modifier.padding(top = 16.dp)) {
       if (isRefreshing) {
         LoadingIndicator(Modifier.size(32.dp))
       } else {
@@ -68,7 +69,7 @@ public object PullToRefreshDefaults {
     val currentProgress by rememberUpdatedState(progress)
     val isPulling by remember { derivedStateOf { currentProgress() > 0f } }
     if (!isPulling && !isRefreshing) return
-    IndicatorDisc(modifier) {
+    IndicatorContainer(modifier.padding(top = 16.dp)) {
       if (isRefreshing) {
         LoadingIndicator(Modifier.size(32.dp))
       } else {
@@ -81,11 +82,26 @@ public object PullToRefreshDefaults {
     }
   }
 
+  /**
+   * The container of the default indicators: a 40 dp disc with a 1 dp outline that centers
+   * [content]. Use it to build an indicator for a pull gesture the app tracks itself, so it matches
+   * the default ones; place it with [modifier]. Change [containerColor] (for example to
+   * [InkColors.primary]) to show a state such as "release to load" by inversion.
+   *
+   * @param modifier the [Modifier] for this container, typically to place it.
+   * @param containerColor the disc color; content uses the matching content color.
+   * @param content the glyph to show, at most about 32 dp.
+   */
   @Composable
-  private fun IndicatorDisc(modifier: Modifier, content: @Composable () -> Unit) {
+  public fun IndicatorContainer(
+    modifier: Modifier = Modifier,
+    containerColor: Color = InkTheme.colors.surface,
+    content: @Composable () -> Unit,
+  ) {
     Surface(
-      modifier = modifier.padding(top = 16.dp).size(40.dp),
+      modifier = modifier.size(40.dp),
       shape = CircleShape,
+      color = containerColor,
       border = BorderStroke(1.dp, InkTheme.colors.outline),
     ) {
       Box(contentAlignment = Alignment.Center) { content() }

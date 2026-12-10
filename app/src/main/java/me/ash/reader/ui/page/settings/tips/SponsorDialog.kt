@@ -45,7 +45,7 @@ private fun SponsorDialogContent(modifier: Modifier = Modifier) {
         Column(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp)
+                .padding(top = 24.dp, bottom = 16.dp)
         ) {
             Text(
                 text = stringResource(R.string.become_a_sponsor),
@@ -75,7 +75,7 @@ private fun SponsorDialogContent(modifier: Modifier = Modifier) {
                 openLink = OpenLinkPreference.default
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(24.dp))
     }
 }
 

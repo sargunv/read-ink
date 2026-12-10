@@ -1,10 +1,8 @@
 package me.ash.reader.ui.page.home.reading
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -18,7 +16,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Surface
+import dev.sargunv.ink.PullToRefreshDefaults
 import me.ash.reader.ui.page.home.reading.PullToLoadState.Status.Idle
 import me.ash.reader.ui.page.home.reading.PullToLoadState.Status.PulledDown
 import me.ash.reader.ui.page.home.reading.PullToLoadState.Status.PulledUp
@@ -83,20 +81,16 @@ fun BoxScope.PullToLoadIndicator(
     }
 
     if (visible && !state.isSettled) {
-        Surface(
+        PullToRefreshDefaults.IndicatorContainer(
             modifier = modifier
                 .align(alignment)
                 .padding(vertical = 80.dp),
-            color = if (isArmed) InkTheme.colors.primary else InkTheme.colors.surface,
-            shape = CircleShape,
-            border = BorderStroke(1.dp, InkTheme.colors.outline),
+            containerColor = if (isArmed) InkTheme.colors.primary else InkTheme.colors.surface,
         ) {
             Icon(
                 imageVector = imageVector,
                 contentDescription = null,
-                modifier = Modifier
-                    .padding(4.dp)
-                    .size(32.dp)
+                modifier = Modifier.size(32.dp)
             )
         }
     }

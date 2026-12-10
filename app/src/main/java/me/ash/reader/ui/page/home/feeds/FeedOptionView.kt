@@ -20,7 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.Surface
+import dev.sargunv.ink.OutlinedIconButton
 import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
@@ -117,38 +117,39 @@ private fun Preset(
 ) {
     Subtitle(text = stringResource(R.string.reading_page))
     Spacer(modifier = Modifier.height(10.dp))
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start)) {
-        item {
-            RYSelectionChip(
-                modifier = Modifier,
-                content = stringResource(R.string.parse_full_content),
-                selected = selectedParseFullContentPreset,
-                selectedIcon = {
-                    Icon(
-                        modifier = Modifier.padding(start = 8.dp).size(20.dp),
-                        imageVector = Icons.AutoMirrored.Outlined.Article,
-                        contentDescription = stringResource(R.string.parse_full_content),
-                    )
-                },
-            ) {
-                parseFullContentPresetOnClick()
-            }
+    // Read Ink: wrap instead of scrolling sideways; a clipped chip in a narrow dialog looks
+    // broken on e-ink, and horizontal drags are costly.
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+    ) {
+        RYSelectionChip(
+            modifier = Modifier,
+            content = stringResource(R.string.parse_full_content),
+            selected = selectedParseFullContentPreset,
+            selectedIcon = {
+                Icon(
+                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
+                    imageVector = Icons.AutoMirrored.Outlined.Article,
+                    contentDescription = stringResource(R.string.parse_full_content),
+                )
+            },
+        ) {
+            parseFullContentPresetOnClick()
         }
-        item {
-            RYSelectionChip(
-                modifier = Modifier,
-                content = stringResource(R.string.open_in_browser),
-                selected = selectedOpenInBrowserPreset,
-                selectedIcon = {
-                    Icon(
-                        modifier = Modifier.padding(start = 8.dp).size(20.dp),
-                        imageVector = Icons.Outlined.OpenInBrowser,
-                        contentDescription = stringResource(R.string.open_in_browser),
-                    )
-                },
-            ) {
-                openInBrowserPresetOnClick()
-            }
+        RYSelectionChip(
+            modifier = Modifier,
+            content = stringResource(R.string.open_in_browser),
+            selected = selectedOpenInBrowserPreset,
+            selectedIcon = {
+                Icon(
+                    modifier = Modifier.padding(start = 8.dp).size(20.dp),
+                    imageVector = Icons.Outlined.OpenInBrowser,
+                    contentDescription = stringResource(R.string.open_in_browser),
+                )
+            },
+        ) {
+            openInBrowserPresetOnClick()
         }
     }
     Spacer(modifier = Modifier.height(26.dp))
@@ -243,18 +244,11 @@ private fun AddToGroup(
 
 @Composable
 private fun NewGroupButton(onAddNewGroup: () -> Unit, modifier: Modifier) {
-    Surface(
-        onClick = onAddNewGroup,
-        modifier = modifier.size(36.dp),
-        shape = CircleShape,
-        border = BorderStroke(1.dp, InkTheme.colors.outline),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                modifier = Modifier.size(20.dp),
-                imageVector = Icons.Outlined.Add,
-                contentDescription = stringResource(R.string.create_new_group),
-            )
-        }
+    OutlinedIconButton(onClick = onAddNewGroup, modifier = modifier.size(36.dp)) {
+        Icon(
+            modifier = Modifier.size(20.dp),
+            imageVector = Icons.Outlined.Add,
+            contentDescription = stringResource(R.string.create_new_group),
+        )
     }
 }

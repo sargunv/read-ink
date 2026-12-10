@@ -22,6 +22,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.OutlinedCard
+import dev.sargunv.ink.OutlinedIconButton
 import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
@@ -69,20 +70,15 @@ fun GroupItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(
+            OutlinedIconButton(
+                onClick = { onExpanded() },
                 modifier = Modifier
                     .padding(end = 20.dp)
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .border(1.dp, InkTheme.colors.outline, CircleShape)
-                    .clickable { onExpanded() },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
+                    .size(24.dp),
             ) {
                 Icon(
                     imageVector = if (isExpanded()) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription = stringResource(if (isExpanded()) R.string.expand_less else R.string.expand_more),
-                    tint = InkTheme.colors.onSurface,
                 )
             }
         }

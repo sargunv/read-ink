@@ -33,6 +33,10 @@ dependencyResolutionManagement {
 dependencies { implementation(project(":ink")) }
 ```
 
+The Onyx SDK's manifest sets `android:label="@string/app_name"` on
+`<application>`. If the app's label is a different resource, add
+`tools:replace="android:label"` to its `<application>` element.
+
 Wrap the app's content in `InkTheme`:
 
 ```kotlin
@@ -58,30 +62,30 @@ setContent {
 
 ## Components
 
-| Component                                                                      | E-ink behavior                                                                                                                                                                 |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Text`, `Icon`                                                                 | Default to `LocalContentColor`; no alpha de-emphasis.                                                                                                                          |
-| `Surface` (plain and clickable)                                                | Optional `border` replaces elevation.                                                                                                                                          |
-| `Button`, `OutlinedButton`, `TextButton`                                       | Gray disabled states instead of alpha; no shape change on press.                                                                                                               |
-| `IconButton`                                                                   | Pressed state is a solid inverted disc.                                                                                                                                        |
-| `OutlinedIconButton`                                                           | Opaque disc with a hairline ring, legible over images.                                                                                                                         |
-| `IconToggleButton`                                                             | Checked is a solid inverted disc, so state never depends on color.                                                                                                             |
-| `OutlinedCard` (plain and clickable)                                           | Hairline border on the surface color instead of elevation or a tonal fill.                                                                                                     |
-| `FloatingActionButton`, `ExtendedFloatingActionButton`                         | 2 dp border instead of a shadow.                                                                                                                                               |
-| `Scaffold`, `FabPosition`                                                      | Bars and the button appear instantly.                                                                                                                                          |
-| `TopAppBar`                                                                    | Flat, hairline bottom divider, never collapse or recolor on scroll.                                                                                                            |
-| `HorizontalDivider`, `VerticalDivider`                                         | One physical pixel by default.                                                                                                                                                 |
-| `Dialog`, `AlertDialog`, `BasicAlertDialog`                                    | No window animation or dim; REGAL off while showing.                                                                                                                           |
-| `DropdownMenu`, `DropdownMenuItem`                                             | Bordered card in a popup; no scale or fade; REGAL off while open.                                                                                                              |
-| `ModalBottomSheet`, `SheetState`, `rememberModalBottomSheetState`              | Appears at full height instantly; no slide, drag or dim; REGAL off while showing. A hoisted `rememberModalBottomSheetState()` starts hidden; the default state starts visible. |
-| `Switch`, `RadioButton`, `FilterChip`                                          | Thumb, dot and check appear instantly in their final state.                                                                                                                    |
-| `TextField`, `OutlinedTextField`, `SecureTextField`, `OutlinedSecureTextField` | `TextFieldState` or `value`/`onValueChange`; static label; non-blinking cursor; errors shown by weight and a mark. `TextField(showIndicator = false)` drops the underline.     |
-| `NavigationBar`, `NavigationBarItem`                                           | Selection is an inverted pill and a bold label; hairline top divider.                                                                                                          |
-| `Badge`, `BadgedBox`                                                           | Black dot or pill with a surface-colored ring; no red.                                                                                                                         |
-| `CircularProgressIndicator`                                                    | Determinate only, moving in 10 coarse steps with no animation.                                                                                                                 |
-| `LoadingIndicator`                                                             | A static hourglass glyph where other systems spin.                                                                                                                             |
-| `PullToRefreshBox`                                                             | Content does not follow the finger; a static indicator appears once past the threshold.                                                                                        |
-| `PullToRefreshDefaults.Indicator(progress, isRefreshing)`                      | For an app's own pull gesture: a fixed disc whose ring fills in steps, then a static glyph.                                                                                    |
+| Component                                                                       | E-ink behavior                                                                                                                                                                 |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Text`, `Icon`                                                                  | Default to `LocalContentColor`; no alpha de-emphasis.                                                                                                                          |
+| `Surface` (plain and clickable)                                                 | Optional `border` replaces elevation.                                                                                                                                          |
+| `Button`, `OutlinedButton`, `TextButton`                                        | Gray disabled states instead of alpha; no shape change on press.                                                                                                               |
+| `IconButton`                                                                    | Pressed state is a solid inverted disc.                                                                                                                                        |
+| `OutlinedIconButton`                                                            | Opaque disc with a hairline ring, legible over images.                                                                                                                         |
+| `IconToggleButton`                                                              | Checked is a solid inverted disc, so state never depends on color.                                                                                                             |
+| `OutlinedCard` (plain and clickable)                                            | Hairline border on the surface color instead of elevation or a tonal fill.                                                                                                     |
+| `FloatingActionButton`, `ExtendedFloatingActionButton`                          | 2 dp border instead of a shadow.                                                                                                                                               |
+| `Scaffold`, `FabPosition`                                                       | Bars and the button appear instantly.                                                                                                                                          |
+| `TopAppBar`                                                                     | Flat, hairline bottom divider, never collapse or recolor on scroll.                                                                                                            |
+| `HorizontalDivider`, `VerticalDivider`                                          | One physical pixel by default.                                                                                                                                                 |
+| `Dialog`, `AlertDialog`, `BasicAlertDialog`                                     | No window animation or dim; REGAL off while showing.                                                                                                                           |
+| `DropdownMenu`, `DropdownMenuItem`                                              | Bordered card in a popup; no scale or fade; REGAL off while open.                                                                                                              |
+| `ModalBottomSheet`, `SheetState`, `rememberModalBottomSheetState`               | Appears at full height instantly; no slide, drag or dim; REGAL off while showing. A hoisted `rememberModalBottomSheetState()` starts hidden; the default state starts visible. |
+| `Switch`, `RadioButton`, `FilterChip`                                           | Thumb, dot and check appear instantly in their final state.                                                                                                                    |
+| `TextField`, `OutlinedTextField`, `SecureTextField`, `OutlinedSecureTextField`  | `TextFieldState` or `value`/`onValueChange`; static label; non-blinking cursor; errors shown by weight and a mark. `TextField(showIndicator = false)` drops the underline.     |
+| `NavigationBar`, `NavigationBarItem`                                            | Selection is an inverted pill and a bold label; hairline top divider.                                                                                                          |
+| `Badge`, `BadgedBox`                                                            | Black dot or pill with a surface-colored ring; no red.                                                                                                                         |
+| `CircularProgressIndicator`                                                     | Determinate only, moving in 10 coarse steps with no animation.                                                                                                                 |
+| `LoadingIndicator`                                                              | A static hourglass glyph where other systems spin.                                                                                                                             |
+| `PullToRefreshBox`                                                              | Content does not follow the finger; a static indicator appears once past the threshold.                                                                                        |
+| `PullToRefreshDefaults.Indicator(progress, isRefreshing)`, `IndicatorContainer` | For an app's own pull gesture: a fixed disc whose ring fills in steps, then a static glyph; or the bare disc for a custom glyph.                                               |
 
 Only components an app built on `ink` has needed are included. Add new ones in
 the same style rather than reaching for Material. Likewise, `OutlinedCard`,
