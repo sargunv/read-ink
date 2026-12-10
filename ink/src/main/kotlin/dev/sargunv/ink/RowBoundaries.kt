@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
-import androidx.compose.ui.node.GlobalPositionAwareModifierNode
+import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
@@ -22,31 +22,44 @@ import kotlin.math.roundToInt
  * [LocalRowBoundaries]. Read the page's registry where a popup is called, before its window opens:
  * inside the popup, [LocalRowBoundaries] is the popup's own.
  *
+ * Rows are measured only when asked ([snapUp]), so registering costs nothing while a list scrolls.
  * Positions are in the window's pixel coordinates (as `boundsInWindow`), clipped to what is
- * visible: rows of a lazy list that are scrolled out of view are not registered, and a row cut by
- * the list's edge registers its visible part. Only use it on the main thread.
+ * visible: a row scrolled out of view, or not yet placed (a lazy list's prefetched item), counts as
+ * no row, and a row cut by the list's edge counts as its visible part. Only use it on the main
+ * thread.
  */
 @Stable
 public class RowBoundaries {
-  private val rows = mutableMapOf<Any, Pair<Int, Int>>()
-
-  /** The registered rows as `top until bottom` pixel ranges, sorted by their top edge. */
-  public val rowRanges: List<IntRange>
-    get() = rows.values.sortedBy { it.first }.map { (top, bottom) -> top until bottom }
+  private val rows = mutableMapOf<Any, () -> IntRange?>()
 
   /**
    * Moves [y] up to the top edge of the row it falls inside, or returns it unchanged if it falls on
    * a boundary between rows or outside every row. A row whose top is exactly [y] does not move it.
+   * Where rows overlap (a row inside a section that is registered too), the innermost wins: the one
+   * whose top is closest above [y].
    */
   public fun snapUp(y: Int): Int {
-    for ((top, bottom) in rows.values) {
-      if (top < y && y < bottom) return top
+    var best: Int? = null
+    for (range in rows.values) {
+      val row = range() ?: continue
+      if (row.first < y && y <= row.last && (best == null || row.first > best)) best = row.first
     }
-    return y
+    return best ?: y
   }
 
+  /** The visible rows as `top until bottom` pixel ranges, sorted by their top edge. */
+  internal val rowRanges: List<IntRange>
+    get() = rows.values.mapNotNull { it() }.sortedBy { it.first }
+
+  /** Registers a row whose current range [range] computes, null while it is not visible. */
+  internal fun register(key: Any, range: () -> IntRange?) {
+    rows[key] = range
+  }
+
+  /** Registers a fixed row, for tests. */
   internal fun update(key: Any, top: Int, bottom: Int) {
-    if (bottom > top) rows[key] = top to bottom else rows.remove(key)
+    val range = top until bottom
+    if (bottom > top) register(key) { range } else remove(key)
   }
 
   internal fun remove(key: Any) {
@@ -63,7 +76,8 @@ public val LocalRowBoundaries: ProvidableCompositionLocal<RowBoundaries?> =
 /**
  * Registers this row's top and bottom edges in the window's [LocalRowBoundaries] while it is
  * visible, for popup placement. Apply it to each row of a page (list rows, section headings, tabs)
- * whose text a popup's edge should not cut. It changes nothing about how the row looks.
+ * whose text a popup's edge should not cut. It changes nothing about how the row looks, and does no
+ * work while the page scrolls: the row is measured only when a popup asks.
  */
 public fun Modifier.rowBoundary(): Modifier = this then RowBoundaryElement
 
@@ -78,21 +92,32 @@ private data object RowBoundaryElement : ModifierNodeElement<RowBoundaryNode>() 
 }
 
 private class RowBoundaryNode :
-  Modifier.Node(), GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
+  Modifier.Node(), LayoutAwareModifierNode, CompositionLocalConsumerModifierNode {
   private var registry: RowBoundaries? = null
 
-  override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-    val current = currentValueOf(LocalRowBoundaries)
-    if (current !== registry) {
-      registry?.remove(this)
-      registry = current
+  /** Set once the row has been placed: a measured but unplaced row has no position yet. */
+  private var coordinates: LayoutCoordinates? = null
+
+  override fun onPlaced(coordinates: LayoutCoordinates) {
+    if (this.coordinates == null) {
+      this.coordinates = coordinates
+      registry = currentValueOf(LocalRowBoundaries)
+      registry?.register(this, ::visibleRange)
     }
-    val bounds = coordinates.boundsInWindow()
-    current?.update(this, bounds.top.roundToInt(), bounds.bottom.roundToInt())
+  }
+
+  private fun visibleRange(): IntRange? {
+    val layout = coordinates ?: return null
+    if (!isAttached || !layout.isAttached) return null
+    val bounds = layout.boundsInWindow()
+    val top = bounds.top.roundToInt()
+    val bottom = bounds.bottom.roundToInt()
+    return if (bottom > top) top until bottom else null
   }
 
   override fun onDetach() {
     registry?.remove(this)
     registry = null
+    coordinates = null
   }
 }
