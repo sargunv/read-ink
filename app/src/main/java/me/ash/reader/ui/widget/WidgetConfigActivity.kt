@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,25 +15,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Done
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -40,21 +36,23 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
 import dagger.hilt.android.AndroidEntryPoint
-import dev.sargunv.ink.legacy.FabPosition
-import dev.sargunv.ink.legacy.FloatingActionButton
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.RadioButton
-import dev.sargunv.ink.legacy.Scaffold
-import dev.sargunv.ink.legacy.Surface
-import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Page
+import dev.sargunv.ink.Rule
+import dev.sargunv.ink.SectionHeading
+import dev.sargunv.ink.SectionHeadingDefaults
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TopBar
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.SettingsProvider
-import me.ash.reader.ui.component.base.BlockButton
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.theme.AppTheme
 
@@ -97,82 +95,65 @@ class WidgetConfigActivity : ComponentActivity() {
 
                     val dataSources =
                         repository.getCurrentDataSources().collectAsStateValue(emptyList())
+                    val listState = rememberLazyListState()
 
-                    Scaffold(
-                        containerColor = InkTheme.colors.background,
-                        modifier = Modifier.fillMaxSize(),
-                        floatingActionButton = {
-                            FloatingActionButton(
-                                modifier = Modifier.size(80.dp),
-                                shape = CircleShape,
-                                containerColor = InkTheme.colors.primary,
-                                onClick = { updateWidget(config, glanceId, appWidgetId, isCard) },
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Done,
-                                    stringResource(R.string.done),
-                                    modifier = Modifier.size(32.dp),
-                                )
-                            }
+                    // Paper has no floating action button: the page's one committing action is a
+                    // primary button at its foot, under a rule.
+                    Page(
+                        topBar = { TopBar(title = stringResource(R.string.widget_settings)) },
+                        bottomBar = {
+                            DoneBar(onClick = { updateWidget(config, glanceId, appWidgetId, isCard) })
                         },
-                        floatingActionButtonPosition = FabPosition.Center,
-                    ) { innerPadding ->
-                        Column(modifier = Modifier.padding()) {
-                            LazyColumn(contentPadding = innerPadding) {
+                    ) { padding ->
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+                            state = listState,
+                            contentPadding = padding,
+                        ) {
+                            if (!isCard) {
                                 item {
-                                    Text(
-                                        modifier =
-                                            Modifier.padding(
-                                                top = 64.dp,
-                                                start = 24.dp,
-                                                bottom = 24.dp,
-                                                end = 24.dp,
-                                            ),
-                                        text = stringResource(R.string.widget_settings),
-                                        style =
-                                            InkTheme.typography.displaySmall.merge(
-                                                fontWeight = FontWeight.Bold,
-                                                fontFamily =
-                                                    when (config.theme) {
-                                                        Theme.SansSerif -> FontFamily.SansSerif
-                                                        Theme.Serif -> FontFamily.Serif
-                                                    },
-                                            ),
-                                        color = InkTheme.colors.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                    SectionHeading(
+                                        text = stringResource(R.string.theme),
+                                        contentPadding = SectionHeadingDefaults.FirstContentPadding,
                                     )
                                 }
-                                if (!isCard) {
-                                    item { Subtitle(stringResource(R.string.theme)) }
-                                    item {
-                                        ThemePicker(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            selected = config.theme,
-                                        ) {
-                                            config = config.copy(theme = it)
-                                        }
+                                item {
+                                    ThemePicker(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        selected = config.theme,
+                                    ) {
+                                        config = config.copy(theme = it)
                                     }
                                 }
-                                item { Subtitle(text = stringResource(R.string.data_source)) }
-
-                                items(dataSources) { (name, dataSource) ->
-                                    SingleChoiceItem(
-                                        selected = config.dataSource == dataSource,
-                                        onClick = { config = config.copy(dataSource = dataSource) },
-                                        title = name,
-                                        description =
-                                            when (dataSource) {
-                                                is DataSource.Account ->
-                                                    stringResource(R.string.account)
-                                                is DataSource.Feed -> stringResource(R.string.feed)
-                                                is DataSource.Group ->
-                                                    stringResource(R.string.folder)
-                                            },
-                                    )
-                                }
-                                item { Spacer(modifier = Modifier.height(120.dp)) }
                             }
+                            item {
+                                SectionHeading(
+                                    text = stringResource(R.string.data_source),
+                                    contentPadding =
+                                        if (isCard) {
+                                            SectionHeadingDefaults.FirstContentPadding
+                                        } else {
+                                            SectionHeadingDefaults.ContentPadding
+                                        },
+                                )
+                            }
+
+                            items(dataSources) { (name, dataSource) ->
+                                SingleChoiceItem(
+                                    selected = config.dataSource == dataSource,
+                                    onClick = { config = config.copy(dataSource = dataSource) },
+                                    title = name,
+                                    description =
+                                        when (dataSource) {
+                                            is DataSource.Account ->
+                                                stringResource(R.string.account)
+                                            is DataSource.Feed -> stringResource(R.string.feed)
+                                            is DataSource.Group ->
+                                                stringResource(R.string.folder)
+                                        },
+                                )
+                            }
+                            item { Spacer(modifier = Modifier.height(24.dp)) }
                         }
                     }
                 }
@@ -204,24 +185,31 @@ class WidgetConfigActivity : ComponentActivity() {
     }
 }
 
+/** The foot of the page: a rule, then the primary "Done" button at the end of the gutter. */
 @Composable
-private fun Subtitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier = modifier.padding(top = 20.dp, bottom = 8.dp).padding(horizontal = 24.dp),
-        style = InkTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-        color = InkTheme.colors.primary,
-    )
+private fun DoneBar(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth().background(InkTheme.colors.paper)) {
+        Rule()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Button(onClick = onClick) { Text(stringResource(R.string.done)) }
+        }
+    }
 }
 
+/**
+ * The widget's typeface, as a list of two options with a check on the chosen one; each name is set
+ * in the typeface it names.
+ */
 @Composable
 fun ThemePicker(modifier: Modifier = Modifier, selected: Theme?, onClick: (Theme) -> Unit) {
-    Row(
-        modifier = modifier.padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    Column(modifier = modifier) {
         ThemeButton(
-            modifier = Modifier.weight(1f),
             text = "Sans Serif",
             fontFamily = FontFamily.SansSerif,
             fontWeight = null,
@@ -229,7 +217,6 @@ fun ThemePicker(modifier: Modifier = Modifier, selected: Theme?, onClick: (Theme
             onClick = { onClick(Theme.SansSerif) },
         )
         ThemeButton(
-            modifier = Modifier.weight(1f),
             text = "Serif",
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.Bold,
@@ -239,7 +226,7 @@ fun ThemePicker(modifier: Modifier = Modifier, selected: Theme?, onClick: (Theme
     }
 }
 
-/** A [BlockButton] whose label previews [fontFamily]. */
+/** An option of [ThemePicker] whose name previews [fontFamily]. */
 @Composable
 private fun ThemeButton(
     text: String,
@@ -250,16 +237,18 @@ private fun ThemeButton(
     modifier: Modifier = Modifier,
 ) {
     // Each label previews its own font.
-    BlockButton(
-        modifier = modifier,
-        text = text,
-        selected = selected,
-        textStyle =
-            InkTheme.typography.labelLarge.merge(fontFamily = fontFamily, fontWeight = fontWeight),
+    SettingsRow(
+        title = text,
         onClick = onClick,
+        modifier = modifier,
+        end = SettingsRowEnd.Check(selected),
+        titleStyle =
+            InkTheme.type.rowTitle.merge(fontFamily = fontFamily, fontWeight = fontWeight),
+        showHairline = false,
     )
 }
 
+/** A data source the widget can show, with a check when it is the chosen one. */
 @Composable
 fun SingleChoiceItem(
     selected: Boolean,
@@ -268,56 +257,39 @@ fun SingleChoiceItem(
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .selectable(selected = selected, onClick = onClick)
-                .padding(vertical = 16.dp, horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                title,
-                style = InkTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                description,
-                style = InkTheme.typography.bodySmall,
-                color = InkTheme.colors.onSurfaceVariant,
-            )
-        }
-        RadioButton(selected = selected, onClick = null)
-    }
+    SettingsRow(
+        title = title,
+        onClick = onClick,
+        modifier = modifier,
+        description = description,
+        end = SettingsRowEnd.Check(selected),
+        showHairline = false,
+    )
 }
 
 @Preview
 @Composable
 private fun Preview() {
-    Surface {
-        Column {
-            var selected by remember { mutableStateOf(Theme.SansSerif) }
-            Subtitle("Theme")
-            ThemePicker(
-                modifier = Modifier.fillMaxWidth(),
-                selected = selected,
-                onClick = { selected = it },
-            )
-            Subtitle("Data source")
-            SingleChoiceItem(
-                selected = false,
-                title = "Read Ink",
-                description = "Account",
-                onClick = {},
-            )
-            SingleChoiceItem(
-                selected = true,
-                title = "Android",
-                description = "Group",
-                onClick = {},
-            )
-        }
+    Column(modifier = Modifier.background(InkTheme.colors.paper)) {
+        var selected by remember { mutableStateOf(Theme.SansSerif) }
+        SectionHeading("Theme")
+        ThemePicker(
+            modifier = Modifier.fillMaxWidth(),
+            selected = selected,
+            onClick = { selected = it },
+        )
+        SectionHeading("Data source")
+        SingleChoiceItem(
+            selected = false,
+            title = "Read Ink",
+            description = "Account",
+            onClick = {},
+        )
+        SingleChoiceItem(
+            selected = true,
+            title = "Android",
+            description = "Group",
+            onClick = {},
+        )
     }
 }

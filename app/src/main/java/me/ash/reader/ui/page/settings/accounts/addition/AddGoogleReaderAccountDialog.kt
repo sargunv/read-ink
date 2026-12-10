@@ -1,15 +1,10 @@
 package me.ash.reader.ui.page.settings.accounts.addition
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.RssFeed
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,30 +15,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.navigation.NavHostController
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.LoadingIndicator
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.Dialog
 import dev.sargunv.ink.LocalInkDisplay
-import dev.sargunv.ink.legacy.Text
-import dev.sargunv.ink.legacy.TextButton
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextAction
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.domain.model.account.Account
 import me.ash.reader.domain.model.account.AccountType
 import me.ash.reader.domain.model.account.security.GoogleReaderSecurityKey
-import me.ash.reader.ui.component.base.RYDialog
-import me.ash.reader.ui.component.base.RYOutlineTextField
+import me.ash.reader.ui.component.base.RYTextField2
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.showToast
-import me.ash.reader.ui.page.common.RouteName
 import me.ash.reader.ui.page.settings.accounts.AccountViewModel
 
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun AddGoogleReaderAccountDialog(
     onBack: () -> Unit,
@@ -58,138 +48,110 @@ fun AddGoogleReaderAccountDialog(
     val scope = rememberCoroutineScope()
     val inkDisplay = LocalInkDisplay.current
 
-    var googleReaderServerUrl by rememberSaveable { mutableStateOf("") }
-    var googleReaderUsername by rememberSaveable { mutableStateOf("") }
-    var googleReaderPassword by rememberSaveable { mutableStateOf("") }
+    val googleReaderServerUrl = rememberTextFieldState()
+    val googleReaderUsername = rememberTextFieldState()
+    val googleReaderPassword = rememberTextFieldState()
     var googleReaderClientCertificateAlias by rememberSaveable { mutableStateOf("") }
 
-    RYDialog(
-        visible = uiState.addGoogleReaderAccountDialogVisible,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        onDismissRequest = {
+    val canAdd = !accountUiState.isLoading &&
+        googleReaderServerUrl.text.isNotBlank() &&
+        googleReaderUsername.text.isNotEmpty() &&
+        googleReaderPassword.text.isNotEmpty()
+
+    val onConfirm = {
+        if (canAdd) {
             focusManager.clearFocus()
-            accountViewModel.cancelAdd()
-            viewModel.hideAddGoogleReaderAccountDialog()
-        },
-        icon = {
-            if (accountUiState.isLoading) {
-                LoadingIndicator(modifier = Modifier.size(24.dp))
-            } else {
-                Icon(
-                    modifier = Modifier.size(24.dp),
-                    imageVector = Icons.Rounded.RssFeed,
-                    contentDescription = stringResource(R.string.google_reader),
-                )
+            var serverUrl = googleReaderServerUrl.text.toString()
+            if (!serverUrl.endsWith("/")) {
+                serverUrl += "/"
             }
-        },
-        title = {
-            Text(
-                text = stringResource(R.string.google_reader),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Spacer(modifier = Modifier.height(10.dp))
-                RYOutlineTextField(
+            accountViewModel.addAccount(
+                Account(
+                    type = AccountType.GoogleReader,
+                    name = context.getString(R.string.google_reader),
+                    securityKey = GoogleReaderSecurityKey(
+                        serverUrl = serverUrl,
+                        username = googleReaderUsername.text.toString(),
+                        password = googleReaderPassword.text.toString(),
+                        clientCertificateAlias = googleReaderClientCertificateAlias.takeIf {
+                            it.isNotEmpty()
+                        },
+                    ).toString(),
+                )
+            ) { account, exception ->
+                if (account == null) {
+                    context.showToast(exception?.message ?: "Not valid credentials")
+                } else {
+                    // E-ink: let the panel finish drawing before the dialog goes away.
+                    scope.launch {
+                        inkDisplay.awaitUpdateFinished()
+                        viewModel.hideAddGoogleReaderAccountDialog()
+                        onBack()
+                        onNavigateToAccountDetails(account.id!!)
+                    }
+                }
+            }
+        }
+    }
+
+    val onDismiss = {
+        focusManager.clearFocus()
+        accountViewModel.cancelAdd()
+        viewModel.hideAddGoogleReaderAccountDialog()
+    }
+
+    if (uiState.addGoogleReaderAccountDialogVisible) {
+        // A form of several fields: each has its label above, and the button keeps its place,
+        // disabled, while the account is checked.
+        Dialog(
+            onDismissRequest = onDismiss,
+            title = { Text(text = stringResource(R.string.google_reader)) },
+            actions = {
+                TextAction(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+                Button(onClick = onConfirm, enabled = canAdd) {
+                    Text(
+                        stringResource(
+                            if (accountUiState.isLoading) R.string.ink_accounts_connecting
+                            else R.string.add
+                        )
+                    )
+                }
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                RYTextField2(
+                    state = googleReaderServerUrl,
                     modifier = Modifier.fillMaxWidth(),
                     readOnly = accountUiState.isLoading,
-                    value = googleReaderServerUrl,
-                    onValueChange = { googleReaderServerUrl = it },
                     label = stringResource(R.string.server_url),
                     placeholder = "https://demo.freshrss.org/api/greader.php",
+                    help = stringResource(R.string.ink_accounts_google_reader_url_help),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                RYOutlineTextField(
+                RYTextField2(
+                    state = googleReaderUsername,
                     modifier = Modifier.fillMaxWidth(),
-                    requestFocus = false,
+                    autoFocus = false,
                     readOnly = accountUiState.isLoading,
-                    value = googleReaderUsername,
-                    onValueChange = { googleReaderUsername = it },
                     label = stringResource(R.string.username),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                RYOutlineTextField(
+                RYTextField2(
+                    state = googleReaderPassword,
                     modifier = Modifier.fillMaxWidth(),
-                    requestFocus = false,
-                    readOnly = accountUiState.isLoading,
-                    value = googleReaderPassword,
-                    onValueChange = { googleReaderPassword = it },
+                    autoFocus = false,
                     isPassword = true,
                     label = stringResource(R.string.password),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    onKeyboardAction = { onConfirm() },
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                CertificateSelector(
-                    value = googleReaderClientCertificateAlias,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                CertificateSelector(value = googleReaderClientCertificateAlias) {
                     googleReaderClientCertificateAlias = it
                 }
-                Spacer(modifier = Modifier.height(10.dp))
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled =
-                    !accountUiState.isLoading &&
-                        googleReaderServerUrl.isNotBlank() &&
-                        googleReaderUsername.isNotEmpty() &&
-                        googleReaderPassword.isNotEmpty(),
-                onClick = {
-                    focusManager.clearFocus()
-                    if (!googleReaderServerUrl.endsWith("/")) {
-                        googleReaderServerUrl += "/"
-                    }
-                    accountViewModel.addAccount(
-                        Account(
-                            type = AccountType.GoogleReader,
-                            name = context.getString(R.string.google_reader),
-                            securityKey =
-                                GoogleReaderSecurityKey(
-                                        serverUrl = googleReaderServerUrl,
-                                        username = googleReaderUsername,
-                                        password = googleReaderPassword,
-                                        clientCertificateAlias =
-                                            googleReaderClientCertificateAlias.takeIf {
-                                                it.isNotEmpty()
-                                            },
-                                    )
-                                    .toString(),
-                        )
-                    ) { account, exception ->
-                        if (account == null) {
-                            context.showToast(exception?.message ?: "Not valid credentials")
-                        } else {
-                            // E-ink: let the panel finish drawing before the dialog goes away.
-                            scope.launch {
-                                inkDisplay.awaitUpdateFinished()
-                                viewModel.hideAddGoogleReaderAccountDialog()
-                                onBack()
-                                onNavigateToAccountDetails(account.id!!)
-                            }
-                        }
-                    }
-                },
-            ) {
-                Text(
-                    stringResource(if (accountUiState.isLoading) R.string.loading else R.string.add)
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = {
-                    focusManager.clearFocus()
-                    accountViewModel.cancelAdd()
-                    viewModel.hideAddGoogleReaderAccountDialog()
-                }
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
+        }
+    }
 }

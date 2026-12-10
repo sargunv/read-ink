@@ -3,6 +3,7 @@ package me.ash.reader.ui.page.settings.accounts.connection
 import android.app.Activity
 import android.security.KeyChain
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -13,12 +14,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
 import me.ash.reader.domain.model.account.Account
 import me.ash.reader.domain.model.account.security.FreshRSSSecurityKey
 import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.ext.mask
-import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.page.settings.accounts.AccountViewModel
 
 @Composable
@@ -32,34 +34,33 @@ fun LazyItemScope.FreshRSSConnection(
 
     var passwordMask by remember { mutableStateOf(securityKey.password?.mask()) }
 
-    var serverUrlValue by remember { mutableStateOf(securityKey.serverUrl) }
-    var usernameValue by remember { mutableStateOf(securityKey.username) }
-    var passwordValue by remember { mutableStateOf(securityKey.password) }
-
     var serverUrlDialogVisible by remember { mutableStateOf(false) }
     var usernameDialogVisible by remember { mutableStateOf(false) }
     var passwordDialogVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(securityKey.password) { passwordMask = securityKey.password?.mask() }
 
-    SettingItem(
+    SettingsRow(
         title = stringResource(R.string.server_url),
-        desc = securityKey.serverUrl ?: "",
         onClick = { serverUrlDialogVisible = true },
-    ) {}
-    SettingItem(
+        description = securityKey.serverUrl.orEmpty(),
+        end = SettingsRowEnd.Chevron,
+    )
+    SettingsRow(
         title = stringResource(R.string.username),
-        desc = securityKey.username ?: "",
         onClick = { usernameDialogVisible = true },
-    ) {}
-    SettingItem(
+        description = securityKey.username.orEmpty(),
+        end = SettingsRowEnd.Chevron,
+    )
+    SettingsRow(
         title = stringResource(R.string.password),
-        desc = passwordMask,
         onClick = { passwordDialogVisible = true },
-    ) {}
-    SettingItem(
+        description = passwordMask,
+        end = SettingsRowEnd.Chevron,
+    )
+    // Opens Android's certificate chooser. The last row of the sync page's "Account" section.
+    SettingsRow(
         title = stringResource(R.string.client_certificate),
-        desc = securityKey.clientCertificateAlias,
         onClick = {
             KeyChain.choosePrivateKeyAlias(
                 context as Activity,
@@ -73,54 +74,57 @@ fun LazyItemScope.FreshRSSConnection(
                 null,
             )
         },
-    ) {}
+        description = securityKey.clientCertificateAlias,
+        end = SettingsRowEnd.Chevron,
+        showHairline = false,
+    )
 
-    TextFieldDialog(
-        visible = serverUrlDialogVisible,
-        title = stringResource(R.string.server_url),
-        value = serverUrlValue ?: "",
-        placeholder = "https://demo.freshrss.org/api/greader.php",
-        onValueChange = { serverUrlValue = it },
-        onDismissRequest = { serverUrlDialogVisible = false },
-        onConfirm = {
-            if (securityKey.serverUrl?.isNotBlank() == true) {
-                securityKey.serverUrl = serverUrlValue
+    if (serverUrlDialogVisible) {
+        val serverUrlState = rememberTextFieldState(securityKey.serverUrl.orEmpty())
+        TextFieldDialog(
+            textFieldState = serverUrlState,
+            title = stringResource(R.string.server_url),
+            placeholder = "https://demo.freshrss.org/api/greader.php",
+            confirmText = stringResource(R.string.save),
+            onDismissRequest = { serverUrlDialogVisible = false },
+            onConfirm = {
+                securityKey.serverUrl = it
                 save(account, viewModel, securityKey)
                 serverUrlDialogVisible = false
-            }
-        },
-    )
+            },
+        )
+    }
 
-    TextFieldDialog(
-        visible = usernameDialogVisible,
-        title = stringResource(R.string.username),
-        value = usernameValue ?: "",
-        onValueChange = { usernameValue = it },
-        onDismissRequest = { usernameDialogVisible = false },
-        onConfirm = {
-            if (securityKey.username?.isNotEmpty() == true) {
-                securityKey.username = usernameValue
+    if (usernameDialogVisible) {
+        val usernameState = rememberTextFieldState(securityKey.username.orEmpty())
+        TextFieldDialog(
+            textFieldState = usernameState,
+            title = stringResource(R.string.username),
+            confirmText = stringResource(R.string.save),
+            onDismissRequest = { usernameDialogVisible = false },
+            onConfirm = {
+                securityKey.username = it
                 save(account, viewModel, securityKey)
                 usernameDialogVisible = false
-            }
-        },
-    )
+            },
+        )
+    }
 
-    TextFieldDialog(
-        visible = passwordDialogVisible,
-        title = stringResource(R.string.password),
-        value = passwordValue ?: "",
-        isPassword = true,
-        onValueChange = { passwordValue = it },
-        onDismissRequest = { passwordDialogVisible = false },
-        onConfirm = {
-            if (securityKey.password?.isNotEmpty() == true) {
-                securityKey.password = passwordValue
+    if (passwordDialogVisible) {
+        val passwordState = rememberTextFieldState(securityKey.password.orEmpty())
+        TextFieldDialog(
+            textFieldState = passwordState,
+            title = stringResource(R.string.password),
+            isPassword = true,
+            confirmText = stringResource(R.string.save),
+            onDismissRequest = { passwordDialogVisible = false },
+            onConfirm = {
+                securityKey.password = it
                 save(account, viewModel, securityKey)
                 passwordDialogVisible = false
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 private fun save(account: Account, viewModel: AccountViewModel, securityKey: FreshRSSSecurityKey) {

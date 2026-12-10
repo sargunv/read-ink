@@ -7,37 +7,35 @@ import android.provider.Settings
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Update
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.Text
-import dev.sargunv.ink.legacy.TextButton
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.Dialog
+import dev.sargunv.ink.DialogDefaults
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextAction
 import kotlinx.coroutines.Dispatchers
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.infrastructure.net.Download
-import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.installLatestApk
 import me.ash.reader.ui.ext.openURL
 
+/**
+ * The changelog of a new release, as a Paper dialog with no icon: the release's date, size and
+ * notes, then "Skip this version" as a text action and "Update" as the primary button.
+ */
 @Composable
 fun UpdateDialog(
     updateViewModel: UpdateViewModel = hiltViewModel(),
@@ -72,40 +70,23 @@ fun UpdateDialog(
         }
     }
 
-    RYDialog(
-        modifier = Modifier.heightIn(max = 400.dp),
-        visible = updateUiState.updateDialogVisible,
+    if (!updateUiState.updateDialogVisible) return
+
+    Dialog(
         onDismissRequest = { updateViewModel.hideDialog() },
-        icon = {
-            Icon(
-                imageVector = Icons.Rounded.Update,
-                contentDescription = stringResource(R.string.change_log),
-            )
-        },
-        title = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(text = stringResource(R.string.change_log))
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "$newVersionPublishDate $newVersionSize",
-                    color = InkTheme.colors.onSurfaceVariant,
-                    style = InkTheme.typography.bodyMedium,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
+        title = { Text(text = stringResource(R.string.change_log)) },
+        actions = {
+            if (downloadState !is Download.Progress) {
+                TextAction(
+                    onClick = {
+                        SkipVersionNumberPreference.put(context, scope, newVersionNumber.toString())
+                        updateViewModel.hideDialog()
+                    }
+                ) {
+                    Text(text = stringResource(R.string.skip_this_version))
+                }
             }
-        },
-        text = {
-            SelectionContainer {
-                Text(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    text = newVersionLog,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
+            Button(
                 onClick = {
                     context.openURL("${context.getString(R.string.github_link)}/releases/latest", OpenLinkPreference.AutoPreferCustomTabs)
                     // Disable automatic updates in F-Droid
@@ -138,17 +119,17 @@ fun UpdateDialog(
                 )
             }
         },
-        dismissButton = {
-            if (downloadState !is Download.Progress) {
-                TextButton(
-                    onClick = {
-                        SkipVersionNumberPreference.put(context, scope, newVersionNumber.toString())
-                        updateViewModel.hideDialog()
-                    }
-                ) {
-                    Text(text = stringResource(R.string.skip_this_version))
-                }
-            }
-        },
-    )
+    ) {
+        // The release's date and size, then its notes; the dialog scrolls them between the title
+        // and the foot when they are long.
+        Text(
+            text = "$newVersionPublishDate $newVersionSize",
+            color = InkTheme.colors.ink2,
+            style = InkTheme.type.meta,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        SelectionContainer {
+            Text(text = newVersionLog, style = DialogDefaults.bodyStyle)
+        }
+    }
 }
