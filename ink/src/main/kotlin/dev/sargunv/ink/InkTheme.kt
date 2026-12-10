@@ -31,6 +31,10 @@ import dev.sargunv.ink.internal.isInkWindowInstalled
  *   inside it. Once content moves a few pixels the panel switches to its fast waveform, and about a
  *   second after scrolling stops it returns to normal and flashes once to clear ghosting. It backs
  *   off when the user or system already chose a fast refresh mode.
+ * - **System bars that follow the theme.** The outermost `InkTheme` of the activity window, and
+ *   ink's dialogs and sheets, make the status and navigation bar icons contrast with
+ *   [InkColors.background] and remove the system's translucent scrim behind the bars, whatever the
+ *   device's own day/night setting.
  *
  * On devices without an Onyx e-ink panel the panel calls are no-ops, so the same UI runs anywhere.
  * Ink's own windows (dialogs, menus, sheets) set up the same behavior for themselves. Content in a

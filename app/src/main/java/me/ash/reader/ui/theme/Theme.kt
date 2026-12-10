@@ -1,12 +1,9 @@
 package me.ash.reader.ui.theme
 
-import android.os.Build
-import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
+import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.darkInkColors
 import dev.sargunv.ink.lightInkColors
@@ -17,30 +14,14 @@ import me.ash.reader.infrastructure.preference.LocalBasicFonts
  *
  * E-ink panels show only grays, so the wallpaper and custom-seed palettes and the AMOLED option of
  * upstream Read You are not applied. Their preferences are still stored, but nothing reads them.
+ * The color-science code in [me.ash.reader.ui.theme.palette] is kept, mostly unused, so upstream
+ * changes to it merge cleanly. The system bar icons follow [useDarkTheme] through [InkTheme].
  */
 @Composable
 fun AppTheme(
     useDarkTheme: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val view = LocalView.current
-
-    LaunchedEffect(useDarkTheme) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (useDarkTheme) {
-                view.windowInsetsController?.setSystemBarsAppearance(
-                    0,
-                    APPEARANCE_LIGHT_STATUS_BARS,
-                )
-            } else {
-                view.windowInsetsController?.setSystemBarsAppearance(
-                    APPEARANCE_LIGHT_STATUS_BARS,
-                    APPEARANCE_LIGHT_STATUS_BARS,
-                )
-            }
-        }
-    }
-
     val context = LocalContext.current
     val basicFonts = LocalBasicFonts.current
     val typography =
@@ -50,6 +31,9 @@ fun AppTheme(
         colors = if (useDarkTheme) darkInkColors() else lightInkColors(),
         typography = typography,
         shapes = Shapes,
-        content = content,
-    )
+    ) {
+        // Inverting the whole screen ghosts badly without a full refresh.
+        FullRefreshEffect(useDarkTheme)
+        content()
+    }
 }

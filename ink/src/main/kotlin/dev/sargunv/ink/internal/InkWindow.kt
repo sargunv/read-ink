@@ -36,7 +36,8 @@ internal fun isInkWindowInstalled(): Boolean = LocalInkWindowView.current === Lo
 
 /**
  * Installs ink's per-window e-ink behavior around [content]: a [MotionRefreshController] on the
- * window's nested scroll chain, and an [dev.sargunv.ink.InkDisplay] bound to the window's view.
+ * window's nested scroll chain, an [dev.sargunv.ink.InkDisplay] bound to the window's view, and
+ * system bar icons that contrast with the theme's background.
  *
  * Compose renders each window (activity, dialog, popup) into its own view with its own nested
  * scroll tree, so every window needs its own installation. [dev.sargunv.ink.InkTheme] installs one
@@ -56,6 +57,7 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
       WindowInkDisplay(session, view, scope, flashDistancePx)
     }
   DisposableEffect(display) { onDispose { display.dispose() } }
+  SystemBarsAppearance()
   if (transientKind != null) {
     DisposableEffect(session) {
       session.transientWindowShown("$transientKind shown")

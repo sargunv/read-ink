@@ -39,6 +39,7 @@ dependencies {
   api(libs.compose.foundation)
   api(libs.compose.runtime)
   api(libs.compose.ui)
+  implementation(libs.core.ktx)
   implementation(libs.compose.ui.tooling.preview)
   debugImplementation(libs.compose.ui.tooling)
 
