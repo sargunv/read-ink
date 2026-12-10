@@ -1,11 +1,6 @@
 package me.ash.reader.ui.page.home.flow
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
@@ -13,15 +8,27 @@ import me.ash.reader.domain.data.Diff
 import me.ash.reader.domain.model.article.ArticleFlowItem
 import me.ash.reader.domain.model.article.ArticleWithFeed
 
+/**
+ * The articles and the date dividers between them. A hairline separates two articles; none is
+ * drawn above a date divider, and the last article gets one only when [isLastHairlineShown]
+ * (something follows the list).
+ *
+ * Date dividers scroll with the list (Paper has no sticky header), so [isShowStickyHeader] is
+ * ignored; [isShowFeedIcon] and [articleListTonalElevation] too, as Paper's rows have no feed
+ * icon and e-ink no tonal surfaces.
+ *
+ * @param selectedArticleId the article open beside the list in a two-pane layout, whose row stays
+ *   inverted; null for none.
+ */
 @Suppress("FunctionName")
-@OptIn(ExperimentalFoundationApi::class)
 fun LazyListScope.ArticleList(
     pagingItems: LazyPagingItems<ArticleFlowItem>,
     diffMap: Map<String, Diff>,
     isShowFeedIcon: Boolean,
-    isShowStickyHeader: Boolean,
+    @Suppress("UNUSED_PARAMETER") isShowStickyHeader: Boolean,
     articleListTonalElevation: Int,
-    isSwipeEnabled: () -> Boolean = { false },
+    selectedArticleId: String? = null,
+    isLastHairlineShown: Boolean = false,
     isMenuEnabled: Boolean = true,
     onClick: (ArticleWithFeed, Int) -> Unit = { _, _ -> },
     onToggleStarred: (ArticleWithFeed) -> Unit = {},
@@ -29,83 +36,47 @@ fun LazyListScope.ArticleList(
     onMarkAboveAsRead: ((ArticleWithFeed) -> Unit)? = null,
     onMarkBelowAsRead: ((ArticleWithFeed) -> Unit)? = null,
     onShare: ((ArticleWithFeed) -> Unit)? = null,
+    onOpenInBrowser: ((ArticleWithFeed) -> Unit)? = null,
 ) {
-    // https://issuetracker.google.com/issues/193785330
-    // FIXME: Using sticky header with paging-compose need to iterate through the entire list
-    //  to figure out where to add sticky headers, which significantly impacts the performance
-    if (!isShowStickyHeader) {
-        items(
-            count = pagingItems.itemCount,
-            key = pagingItems.itemKey(::key),
-            contentType = pagingItems.itemContentType(::contentType),
-        ) { index ->
-            when (val item = pagingItems[index]) {
-                is ArticleFlowItem.Article -> {
-                    val article = item.articleWithFeed.article
-                    SwipeableArticleItem(
-                        articleWithFeed = item.articleWithFeed,
-                        isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
-                        articleListTonalElevation = articleListTonalElevation,
-                        onClick = { onClick(it, index) },
-                        isSwipeEnabled = isSwipeEnabled,
-                        isMenuEnabled = isMenuEnabled,
-                        onToggleStarred = onToggleStarred,
-                        onToggleRead = onToggleRead,
-                        onMarkAboveAsRead =
-                            if (index == 1) null
-                            else onMarkAboveAsRead, // index == 0 -> ArticleFlowItem.Date
-                        onMarkBelowAsRead =
-                            if (index == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
-                        onShare = onShare,
-                    )
-                }
-
-                is ArticleFlowItem.Date -> {
-                    if (item.showSpacer) {
-                        Spacer(modifier = Modifier.height(32.dp))
-                    }
-                    StickyHeader(item.date, isShowFeedIcon, articleListTonalElevation)
-                }
-
-                else -> {}
+    items(
+        count = pagingItems.itemCount,
+        key = pagingItems.itemKey(::key),
+        contentType = pagingItems.itemContentType(::contentType),
+    ) { index ->
+        when (val item = pagingItems[index]) {
+            is ArticleFlowItem.Article -> {
+                val article = item.articleWithFeed.article
+                val isLast = index == pagingItems.itemCount - 1
+                LongPressArticleItem(
+                    articleWithFeed = item.articleWithFeed,
+                    isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
+                    isSelected = article.id == selectedArticleId,
+                    showHairline =
+                        if (isLast) isLastHairlineShown
+                        else pagingItems.peek(index + 1) is ArticleFlowItem.Article,
+                    onClick = { onClick(it, index) },
+                    isMenuEnabled = isMenuEnabled,
+                    onToggleStarred = onToggleStarred,
+                    onToggleRead = onToggleRead,
+                    onMarkAboveAsRead =
+                        if (index == 1) null
+                        else onMarkAboveAsRead, // index == 0 -> ArticleFlowItem.Date
+                    onMarkBelowAsRead = if (isLast) null else onMarkBelowAsRead,
+                    onShare = onShare,
+                    onOpenInBrowser = onOpenInBrowser,
+                )
             }
-        }
-    } else {
-        for (index in 0 until pagingItems.itemCount) {
-            when (val item = pagingItems.peek(index)) {
-                is ArticleFlowItem.Article -> {
-                    item(key = key(item), contentType = contentType(item)) {
-                        val article = item.articleWithFeed.article
-                        SwipeableArticleItem(
-                            articleWithFeed = item.articleWithFeed,
-                            isUnread = diffMap[article.id]?.isUnread ?: article.isUnread,
-                            articleListTonalElevation = articleListTonalElevation,
-                            onClick = { onClick(it, index) },
-                            isSwipeEnabled = isSwipeEnabled,
-                            isMenuEnabled = isMenuEnabled,
-                            onToggleStarred = onToggleStarred,
-                            onToggleRead = onToggleRead,
-                            onMarkAboveAsRead =
-                                if (index == 1) null
-                                else onMarkAboveAsRead, // index == 0 -> ArticleFlowItem.Date
-                            onMarkBelowAsRead =
-                                if (index == pagingItems.itemCount - 1) null else onMarkBelowAsRead,
-                            onShare = onShare,
-                        )
-                    }
-                }
 
-                is ArticleFlowItem.Date -> {
-                    if (item.showSpacer) {
-                        item { Spacer(modifier = Modifier.height(32.dp)) }
-                    }
-                    stickyHeader(key = key(item), contentType = contentType(item)) {
-                        StickyHeader(item.date, isShowFeedIcon, articleListTonalElevation)
-                    }
-                }
-
-                else -> {}
+            is ArticleFlowItem.Date -> {
+                StickyHeader(
+                    dateString = item.date,
+                    isShowFeedIcon = isShowFeedIcon,
+                    articleListTonalElevation = articleListTonalElevation,
+                    isFirst = !item.showSpacer,
+                )
             }
+
+            else -> {}
         }
     }
 }
