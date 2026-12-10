@@ -17,6 +17,9 @@ app/                      Android app (upstream Read You, Kotlin package me.ash.
     ui/                   Compose UI layer (pages, components, theme)
   src/main/res/           resources and translations (translations come from upstream)
   schemas/                Room database schemas
+ink/                      e-ink design system (Android library, package dev.sargunv.ink)
+  src/main/kotlin/dev/sargunv/ink/            public theme and components
+  src/main/kotlin/dev/sargunv/ink/internal/   EPD wrapper, scroll fast mode, indication
 docs/                     Read Ink design notes (boox-epd.md)
 fastlane/                 upstream store metadata
 gradle/libs.versions.toml dependency versions
@@ -36,11 +39,20 @@ it uses the pinned JDK.
 - `mise x -- ./gradlew :app:installGithubDebug`: build and install on a
   connected device
 - `mise x -- ./gradlew :app:testGithubDebugUnitTest`: run unit tests
+- `mise x -- ./gradlew :ink:assembleDebug :ink:testDebugUnitTest`: build and
+  test the ink design system (Robolectric)
 
 Upstream files (`app/`, root Gradle scripts, translated READMEs, fastlane
 metadata) are excluded from dprint so upstream merges stay clean. Edits there
-follow upstream's existing style.
+follow upstream's existing style. `ink/` is ours and is formatted (ktfmt, Google
+style, 100 columns).
 
 ## Project invariants
 
-<!-- List non-negotiable rules for this project -->
+- `ink/` depends on Compose Foundation, UI and Runtime only: no Material,
+  Material 3 or material-icons artifact, even transitively in release.
+- `ink/` contains original code only, with no Read You code and nothing copied
+  from decompiled Onyx sources, and no Read You concepts or strings, so it can
+  be extracted and relicensed. See [ink/README.md](ink/README.md).
+- App code never calls the Onyx SDK (`EpdController`) directly; panel control
+  goes through `:ink`.
