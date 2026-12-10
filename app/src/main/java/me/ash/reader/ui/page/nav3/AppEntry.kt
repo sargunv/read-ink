@@ -153,6 +153,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             },
                             navigateToTipsAndSupport = { backStack.add(Route.TipsAndSupport) },
                             navigateToEinkDisplay = { backStack.add(Route.EinkDisplay) },
+                            navigateToReadingPageStyle = { backStack.add(Route.ReadingPageStyle) },
+                            navigateToFlowPageStyle = { backStack.add(Route.FlowPageStyle) },
                         )
                     }
                 Route.EinkDisplay -> NavEntry(key) { EinkDisplayPage(onBack = onBack) }
@@ -196,6 +198,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             navigateToReadingPageStyle = {
                                 backStack.add(Route.ReadingPageStyle)
                             },
+                            navigateToLanguages = { backStack.add(Route.Languages) },
                         )
                     }
                 Route.DarkTheme -> NavEntry(key) { DarkThemePage(onBack = onBack) }

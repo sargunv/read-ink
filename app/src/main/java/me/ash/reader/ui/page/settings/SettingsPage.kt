@@ -52,8 +52,7 @@ import java.util.Locale
  * holds ("Literata, 18 pt, left aligned"). An available update is the first row.
  *
  * [navigateToReadingPageStyle] and [navigateToFlowPageStyle] open the Reading view and Article list
- * pages; until the app passes them they fall back to [navigateToColorAndStyle]. Languages are
- * chosen from the Appearance page, so [navigateToLanguages] is not used here.
+ * pages. Languages are chosen from the Appearance page, so [navigateToLanguages] is not used here.
  */
 @Composable
 fun SettingsPage(
@@ -66,8 +65,8 @@ fun SettingsPage(
     navigateToTroubleshooting: () -> Unit,
     navigateToTipsAndSupport: () -> Unit,
     navigateToEinkDisplay: () -> Unit = {},
-    navigateToReadingPageStyle: () -> Unit = navigateToColorAndStyle,
-    navigateToFlowPageStyle: () -> Unit = navigateToColorAndStyle,
+    navigateToReadingPageStyle: () -> Unit,
+    navigateToFlowPageStyle: () -> Unit,
 ) {
     val context = LocalContext.current
     val newVersion = LocalNewVersionNumber.current

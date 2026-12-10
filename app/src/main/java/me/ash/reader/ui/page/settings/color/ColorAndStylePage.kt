@@ -1,6 +1,5 @@
 package me.ash.reader.ui.page.settings.color
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,9 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,13 +26,11 @@ import me.ash.reader.ui.component.base.ChoiceMenuRow
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.einkScrollCleanup
-import me.ash.reader.ui.page.settings.languages.LanguagesPage
 import java.util.Locale
 
 /**
  * Appearance: the theme (Light, Dark or Follow system, in an anchored menu) and the app's
- * language, which opens [navigateToLanguages], or the languages page in place of this one when the
- * app gives no route for it.
+ * language, which opens [navigateToLanguages].
  *
  * E-ink panels show only grays and Paper's interface faces are fixed, so upstream's palettes,
  * custom primary color and basic fonts have no controls here; their preferences stay stored. The
@@ -50,21 +45,13 @@ fun ColorAndStylePage(
     @Suppress("UNUSED_PARAMETER") navigateToFeedsPageStyle: () -> Unit,
     @Suppress("UNUSED_PARAMETER") navigateToFlowPageStyle: () -> Unit,
     @Suppress("UNUSED_PARAMETER") navigateToReadingPageStyle: () -> Unit,
-    navigateToLanguages: (() -> Unit)? = null,
+    navigateToLanguages: () -> Unit,
 ) {
     val context = LocalContext.current
     val darkTheme = LocalDarkTheme.current
     val languages = LocalLanguages.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    var languagesInPlace by rememberSaveable { mutableStateOf(false) }
-
-    if (languagesInPlace) {
-        BackHandler { languagesInPlace = false }
-        LanguagesPage(onBack = { languagesInPlace = false })
-        return
-    }
-
     RYScaffold(
         title = stringResource(R.string.ink_settings_appearance),
         navigationIcon = { BackIconButton(onClick = onBack) },
@@ -93,7 +80,7 @@ fun ColorAndStylePage(
             item {
                 SettingsRow(
                     title = stringResource(R.string.ink_settings_language),
-                    onClick = navigateToLanguages ?: { languagesInPlace = true },
+                    onClick = navigateToLanguages,
                     description = languages.run {
                         if (this == LanguagesPreference.UseDeviceLanguages ||
                             toLocale() != Locale.getDefault()
