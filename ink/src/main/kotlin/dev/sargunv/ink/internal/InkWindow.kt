@@ -12,7 +12,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
+import dev.sargunv.ink.LocalRowBoundaries
 import dev.sargunv.ink.LocalWindowInkDisplay
+import dev.sargunv.ink.RowBoundaries
 import dev.sargunv.ink.WindowInkDisplay
 import dev.sargunv.ink.internal.epd.EpdSession
 
@@ -32,11 +34,12 @@ internal fun isInkWindowInstalled(): Boolean = LocalInkWindowView.current === Lo
 
 /**
  * Installs ink's per-window e-ink behavior around [content]: an [dev.sargunv.ink.InkDisplay] bound
- * to the window's view, and system bar icons that contrast with the theme's background.
+ * to the window's view, the window's own [RowBoundaries], and system bar icons that contrast with
+ * the theme's background.
  *
  * Compose renders each window (activity, dialog, popup) into its own view, so every window needs
- * its own installation. [dev.sargunv.ink.InkTheme] installs one for any window that lacks one;
- * ink's dialogs, menus and sheets install one for theirs.
+ * its own installation. Each theme (`InkTheme`) installs one for any window that lacks one, and
+ * ink's popups install one for theirs.
  *
  * @param transientKind for transient windows (dialogs, menus, sheets), a name for logs. While the
  *   window is showing REGAL is turned off, as Onyx's own dialogs do. Null for other windows. No
@@ -49,6 +52,7 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
   val view = LocalView.current
   val scope = rememberCoroutineScope()
   val display = remember(session, view, scope) { WindowInkDisplay(session, view, scope) }
+  val rowBoundaries = remember(view) { RowBoundaries() }
   SystemBarsAppearance()
   if (transientKind != null) {
     DisposableEffect(session) {
@@ -59,6 +63,7 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
   CompositionLocalProvider(
     LocalWindowInkDisplay provides display,
     LocalInkWindowView provides view,
+    LocalRowBoundaries provides rowBoundaries,
   ) {
     Box(propagateMinConstraints = true) { content() }
   }
