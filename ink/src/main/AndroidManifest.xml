@@ -21,8 +21,10 @@
         tools:node="remove" />
 
     <!--
-        The Onyx SDK manifest also sets allowBackup and a label on <application>,
-        which would clash with apps that set their own.
+        The Onyx SDK manifest also sets allowBackup and android:label="@string/app_name"
+        on <application>. Removing allowBackup here works; removing the label does not
+        reach the SDK's attribute in an app's manifest merge, so an app whose label is
+        not @string/app_name adds tools:replace="android:label" itself (see README.md).
     -->
-    <application tools:remove="android:allowBackup,android:label" />
+    <application tools:remove="android:allowBackup" />
 </manifest>
