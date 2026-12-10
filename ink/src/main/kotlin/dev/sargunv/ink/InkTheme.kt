@@ -160,20 +160,38 @@ public fun ProvideTextStyle(value: TextStyle, content: @Composable () -> Unit) {
  * themselves change, nothing is blended, so the result is exactly two panel levels, the fastest
  * update an e-ink panel can draw.
  *
+ * Toggling [inverted] keeps [content] composed, with its remembered state (an image request, for
+ * instance): only the colors it reads change. Content that must not invert, such as a photo, can
+ * provide the page's colors again with [UninvertedScope].
+ *
  * @param inverted whether to invert; pass the element's pressed or selected state. When false,
- *   [content] is drawn as is.
+ *   [content] is drawn with the current colors.
  * @param content the element's content.
  */
 @Composable
 public fun InvertedScope(inverted: Boolean = true, content: @Composable () -> Unit) {
-  if (!inverted) {
-    content()
-    return
-  }
-  val colors = LocalInkColors.current.inverted()
+  // The same structure either way, so a press never disposes and recreates the content's state.
+  val base = LocalInkColors.current
+  val colors = if (inverted) base.inverted() else base
   CompositionLocalProvider(
     LocalInkColors provides colors,
     LocalContentColor provides colors.ink,
+    LocalPageColors provides (LocalPageColors.current ?: base),
+    content = content,
+  )
+}
+
+/**
+ * Draws [content] with the colors of the page around the nearest [InvertedScope], for content of an
+ * inverted element that keeps its own look, such as a photo in a pressed row. Outside an inverted
+ * scope it changes nothing.
+ */
+@Composable
+public fun UninvertedScope(content: @Composable () -> Unit) {
+  val page = LocalPageColors.current ?: LocalInkColors.current
+  CompositionLocalProvider(
+    LocalInkColors provides page,
+    LocalContentColor provides page.ink,
     content = content,
   )
 }
@@ -181,6 +199,9 @@ public fun InvertedScope(inverted: Boolean = true, content: @Composable () -> Un
 internal val LocalInkColors = staticCompositionLocalOf { lightInk() }
 
 internal val LocalInkType = staticCompositionLocalOf { InkType() }
+
+/** The colors around the outermost [InvertedScope]; null outside any. */
+internal val LocalPageColors = staticCompositionLocalOf<InkColors?> { null }
 
 /** Null outside any [InkTheme], where strokes come from the density. */
 internal val LocalInkStroke = staticCompositionLocalOf<InkStroke?> { null }
