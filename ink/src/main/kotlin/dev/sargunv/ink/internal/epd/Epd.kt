@@ -3,7 +3,6 @@ package dev.sargunv.ink.internal.epd
 import android.os.Build
 import android.util.Log
 import com.onyx.android.sdk.api.device.epd.EpdController
-import com.onyx.android.sdk.api.device.epd.UpdateMode
 import com.onyx.android.sdk.device.BaseDevice
 import com.onyx.android.sdk.device.Device
 import org.lsposed.hiddenapibypass.HiddenApiBypass
@@ -22,49 +21,18 @@ internal interface Epd {
   /** Whether calls reach a real Onyx e-ink panel. When false, every call is a logged no-op. */
   val isEink: Boolean
 
-  /** Which fast (A2-like) waveform, if any, the panel already draws app updates with. */
-  fun fastMode(reason: String): FastMode
-
-  /** Switches the panel to the fast, low-fidelity waveform until [clearTransientUpdate]. */
-  fun applyTransientUpdate(reason: String)
-
-  /** Returns from the fast waveform. [repaint] asks the panel to redraw the screen afterwards. */
-  fun clearTransientUpdate(repaint: Boolean, reason: String)
-
-  /** Makes the next update a full flashing (GC) refresh, which clears ghosting. */
+  /** Makes the panel's next update a full flashing (GC) refresh, which clears ghosting. */
   fun applyGcOnce(reason: String)
 
   /**
-   * Turns the low-ghosting REGAL waveform for partial updates on or off. It is on by default, and
-   * Onyx's own dialogs turn it off while they show.
+   * Turns the low-ghosting REGAL waveform for partial updates on or off. Onyx's own dialogs turn it
+   * off while they show and back on when they close. It only changes anything for apps whose Boox
+   * refresh mode uses REGAL.
    */
   fun setRegal(enabled: Boolean, reason: String)
 
   /** Blocks until the panel finishes the update in progress. */
   fun waitForUpdateFinished(reason: String)
-}
-
-/**
- * A fast waveform the panel can be in, as the framework reports it (its fast mode index: 0 normal,
- * 1 system, 2 app, anything else a transient update).
- */
-internal enum class FastMode {
-  /** Normal waveforms. */
-  Off,
-
-  /**
-   * A fast mode that stays on until whoever chose it turns it off: the system-wide one (index 1) or
-   * the app-scope one (index 2), such as the app's Boox E-ink setting. Nothing clears the ghosting
-   * it leaves after motion.
-   */
-  Persistent,
-
-  /**
-   * A transient update someone else applied (index 3), typically the framework's own handling of a
-   * touch scroll. Its owner leaves it when the motion ends, refreshing the panel as the user's Boox
-   * settings ask.
-   */
-  Transient,
 }
 
 /**
@@ -74,11 +42,6 @@ internal enum class FastMode {
  * reach the panel.
  */
 internal enum class PanelOp(val methodName: String, vararg val parameterTypes: Class<*>) {
-  IsInFastMode("isInFastMode"),
-  IsInAppFastMode("isInAppFastMode"),
-  IsInSystemFastMode("isInSystemFastMode"),
-  ApplyTransientUpdate("applyTransientUpdate", Int::class.javaPrimitiveType!!),
-  ClearTransientUpdate("clearTransientUpdate", Boolean::class.javaPrimitiveType!!),
   ApplyGcOnce("applyGCOnce"),
   EnableRegal("enableRegal", Boolean::class.javaPrimitiveType!!),
   WaitForUpdateFinished("waitForUpdateFinished"),
@@ -128,40 +91,6 @@ internal class OnyxEpd(
       }
     log("$label -> ${if (ok) "ok" else "FAILED"} reason=$reason")
   }
-
-  override fun fastMode(reason: String): FastMode {
-    // Each check is a binder call to SurfaceFlinger, so ask only what tells the modes apart; the
-    // SDK has no call for the index itself. A check that cannot be made counts as false.
-    val mode =
-      when {
-        !check(PanelOp.IsInFastMode, reason) { isInFastMode } -> FastMode.Off
-        check(PanelOp.IsInAppFastMode, reason) { isInAppFastMode } -> FastMode.Persistent
-        check(PanelOp.IsInSystemFastMode, reason) { isInSystemFastMode } -> FastMode.Persistent
-        else -> FastMode.Transient
-      }
-    if (isPanel && PanelOp.IsInFastMode !in blocked) log("fastMode = $mode reason=$reason")
-    return mode
-  }
-
-  private fun check(op: PanelOp, reason: String, query: BaseDevice.() -> Boolean): Boolean {
-    var result = false
-    call(op, op.methodName, reason) {
-      result = Device.currentDevice().query()
-      true
-    }
-    return result
-  }
-
-  override fun applyTransientUpdate(reason: String) =
-    call(PanelOp.ApplyTransientUpdate, "applyTransientUpdate(ANIMATION_QUALITY)", reason) {
-      EpdController.applyTransientUpdate(UpdateMode.ANIMATION_QUALITY)
-    }
-
-  // EpdController.clearTransientUpdate always returns true; the device method reports the result.
-  override fun clearTransientUpdate(repaint: Boolean, reason: String) =
-    call(PanelOp.ClearTransientUpdate, "clearTransientUpdate($repaint)", reason) {
-      Device.currentDevice().clearTransientUpdate(repaint)
-    }
 
   override fun applyGcOnce(reason: String) =
     call(PanelOp.ApplyGcOnce, "applyGCOnce", reason) {

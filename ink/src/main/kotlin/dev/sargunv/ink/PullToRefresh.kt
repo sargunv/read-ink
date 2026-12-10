@@ -145,17 +145,12 @@ public fun PullToRefreshBox(
   val thresholdPx = with(LocalDensity.current) { PullToRefreshDefaults.Threshold.toPx() }
   val currentOnRefresh by rememberUpdatedState(onRefresh)
   val canPull by rememberUpdatedState(enabled && !isRefreshing)
-  // The pull is consumed scroll to the window's motion tracking, but nothing moves: keep it from
-  // switching the panel to fast mode.
-  val motion = (LocalWindowInkDisplay.current as? WindowInkDisplay)?.motion
-  val currentMotion by rememberUpdatedState(motion)
   val connection =
     remember(thresholdPx) {
       PullConnection(
         thresholdPx,
         canPull = { canPull },
         onRefresh = { currentOnRefresh() },
-        onPull = { currentMotion?.discount(it) },
       )
     }
   Box(modifier.nestedScroll(connection), contentAlignment = contentAlignment) {
@@ -168,7 +163,6 @@ private class PullConnection(
   private val thresholdPx: Float,
   private val canPull: () -> Boolean,
   private val onRefresh: () -> Unit,
-  private val onPull: (Float) -> Unit,
 ) : NestedScrollConnection {
   private var pulled = 0f
   var isArmed by mutableStateOf(false)
@@ -194,7 +188,6 @@ private class PullConnection(
       return Offset.Zero
     }
     updatePulled(pulled + available.y)
-    onPull(available.y)
     return Offset(0f, available.y)
   }
 

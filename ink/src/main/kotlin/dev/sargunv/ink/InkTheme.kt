@@ -27,20 +27,19 @@ import dev.sargunv.ink.internal.isInkWindowInstalled
  * Besides the theme values, `InkTheme` sets up e-ink behavior for everything inside it:
  * - **Static press feedback.** Clickable elements invert while pressed instead of showing a ripple.
  * - **No overscroll effect.** Lists stop at their edges instead of stretching.
- * - **Fast mode while scrolling.** The outermost `InkTheme` in each window watches every scrollable
- *   inside it. Once content moves a few pixels the panel switches to its fast waveform, and about a
- *   second after scrolling stops it returns to normal and flashes once to clear ghosting. When a
- *   fast refresh mode is already on (the app's Boox E-ink settings, or the user's choice), it
- *   leaves the waveform alone but still flashes once scrolling stops.
  * - **System bars that follow the theme.** The outermost `InkTheme` of the activity window, and
  *   ink's dialogs and sheets, make the status and navigation bar icons contrast with
  *   [InkColors.background] and remove the system's translucent scrim behind the bars, whatever the
  *   device's own day/night setting.
  *
+ * Refreshing is left to the system and the user's per-app E-ink settings, as in Onyx's own apps:
+ * nothing inside `InkTheme` requests a full refresh on its own. See [InkDisplay] for the rare
+ * explicit one.
+ *
  * On devices without an Onyx e-ink panel the panel calls are no-ops, so the same UI runs anywhere.
  * Ink's own windows (dialogs, menus, sheets) set up the same behavior for themselves. Content in a
- * plain `Dialog` or `Popup` gets fast mode and its own [LocalInkDisplay] only if it is wrapped in
- * an `InkTheme` of its own; prefer ink's components for new windows.
+ * plain `Dialog` or `Popup` gets its own [LocalInkDisplay] only if it is wrapped in an `InkTheme`
+ * of its own; prefer ink's components for new windows.
  *
  * The outermost `InkTheme` of a window places [content] in a `Box` that passes its constraints
  * through, so give it a single root layout, as with `setContent`.

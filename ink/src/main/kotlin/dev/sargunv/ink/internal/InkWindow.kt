@@ -10,12 +10,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
-import dev.sargunv.ink.FlashDistance
 import dev.sargunv.ink.LocalWindowInkDisplay
 import dev.sargunv.ink.WindowInkDisplay
 import dev.sargunv.ink.internal.epd.EpdSession
@@ -35,28 +31,24 @@ internal val LocalInkWindowView = staticCompositionLocalOf<View?> { null }
 internal fun isInkWindowInstalled(): Boolean = LocalInkWindowView.current === LocalView.current
 
 /**
- * Installs ink's per-window e-ink behavior around [content]: a [MotionRefreshController] on the
- * window's nested scroll chain, an [dev.sargunv.ink.InkDisplay] bound to the window's view, and
- * system bar icons that contrast with the theme's background.
+ * Installs ink's per-window e-ink behavior around [content]: an [dev.sargunv.ink.InkDisplay] bound
+ * to the window's view, and system bar icons that contrast with the theme's background.
  *
- * Compose renders each window (activity, dialog, popup) into its own view with its own nested
- * scroll tree, so every window needs its own installation. [dev.sargunv.ink.InkTheme] installs one
- * for any window that lacks one; ink's dialogs, menus and sheets install one for theirs.
+ * Compose renders each window (activity, dialog, popup) into its own view, so every window needs
+ * its own installation. [dev.sargunv.ink.InkTheme] installs one for any window that lacks one;
+ * ink's dialogs, menus and sheets install one for theirs.
  *
  * @param transientKind for transient windows (dialogs, menus, sheets), a name for logs. While the
- *   window is showing REGAL is turned off, as Onyx's own dialogs do. Null for other windows.
+ *   window is showing REGAL is turned off, as Onyx's own dialogs do. Null for other windows. No
+ *   window gets a full refresh when it opens or closes: like Onyx's own dialogs and menus, it is a
+ *   static surface of its own, so the panel's partial update changes only the pixels it covers.
  */
 @Composable
 internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) {
   val session = LocalEpdSession.current
   val view = LocalView.current
   val scope = rememberCoroutineScope()
-  val flashDistancePx = with(LocalDensity.current) { FlashDistance.toPx() }
-  val display =
-    remember(session, view, scope, flashDistancePx) {
-      WindowInkDisplay(session, view, scope, flashDistancePx)
-    }
-  DisposableEffect(display) { onDispose { display.dispose() } }
+  val display = remember(session, view, scope) { WindowInkDisplay(session, view, scope) }
   SystemBarsAppearance()
   if (transientKind != null) {
     DisposableEffect(session) {
@@ -68,7 +60,7 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
     LocalWindowInkDisplay provides display,
     LocalInkWindowView provides view,
   ) {
-    Box(Modifier.nestedScroll(display.motion), propagateMinConstraints = true) { content() }
+    Box(propagateMinConstraints = true) { content() }
   }
 }
 

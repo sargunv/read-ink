@@ -1,6 +1,7 @@
 package dev.sargunv.ink
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
@@ -33,8 +33,6 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import dev.sargunv.ink.internal.LocalEpdSession
-import dev.sargunv.ink.internal.MotionRefreshController
-import dev.sargunv.ink.internal.epd.FastMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -67,57 +65,60 @@ class InkThemeBehaviorTest {
   }
 
   @Test
-  fun scrollingAListEntersFastModeAndFlashesOnceSettled() {
-    scrollingList()
-    rule.mainClock.autoAdvance = false
-
-    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeByFrame()
-    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
-
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
-    assertEquals(
-      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
-      test.epd.calls,
-    )
-  }
-
-  @Test
-  fun aNewGestureBeforeSettlingPostponesTheFlash() {
-    scrollingList()
-    rule.mainClock.autoAdvance = false
-
-    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis / 4)
-    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis / 2)
-    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
-
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
-    assertEquals(
-      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
-      test.epd.calls,
-    )
-  }
-
-  @Test
-  fun scrollingUnderAnotherFastModeLeavesTheWaveformAloneButStillFlashes() {
-    // For example the app's Boox E-ink setting keeps it in A2, which never clears the ghosting.
-    test.epd.fastMode = FastMode.Persistent
+  fun scrollingLeavesThePanelToTheSystem() {
+    // Boox's framework handles every touch scroll itself (or the app's E-ink mode keeps it fast);
+    // Onyx's own apps make no panel calls around scrolling, and neither does ink.
     scrollingList()
     rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
-    assertEquals(listOf("applyGCOnce"), test.epd.calls)
-  }
-
-  @Test
-  fun scrollingUnderBooxsOwnScrollHandlingLeavesTheRefreshToBoox() {
-    // Boox's scroll handling leaves its transient fast mode and refreshes when the scroll ends.
-    test.epd.fastMode = FastMode.Transient
-    scrollingList()
-    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
+    rule.onNodeWithTag("list").performTouchInput { swipeUp(durationMillis = 50) }
+    rule.mainClock.advanceTimeBy(10_000)
+    test.advanceBy(10_000)
     assertEquals(emptyList<String>(), test.epd.calls)
+  }
+
+  @Test
+  fun changingScreensDoesNotFlash() {
+    var screen by mutableIntStateOf(0)
+    setInkContent { if (screen == 0) Text("List") else Text("Detail") }
+    rule.waitForIdle()
+    screen = 1
+    rule.waitForIdle()
+    test.advanceBy(10_000)
+    assertEquals(emptyList<String>(), test.epd.calls)
+  }
+
+  @Test
+  fun aMenuOnlyTogglesRegalAndNeverFlashes() {
+    var expanded by mutableStateOf(true)
+    setInkContent {
+      Box {
+        Text("Anchor")
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+          DropdownMenuItem(text = { Text("Mark as read") }, onClick = { expanded = false })
+        }
+      }
+    }
+    rule.onNodeWithText("Mark as read").performClick()
+    rule.waitForIdle()
+    test.advanceBy(1_000)
+    assertEquals(listOf("disableRegal", "enableRegal"), test.epd.calls)
+  }
+
+  @Test
+  fun anExplicitFullRefreshWaitsForThePanelThenFlashesOnce() {
+    lateinit var display: InkDisplay
+    setInkContent {
+      display = LocalInkDisplay.current
+      Text("Page")
+    }
+    rule.runOnIdle {
+      display.requestFullRefresh()
+      display.requestFullRefresh()
+    }
+    rule.waitUntil { "applyGCOnce" in test.epd.calls }
+    rule.waitForIdle()
+    // Requests made while one waits share it; the flash comes after the panel is idle.
+    assertEquals(listOf("waitForUpdateFinished", "applyGCOnce"), test.epd.calls)
   }
 
   @Test
@@ -198,69 +199,6 @@ class InkThemeBehaviorTest {
   }
 
   @Test
-  fun fullRefreshEffectFlashesWhenItsKeyChangesButNotInitially() {
-    var screen by mutableIntStateOf(0)
-    setInkContent {
-      FullRefreshEffect(screen)
-      Text("Screen $screen")
-    }
-    rule.waitForIdle()
-    assertEquals(emptyList<String>(), test.epd.calls)
-
-    screen = 1
-    rule.waitForIdle()
-    assertEquals(listOf("applyGCOnce"), test.epd.calls)
-  }
-
-  @Test
-  fun fullRefreshEffectSkipsChangesWhileDisabled() {
-    var content by mutableStateOf("loading")
-    setInkContent {
-      FullRefreshEffect(content, enabled = content != "loading")
-      Text(content)
-    }
-    rule.waitForIdle()
-
-    content = "page"
-    rule.waitForIdle()
-    assertEquals(listOf("applyGCOnce"), test.epd.calls)
-
-    content = "loading"
-    rule.waitForIdle()
-    assertEquals(listOf("applyGCOnce"), test.epd.calls)
-  }
-
-  @Test
-  fun reportMotionEffectEntersFastModeAndSettlesOnceBoundsRest() {
-    var bounds by mutableStateOf(Rect(0f, 0f, 100f, 100f))
-    setInkContent {
-      ReportMotionEffect { bounds }
-      Text("Image")
-    }
-    rule.mainClock.autoAdvance = false
-    rule.mainClock.advanceTimeByFrame()
-
-    repeat(5) {
-      rule.runOnIdle { bounds = bounds.translate(Offset(200f, 0f)) }
-      rule.mainClock.advanceTimeByFrame()
-    }
-    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
-
-    // Settles well before the watchdog would, which only catches motion with no reported end.
-    rule.mainClock.advanceTimeBy(
-      ReportMotionDefaults.IdleMillis + MotionRefreshController.DefaultSettleDelayMillis * 3 / 2,
-    )
-    assertTrue(
-      ReportMotionDefaults.IdleMillis + MotionRefreshController.DefaultSettleDelayMillis * 3 / 2 <
-        MotionRefreshController.DefaultWatchdogMillis,
-    )
-    assertEquals(
-      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
-      test.epd.calls,
-    )
-  }
-
-  @Test
   fun pullToRefreshTriggersOnlyAfterAPullPastTheThreshold() {
     var refreshes = 0
     setInkContent {
@@ -282,97 +220,6 @@ class InkThemeBehaviorTest {
   }
 
   @Test
-  fun pullingAListAtItsTopDoesNotEnterFastMode() {
-    setInkContent {
-      PullToRefreshBox(isRefreshing = false, onRefresh = {}) {
-        LazyColumn(Modifier.fillMaxSize().testTag("list")) {
-          items(200) { Text("Item $it", Modifier.height(48.dp)) }
-        }
-      }
-    }
-    rule.onNodeWithTag("list").performTouchInput { swipeDown() }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
-    assertEquals(emptyList<String>(), test.epd.calls)
-  }
-
-  /** A list that navigates to a detail screen, with a full refresh, when [screen] becomes 1. */
-  private fun listThatNavigates(screen: () -> Int) {
-    setInkContent {
-      FullRefreshEffect(screen())
-      if (screen() == 0) {
-        LazyColumn(Modifier.fillMaxSize().testTag("list")) {
-          items(2_000) { Text("Item $it", Modifier.height(48.dp)) }
-        }
-      } else {
-        Text("Detail")
-      }
-    }
-    rule.mainClock.autoAdvance = false
-  }
-
-  @Test
-  fun aFullRefreshRightAfterAScrollEndsFastModeAndFlashesOnce() {
-    var screen by mutableIntStateOf(0)
-    listThatNavigates { screen }
-
-    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeByFrame()
-    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
-
-    // Navigate mid-fling, before the scroll settles.
-    screen = 1
-    rule.mainClock.advanceTimeBy(100)
-    val flashed = listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce")
-    assertEquals(flashed, test.epd.calls)
-
-    // No settle flash follows.
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
-    test.advanceBy(1_000)
-    assertEquals(flashed, test.epd.calls)
-  }
-
-  @Test
-  fun aFullRefreshRightAfterAScrollUnderAnotherFastModeFlashesOnce() {
-    test.epd.fastMode = FastMode.Persistent
-    var screen by mutableIntStateOf(0)
-    listThatNavigates { screen }
-
-    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeByFrame()
-    screen = 1
-    rule.mainClock.advanceTimeBy(100)
-    assertEquals(listOf("applyGCOnce"), test.epd.calls)
-
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
-    test.advanceBy(1_000)
-    assertEquals(listOf("applyGCOnce"), test.epd.calls)
-  }
-
-  @Test
-  fun aFlingSoonAfterASettleWaitsLongerForItsOwn() {
-    scrollingList()
-    rule.mainClock.autoAdvance = false
-    val settled = listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce")
-
-    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    var waited = 0L
-    while (test.epd.calls != settled && waited < MotionRefreshController.DefaultWatchdogMillis) {
-      rule.mainClock.advanceTimeByFrame()
-      waited += 16
-    }
-    assertEquals(settled, test.epd.calls)
-    test.advanceBy(1_000)
-
-    // Another fling soon after the settle waits longer before its own settle. The first fling's
-    // flash has happened already; only the flings after it can merge.
-    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3 / 2)
-    assertEquals(settled + "applyTransientUpdate", test.epd.calls)
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
-    assertEquals(settled + settled, test.epd.calls)
-  }
-
-  @Test
   fun displayOnlyTogglesExposeTheirStateThroughTheirRow() {
     setInkContent {
       Column {
@@ -388,117 +235,6 @@ class InkThemeBehaviorTest {
     }
     rule.onNodeWithTag("switchRow").assertIsOn()
     rule.onNodeWithTag("radioRow").assertIsSelected()
-  }
-
-  @Test
-  fun nestedThemesInstallTheWindowBehaviorOnce() {
-    setInkContent {
-      InkTheme(
-        typography =
-          InkTheme.typography.withFontFamily(androidx.compose.ui.text.font.FontFamily.Serif),
-      ) {
-        LazyColumn(Modifier.fillMaxSize().testTag("list")) {
-          items(200) { Text("Item $it", Modifier.height(48.dp)) }
-        }
-      }
-    }
-    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
-    assertTrue(test.epd.calls.count { it == "applyTransientUpdate" } == 1)
-    assertTrue(test.epd.calls.count { it == "applyGCOnce" } == 1)
-  }
-
-  @Test
-  fun aSmallScrollRepaintsWithoutFlashing() {
-    scrollingList()
-    rule.mainClock.autoAdvance = false
-
-    rule.onNodeWithTag("list").performTouchInput {
-      swipeUp(startY = bottom - 10f, endY = bottom - 60f, durationMillis = 1_000)
-    }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
-    assertEquals(listOf("applyTransientUpdate", "clearTransientUpdate(true)"), test.epd.calls)
-  }
-
-  @Test
-  fun aSmallScrollUnderAnotherFastModeDoesNothing() {
-    test.epd.fastMode = FastMode.Persistent
-    scrollingList()
-    rule.mainClock.autoAdvance = false
-
-    rule.onNodeWithTag("list").performTouchInput {
-      swipeUp(startY = bottom - 10f, endY = bottom - 60f, durationMillis = 1_000)
-    }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
-    assertEquals(emptyList<String>(), test.epd.calls)
-  }
-
-  @Test
-  fun aListLeavingMidFlingStillSettles() {
-    var showList by mutableStateOf(true)
-    setInkContent {
-      if (showList) {
-        LazyColumn(Modifier.fillMaxSize().testTag("list")) {
-          items(2_000) { Text("Item $it", Modifier.height(48.dp)) }
-        }
-      } else {
-        Text("Detail")
-      }
-    }
-    rule.mainClock.autoAdvance = false
-
-    rule.onNodeWithTag("list").performTouchInput { swipeUp(durationMillis = 50) }
-    rule.mainClock.advanceTimeByFrame()
-    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
-    showList = false
-    rule.mainClock.advanceTimeByFrame()
-
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis * 2)
-    assertEquals(
-      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
-      test.epd.calls,
-    )
-  }
-
-  @Test
-  fun reportedMotionUsesFastModeAndSettlesEvenWithoutAnEnd() {
-    lateinit var display: InkDisplay
-    setInkContent {
-      display = LocalInkDisplay.current
-      Text("Web content")
-    }
-    rule.mainClock.autoAdvance = false
-
-    rule.runOnIdle { repeat(10) { display.reportMotion(-50f) } }
-    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
-
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultWatchdogMillis - 100)
-    assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
-    rule.mainClock.advanceTimeBy(200)
-    assertEquals(
-      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
-      test.epd.calls,
-    )
-  }
-
-  @Test
-  fun reportedMotionEndSettlesAfterTheShortDelay() {
-    lateinit var display: InkDisplay
-    setInkContent {
-      display = LocalInkDisplay.current
-      Text("Web content")
-    }
-    rule.mainClock.autoAdvance = false
-
-    rule.runOnIdle {
-      repeat(10) { display.reportMotion(50f) }
-      display.reportMotionEnded()
-    }
-    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis + 100)
-    assertEquals(
-      listOf("applyTransientUpdate", "clearTransientUpdate(false)", "applyGCOnce"),
-      test.epd.calls,
-    )
   }
 
   @Test

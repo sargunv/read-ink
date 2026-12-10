@@ -17,9 +17,9 @@ import dev.sargunv.ink.internal.StaticDialogWindow
 
 /**
  * A window above the app for custom content, with ink's e-ink window behavior: it appears and
- * disappears without animation and without dimming the screen behind it, its system bars follow the
- * theme, and scrolling inside it uses fast mode like the main window. Use it instead of Compose's
- * own `Dialog`, which has none of this.
+ * disappears without animation and without dimming the screen behind it, so the panel redraws only
+ * the region it covers, and its system bars follow the theme. Use it instead of Compose's own
+ * `Dialog`, which animates and dims the whole screen.
  *
  * [content] is placed as is; give it a background and border, for example with a [Surface]. For a
  * dialog card with a title and buttons, use [AlertDialog].

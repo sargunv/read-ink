@@ -5,17 +5,18 @@ An e-ink design system for Jetpack Compose, built for Onyx Boox devices.
 `ink` is a small component library on Compose Foundation, with an API shaped
 like Material 3 (`InkTheme.colors`, `Text`, `Button`, `Scaffold`, ...), but with
 e-ink idioms built in: a monochrome palette, borders instead of shadows, no
-animation, and automatic control of the e-ink panel's refresh modes. It does not
-depend on any Material artifact.
+animation, and popups that the panel can redraw on their own. It does not depend
+on any Material artifact.
 
 On Boox devices it drives the panel through the Onyx SDK
 (`com.onyx.android.sdk:onyxsdk-device`). On any other device the panel calls are
 no-ops, so the same UI runs on phones and emulators.
 
-The behaviors under [E-ink behavior](#e-ink-behavior) mirror how Onyx's own
-framework and stock apps drive the panel: a fast waveform while content moves,
-one full flash once it settles or the screen changes, and REGAL off under
-dialogs.
+The behaviors under [E-ink behavior](#e-ink-behavior) mirror what panel traces
+of Onyx's own apps show: they leave refreshing to the system and the user's
+per-app E-ink settings, never flash on navigation, dialogs or menus, and keep
+transient UI in static windows of its own. See
+[docs/boox-epd.md](../docs/boox-epd.md) for the traces.
 
 ## Setup
 
@@ -75,8 +76,8 @@ setContent {
 | `Scaffold`, `FabPosition`                                                       | Bars and the button appear instantly.                                                                                                                                          |
 | `TopAppBar`                                                                     | Flat, hairline bottom divider, never collapse or recolor on scroll.                                                                                                            |
 | `HorizontalDivider`, `VerticalDivider`                                          | One physical pixel by default.                                                                                                                                                 |
-| `Dialog`, `AlertDialog`, `BasicAlertDialog`                                     | No window animation or dim; REGAL off while showing.                                                                                                                           |
-| `DropdownMenu`, `DropdownMenuItem`                                              | Bordered card in a popup; no scale or fade; REGAL off while open.                                                                                                              |
+| `Dialog`, `AlertDialog`, `BasicAlertDialog`                                     | Own window with no animation or dim, so opening and closing redraw only what changed; REGAL off while showing; no full refresh.                                                |
+| `DropdownMenu`, `DropdownMenuItem`                                              | Bordered card in a content-sized popup window; no scale or fade; REGAL off while open; no full refresh.                                                                        |
 | `ModalBottomSheet`, `SheetState`, `rememberModalBottomSheetState`               | Appears at full height instantly; no slide, drag or dim; REGAL off while showing. A hoisted `rememberModalBottomSheetState()` starts hidden; the default state starts visible. |
 | `Switch`, `RadioButton`, `FilterChip`                                           | Thumb, dot and check appear instantly in their final state.                                                                                                                    |
 | `TextField`, `OutlinedTextField`, `SecureTextField`, `OutlinedSecureTextField`  | `TextFieldState` or `value`/`onValueChange`; static label; non-blinking cursor; errors shown by weight and a mark. `TextField(showIndicator = false)` drops the underline.     |
@@ -107,104 +108,75 @@ Most behavior is automatic.
   black and white changes are what the panel draws fastest. Below API 29, which
   lacks the difference blend mode, the pressed element is shaded gray instead.
 - **No overscroll stretch.** `InkTheme` disables the overscroll effect.
-- **Fast mode while scrolling.** The outermost `InkTheme` in a window installs a
-  nested scroll connection that sees every scrollable inside it (lazy lists,
-  scrolling columns, pagers). Once content moves 5 px it calls
-  `applyTransientUpdate(ANIMATION_QUALITY)`; when the gesture and fling end and
-  1 s passes without motion it calls `clearTransientUpdate(false)` and
-  `applyGCOnce()` to clear the ghosting. After a move shorter than 200 dp it
-  calls `clearTransientUpdate(true)` without the flash. Motion that stops
-  without a reported end (a fling cancelled by a programmatic scroll, a list
-  removed mid-fling) settles after 3 s. Flings less than 1 s apart settle once,
-  after the last. Motion that resumes within 1.5 s of a settle waits 2 s for its
-  own settle, so later flings in a run merge more readily; the first fling of
-  the run has flashed already. If a persistent fast mode is already on (the
-  app's Boox E-ink setting or the user's system-wide fast mode), it leaves the
-  waveform alone for that gesture but still flashes once after a large move,
-  since nothing else clears that ghosting. If Boox's own scroll handling has the
-  panel in a transient fast mode, it does nothing for that gesture: Boox leaves
-  that mode and refreshes the panel itself when the scroll ends. A
-  `PullToRefreshBox` pull is not counted as motion. Dialogs, menus and sheets
-  install the same connection for their own windows. Programmatic scrolls
-  (`scrollToItem`) are not observed; pair them with a full refresh.
+- **Refreshing is left to the system.** Ink requests no full refresh on its own:
+  not on navigation, dialogs, menus, sheets, scrolling or content changes, and
+  it does not switch waveforms while content moves. Onyx's framework already
+  handles every touch scroll (a transient fast mode, then one full refresh when
+  the app's mode asks for it), and the user's per-app E-ink settings (refresh
+  mode, full refresh every N taps, the Smart Button) deal with ghosting. Panel
+  traces of Boox's own apps show the same.
 - **Dialogs fit the screen.** Every `AlertDialog` and `BasicAlertDialog` has the
   same width (the window less 24 dp on each side, up to 560 dp) and keeps 24 dp
   clear of the system bars and the keyboard; an `AlertDialog`'s `text` shrinks
   first, so give a tall body a scrollable container.
-- **REGAL off for transient windows.** REGAL is on by default. Like Onyx's own
-  dialogs, ink's dialogs, menus and sheets call `disableRegal()` when the first
-  one shows and `enableRegal()` shortly after the last one closes.
-- **Full refreshes end fast mode.** A full refresh first clears any fast mode
-  held by motion (`clearTransientUpdate(false)` then `applyGCOnce()`, as Onyx's
-  snap helper does) and cancels that motion's settle, so navigating right after
-  a scroll flashes once.
-- **Coalesced full refreshes.** A request within 300 ms of the previous flash is
-  deferred to the end of that window, not dropped; requests deferred together
-  share one flash.
+- **Static transient windows.** Dialogs, menus and sheets are their own windows
+  with no animation, dim or shadow, so showing or closing one changes only the
+  pixels it covers, as with Onyx's own dialogs. Like Onyx's kui dialogs, they
+  call `disableRegal()` when the first one shows and `enableRegal()` shortly
+  after the last one closes; this only matters for apps in a REGAL refresh mode.
 - **System bars follow the theme.** The activity window and ink's dialogs and
   sheets get status and navigation bar icons that contrast with
   `InkColors.background`, with no translucent system scrim.
 
-For app-level moments (navigation, page turns, large images), use the small
+For the rare moment an app really needs to steer the panel, there is a small
 public API:
 
 ```kotlin
-// Flash once after the current screen changes and has been drawn.
-FullRefreshEffect(backStack.last())
-
-// Skip changes that should not flash, such as a loading placeholder.
-FullRefreshEffect(page.id, page.content, enabled = page.content !is Loading)
-
-// Or steer the panel directly.
 val display = LocalInkDisplay.current
-display.requestFullRefresh()
+
+// A user-invoked "Refresh screen" action, or an opt-in "full refresh every N
+// pages" setting. Never for navigation or ordinary content changes.
+Button(onClick = { display.requestFullRefresh() }) { Text("Refresh screen") }
+
+// Before dismissing a progress dialog, so it does not vanish mid-update.
 scope.launch {
-  display.awaitUpdateFinished() // before dismissing a progress dialog
+  display.awaitUpdateFinished()
   dismiss()
 }
 ```
 
-Motion that Compose scrolling does not see (a `WebView`, drags, swipe actions,
-pinch zoom) can drive the same fast mode and settle refresh:
+`requestFullRefresh()` waits until the current content has been drawn and the
+panel is idle, then flashes once (`applyGCOnce` plus a window redraw), so it
+never flashes a screen that is going away. Requests made while one waits share
+it.
 
-```kotlin
-val display = LocalInkDisplay.current
-webView.setOnScrollChangeListener { _, _, y, _, oldY ->
-  display.reportMotion((y - oldY).toFloat())
-}
-// On ACTION_UP / ACTION_CANCEL, or when a drag ends:
-display.reportMotionEnded()
-```
-
-For content moved by pinch zoom or pan, `ReportMotionEffect` reports changes in
-its bounds and ends the motion once they stay still for 300 ms:
-
-```kotlin
-ReportMotionEffect(enabled = isImageLoaded) { zoomState.transformedContentBounds }
-```
+The app's per-app refresh mode matters more than anything ink can do. Boox gives
+third-party apps "Speed" by default, which draws every update with the 1-bit A2
+waveform; Boox's own apps run in "HD". Suggest HD to users (Control Center >
+EinkWise > Refresh Mode) if the app should look like the stock apps.
 
 `LocalInkDisplay.current.isEink` tells whether a Boox panel is present.
 
-Compose's own `Dialog` or `Popup` gets this behavior only if its content is
-wrapped in its own `InkTheme`; ink's `Dialog` (with `transient = false` for
-windows that are content, such as a full-screen image viewer), dialogs, menus
-and sheets set it up themselves.
+Compose's own `Dialog` animates and dims the screen; use ink's `Dialog` (with
+`transient = false` for windows that are content, such as a full-screen image
+viewer), dialogs, menus and sheets, which set themselves up.
 
 ## Observability
 
 Ghosting cannot be screen-recorded, so every panel call ink makes is logged at
 debug level under the tag `InkEpd`, with the reason it was made:
 
+What the panel itself did is in SurfaceFlinger's SDM log, one line per panel
+update with its waveform, partial or full mode and rect; see
+[Measuring the panel](../docs/boox-epd.md#measuring-the-panel).
+
 ```sh
-adb logcat -s InkEpd
+adb logcat -s InkEpd SDM
 # InkEpd: device manufacturer=ONYX brand=ONYX onyx=true board=bengal device=SDM backend=SDMDevice hiddenApiExempt=true blocked=[] eink=true
-# InkEpd: isInFastMode -> ok reason=motion
-# InkEpd: fastMode = Off reason=motion
-# InkEpd: applyTransientUpdate(ANIMATION_QUALITY) -> ok reason=motion
-# InkEpd: clearTransientUpdate(false) -> ok reason=motion settled
-# InkEpd: applyGCOnce -> ok reason=motion settled
-# InkEpd: disableRegal -> ok reason=dialog shown
-# InkEpd: enableRegal -> ok reason=dialog dismissed
+# InkEpd: disableRegal -> ok reason=menu shown
+# InkEpd: enableRegal -> ok reason=menu dismissed
+# InkEpd: waitForUpdateFinished -> ok reason=full refresh requested
+# InkEpd: applyGCOnce -> ok reason=app request
 ```
 
 Each call logs `-> ok` (made, no failure reported), `-> FAILED` (threw, or the
@@ -249,8 +221,8 @@ one where every method is unreachable, every call is skipped as `blocked` and
 mise x -- ./gradlew :ink:assembleDebug :ink:testDebugUnitTest
 ```
 
-The unit tests run on Robolectric with a fake panel and check the idioms end to
-end: a swipe on a `LazyColumn` enters fast mode and flashes once after settling,
-small or abandoned motion still settles, dialogs turn REGAL off, taps inside a
-bottom sheet do not close it, and `FullRefreshEffect` flashes only on change.
-One test runs on API 28 for the press feedback fallback.
+The unit tests run on Robolectric with a fake panel and check the policy end to
+end: scrolling and screen changes make no panel calls, menus and dialogs only
+toggle REGAL, an explicit full refresh waits for the panel and flashes once, and
+taps inside a bottom sheet do not close it. One test runs on API 28 for the
+press feedback fallback.
