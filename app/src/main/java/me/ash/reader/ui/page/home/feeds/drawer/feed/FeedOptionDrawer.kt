@@ -23,7 +23,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.SheetState
 import dev.sargunv.ink.Text
-import dev.sargunv.ink.rememberSheetState
+import dev.sargunv.ink.rememberModalBottomSheetState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
@@ -41,7 +41,7 @@ import me.ash.reader.ui.page.home.feeds.FeedOptionView
 
 @Composable
 fun FeedOptionDrawer(
-    drawerState: SheetState = rememberSheetState(),
+    drawerState: SheetState = rememberModalBottomSheetState(),
     feedOptionViewModel: FeedOptionViewModel = hiltViewModel(),
     content: @Composable () -> Unit = {},
 ) {

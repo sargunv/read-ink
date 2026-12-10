@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.ModalBottomSheet
 import dev.sargunv.ink.SheetState
-import dev.sargunv.ink.rememberSheetState
+import dev.sargunv.ink.rememberModalBottomSheetState
 
 /**
  * A bottom sheet shown while [drawerState] is visible, above [content]. Open and close it with
@@ -20,7 +20,7 @@ import dev.sargunv.ink.rememberSheetState
 @Composable
 fun BottomDrawer(
     modifier: Modifier = Modifier,
-    drawerState: SheetState = rememberSheetState(),
+    drawerState: SheetState = rememberModalBottomSheetState(),
     sheetContent: @Composable ColumnScope.() -> Unit = {},
     content: @Composable () -> Unit = {},
 ) {

@@ -26,7 +26,7 @@ import dev.sargunv.ink.Icon
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.SheetState
 import dev.sargunv.ink.Text
-import dev.sargunv.ink.rememberSheetState
+import dev.sargunv.ink.rememberModalBottomSheetState
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.component.RenameDialog
@@ -38,7 +38,7 @@ import me.ash.reader.ui.interaction.alphaIndicationClickable
 
 @Composable
 fun GroupOptionDrawer(
-    drawerState: SheetState = rememberSheetState(),
+    drawerState: SheetState = rememberModalBottomSheetState(),
     viewModel: GroupOptionViewModel = hiltViewModel(),
     content: @Composable () -> Unit = {},
 ) {

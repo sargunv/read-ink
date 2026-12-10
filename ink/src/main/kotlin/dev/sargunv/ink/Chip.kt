@@ -126,10 +126,10 @@ private fun FilterChipPreview() {
         FilterChip(
           selected = true,
           onClick = {},
-          label = { Text("Unread") },
+          label = { Text("Recent") },
           leadingIcon = { Icon(InkGlyphs.Check, contentDescription = null) },
         )
-        FilterChip(selected = false, onClick = {}, label = { Text("Starred") })
+        FilterChip(selected = false, onClick = {}, label = { Text("Saved") })
         FilterChip(selected = false, onClick = {}, label = { Text("Off") }, enabled = false)
       }
     }

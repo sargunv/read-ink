@@ -702,8 +702,8 @@ private fun TextFieldPreview() {
     Surface {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         OutlinedTextField(
-          state = rememberTextFieldState("https://example.com/feed.xml"),
-          label = { Text("Feed URL") },
+          state = rememberTextFieldState("https://example.com"),
+          label = { Text("Website") },
           lineLimits = TextFieldLineLimits.SingleLine,
         )
         TextField(

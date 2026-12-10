@@ -51,6 +51,22 @@ public class ButtonColors(
     if (enabled) containerColor else disabledContainerColor
 
   internal fun contentColor(enabled: Boolean) = if (enabled) contentColor else disabledContentColor
+
+  override fun equals(other: Any?): Boolean =
+    this === other ||
+      (other is ButtonColors &&
+        containerColor == other.containerColor &&
+        contentColor == other.contentColor &&
+        disabledContainerColor == other.disabledContainerColor &&
+        disabledContentColor == other.disabledContentColor)
+
+  override fun hashCode(): Int {
+    var result = containerColor.hashCode()
+    result = 31 * result + contentColor.hashCode()
+    result = 31 * result + disabledContainerColor.hashCode()
+    result = 31 * result + disabledContentColor.hashCode()
+    return result
+  }
 }
 
 /** Defaults for [Button], [OutlinedButton] and [TextButton]. */

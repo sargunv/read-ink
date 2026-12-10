@@ -37,7 +37,32 @@ public class IconButtonColors(
   public val contentColor: Color,
   public val disabledContainerColor: Color,
   public val disabledContentColor: Color,
-)
+) {
+  /** Returns a copy of these colors with the given ones replaced. */
+  public fun copy(
+    containerColor: Color = this.containerColor,
+    contentColor: Color = this.contentColor,
+    disabledContainerColor: Color = this.disabledContainerColor,
+    disabledContentColor: Color = this.disabledContentColor,
+  ): IconButtonColors =
+    IconButtonColors(containerColor, contentColor, disabledContainerColor, disabledContentColor)
+
+  override fun equals(other: Any?): Boolean =
+    this === other ||
+      (other is IconButtonColors &&
+        containerColor == other.containerColor &&
+        contentColor == other.contentColor &&
+        disabledContainerColor == other.disabledContainerColor &&
+        disabledContentColor == other.disabledContentColor)
+
+  override fun hashCode(): Int {
+    var result = containerColor.hashCode()
+    result = 31 * result + contentColor.hashCode()
+    result = 31 * result + disabledContainerColor.hashCode()
+    result = 31 * result + disabledContentColor.hashCode()
+    return result
+  }
+}
 
 /**
  * The colors of an [IconToggleButton] in its unchecked, checked and disabled states.
@@ -57,7 +82,45 @@ public class IconToggleButtonColors(
   public val checkedContentColor: Color,
   public val disabledContainerColor: Color,
   public val disabledContentColor: Color,
-)
+) {
+  /** Returns a copy of these colors with the given ones replaced. */
+  public fun copy(
+    containerColor: Color = this.containerColor,
+    contentColor: Color = this.contentColor,
+    checkedContainerColor: Color = this.checkedContainerColor,
+    checkedContentColor: Color = this.checkedContentColor,
+    disabledContainerColor: Color = this.disabledContainerColor,
+    disabledContentColor: Color = this.disabledContentColor,
+  ): IconToggleButtonColors =
+    IconToggleButtonColors(
+      containerColor,
+      contentColor,
+      checkedContainerColor,
+      checkedContentColor,
+      disabledContainerColor,
+      disabledContentColor,
+    )
+
+  override fun equals(other: Any?): Boolean =
+    this === other ||
+      (other is IconToggleButtonColors &&
+        containerColor == other.containerColor &&
+        contentColor == other.contentColor &&
+        checkedContainerColor == other.checkedContainerColor &&
+        checkedContentColor == other.checkedContentColor &&
+        disabledContainerColor == other.disabledContainerColor &&
+        disabledContentColor == other.disabledContentColor)
+
+  override fun hashCode(): Int {
+    var result = containerColor.hashCode()
+    result = 31 * result + contentColor.hashCode()
+    result = 31 * result + checkedContainerColor.hashCode()
+    result = 31 * result + checkedContentColor.hashCode()
+    result = 31 * result + disabledContainerColor.hashCode()
+    result = 31 * result + disabledContentColor.hashCode()
+    return result
+  }
+}
 
 /** Defaults for [IconButton], [OutlinedIconButton] and [IconToggleButton]. */
 public object IconButtonDefaults {

@@ -165,7 +165,7 @@ private fun NavigationBarPreview() {
         selected = false,
         onClick = {},
         icon = { Icon(InkGlyphs.ArrowDown, contentDescription = null) },
-        label = { Text("Unread") },
+        label = { Text("Recent") },
       )
     }
   }

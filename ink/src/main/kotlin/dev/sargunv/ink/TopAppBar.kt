@@ -74,36 +74,6 @@ public fun TopAppBar(
   }
 }
 
-/**
- * A [TopAppBar] with a second row holding a large `headlineMedium` title.
- *
- * Unlike Material's large bar it does not collapse as content scrolls, because a resizing header
- * repaints every frame and ghosts on e-ink. See [TopAppBar] for the parameters.
- */
-@Composable
-public fun LargeTopAppBar(
-  title: @Composable () -> Unit,
-  modifier: Modifier = Modifier,
-  navigationIcon: @Composable () -> Unit = {},
-  actions: @Composable RowScope.() -> Unit = {},
-  windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
-  containerColor: Color = InkTheme.colors.surface,
-  contentColor: Color = contentColorFor(containerColor),
-  showDivider: Boolean = true,
-) {
-  Surface(modifier = modifier, color = containerColor, contentColor = contentColor) {
-    Column(Modifier.windowInsetsPadding(windowInsets)) {
-      TopAppBarRow(navigationIcon = navigationIcon, actions = actions, title = {})
-      Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-        Box(Modifier.semantics { heading() }) {
-          ProvideTextStyle(InkTheme.typography.headlineMedium) { title() }
-        }
-      }
-      if (showDivider) HorizontalDivider(color = InkTheme.colors.outline)
-    }
-  }
-}
-
 @Composable
 private fun TopAppBarRow(
   navigationIcon: @Composable () -> Unit,
@@ -134,7 +104,6 @@ private fun TopAppBarPreview() {
           IconButton(onClick = {}) { Icon(InkGlyphs.Check, contentDescription = "Done") }
         },
       )
-      LargeTopAppBar(title = { Text("Large title") })
     }
   }
 }

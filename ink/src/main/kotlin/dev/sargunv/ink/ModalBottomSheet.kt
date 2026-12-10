@@ -73,9 +73,13 @@ public class SheetState(initiallyVisible: Boolean) {
   }
 }
 
-/** Remembers a [SheetState] that survives configuration changes. */
+/**
+ * Remembers a [SheetState] that survives configuration changes, for a sheet shown and hidden with
+ * [SheetState.show] and [SheetState.hide]. It starts hidden; a [ModalBottomSheet] without a hoisted
+ * state instead starts visible, so it can be shown by composing it conditionally.
+ */
 @Composable
-public fun rememberSheetState(initiallyVisible: Boolean = false): SheetState =
+public fun rememberModalBottomSheetState(initiallyVisible: Boolean = false): SheetState =
   rememberSaveable(saver = SheetState.Saver) { SheetState(initiallyVisible) }
 
 /** Defaults for [ModalBottomSheet]. */
@@ -103,7 +107,7 @@ public object BottomSheetDefaults {
  * hides [sheetState] and then calls [onDismissRequest]; taps on the sheet itself never close it.
  *
  * Show it either by composing it conditionally (the default [sheetState] starts visible) or by
- * hoisting a [SheetState] from [rememberSheetState] and calling [SheetState.show].
+ * hoisting a [SheetState] from [rememberModalBottomSheetState] and calling [SheetState.show].
  *
  * @param onDismissRequest called after the user dismissed the sheet.
  * @param modifier the [Modifier] for the sheet.
@@ -119,7 +123,7 @@ public object BottomSheetDefaults {
 public fun ModalBottomSheet(
   onDismissRequest: () -> Unit,
   modifier: Modifier = Modifier,
-  sheetState: SheetState = rememberSheetState(initiallyVisible = true),
+  sheetState: SheetState = rememberModalBottomSheetState(initiallyVisible = true),
   shape: Shape = BottomSheetDefaults.shape,
   containerColor: Color = InkTheme.colors.surface,
   contentColor: Color = contentColorFor(containerColor),

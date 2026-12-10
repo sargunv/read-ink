@@ -53,7 +53,7 @@ import dev.sargunv.ink.PullToRefreshBox
 import dev.sargunv.ink.PullToRefreshDefaults
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TopAppBar
-import dev.sargunv.ink.rememberSheetState
+import dev.sargunv.ink.rememberModalBottomSheetState
 import kotlin.collections.set
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -164,8 +164,8 @@ fun FeedsPage(
         groupWithFeedList.forEach { groupWithFeed -> groupsVisible[groupWithFeed.group.id] = false }
     }
 
-    val groupDrawerState = rememberSheetState()
-    val feedDrawerState = rememberSheetState()
+    val groupDrawerState = rememberModalBottomSheetState()
+    val feedDrawerState = rememberModalBottomSheetState()
 
     BackHandler(true) { context.findActivity()?.moveTaskToBack(false) }
 

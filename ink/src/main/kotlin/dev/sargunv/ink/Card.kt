@@ -17,9 +17,9 @@ import androidx.compose.ui.unit.dp
 
 /** Defaults for [OutlinedCard]. */
 public object CardDefaults {
-  /** The default card shape, the theme's largest corner radius. */
+  /** The default card shape, the theme's [InkShapes.medium]. */
   public val shape: Shape
-    @Composable get() = InkTheme.shapes.extraLarge
+    @Composable get() = InkTheme.shapes.medium
 
   /** The 1 dp border of an [OutlinedCard]. */
   @Composable
