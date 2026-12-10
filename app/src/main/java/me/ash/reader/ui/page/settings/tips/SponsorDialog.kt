@@ -1,124 +1,80 @@
 package me.ash.reader.ui.page.settings.tips
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.ModalBottomSheet
-import dev.sargunv.ink.legacy.OutlinedButton
-import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.Dialog
+import dev.sargunv.ink.DialogDefaults
+import dev.sargunv.ink.InlineLink
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextAction
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
-import me.ash.reader.ui.component.base.RYAsyncImage
 import me.ash.reader.ui.ext.openURL
 
+/**
+ * Upstream's sponsor sheet as a Paper dialog: why to sponsor, then a link to each developer's
+ * sponsor page, and "Close". There are no avatars: photos of people are noise on a grayscale panel,
+ * and a name says who it is.
+ */
 @Composable
 fun SponsorDialog(modifier: Modifier = Modifier, onDismissRequest: () -> Unit) {
-    ModalBottomSheet(modifier = modifier, onDismissRequest = onDismissRequest) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        title = { Text(text = stringResource(R.string.become_a_sponsor)) },
+        body = { Text(text = stringResource(R.string.sponsor_desc)) },
+        actions = {
+            TextAction(onClick = onDismissRequest) { Text(stringResource(R.string.close)) }
+        },
+    ) {
         SponsorDialogContent()
     }
 }
 
-
-private fun githubAvatar(login: String): String = "https://github.com/${login}.png"
-
 @Composable
 private fun SponsorDialogContent(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    Column(modifier = modifier) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .padding(top = 24.dp, bottom = 16.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.become_a_sponsor),
-                style = InkTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.sponsor_desc),
-                style = InkTheme.typography.bodyMedium,
-            )
-        }
-
+    Column(
+        modifier = modifier.padding(top = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         SponsorItem(
-            model = githubAvatar("Ashinch"),
-            name = "Ash",
-            description = "Lead Developer",
-        ) {
-            context.openURL("https://ash7.io/sponsor/", openLink = OpenLinkPreference.default)
-        }
+            name = stringResource(R.string.ink_about_sponsor_ash),
+            url = "https://ash7.io/sponsor/",
+        )
         SponsorItem(
-            model = githubAvatar("JunkFood02"),
-            name = "junkfood",
-            description = "Maintainer",
-        ) {
-            context.openURL(
-                "https://github.com/sponsors/JunkFood02",
-                openLink = OpenLinkPreference.default
-            )
-        }
-        Spacer(Modifier.height(24.dp))
+            name = stringResource(R.string.ink_about_sponsor_junkfood),
+            url = "https://github.com/sponsors/JunkFood02",
+        )
     }
 }
 
 @Composable
 private fun SponsorItem(
     modifier: Modifier = Modifier,
-    model: Any?,
     name: String,
-    description: String,
-    onClick: () -> Unit,
+    url: String,
 ) {
-    Row(
-        modifier =
-        modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RYAsyncImage(
-            data = model,
-            modifier = Modifier
-                .size(64.dp)
-                .aspectRatio(1f)
-                .clip(CircleShape),
-            contentScale = ContentScale.Crop,
-        )
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 16.dp)
-        ) {
-            Text(name, style = InkTheme.typography.titleMedium)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                description,
-                style = InkTheme.typography.bodyMedium,
-                color = InkTheme.colors.onSurfaceVariant
-            )
-        }
-        OutlinedButton(onClick = onClick) {
-            Text(stringResource(R.string.sponsor))
-        }
-    }
+    val context = LocalContext.current
+    InlineLink(
+        modifier = modifier,
+        text = buildAnnotatedString {
+            withLink(
+                LinkAnnotation.Clickable(name) {
+                    context.openURL(url, openLink = OpenLinkPreference.default)
+                }
+            ) {
+                append(name)
+            }
+        },
+        style = DialogDefaults.bodyStyle,
+    )
 }
