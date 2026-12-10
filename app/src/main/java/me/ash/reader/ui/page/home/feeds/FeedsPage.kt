@@ -147,7 +147,10 @@ fun FeedsPage(
 
     FeedsPageContent(
         masthead = feedsUiState.account?.name ?: stringResource(R.string.read_you),
-        status = syncStatus(isSyncing = isSyncing, syncedAt = feedsUiState.syncedAt),
+        status = syncStatus(
+            isSyncing = isSyncing,
+            syncedAt = feedsUiState.syncedAt ?: feedsUiState.account?.updateAt?.time,
+        ),
         filter = filterState.filter,
         importantCount = feedsUiState.importantCount,
         groupWithFeedList = groupWithFeedList,
@@ -362,16 +365,17 @@ fun FeedsPageContent(
 
 /**
  * The masthead's status line: "Syncing…" while a sync runs, then "Synced 10:40" (or the date, for
- * an earlier day) once one has finished while the app runs. It changes only when a sync starts or
- * ends, well under once a second.
+ * an earlier day), from the account's last sync so it is there from the first frame. It changes
+ * only when a sync starts or ends, well under once a second. Before the first sync ever it is
+ * blank but keeps its height, so the masthead never moves.
  */
 @Composable
-private fun syncStatus(isSyncing: Boolean, syncedAt: Long?): String? {
+private fun syncStatus(isSyncing: Boolean, syncedAt: Long?): String {
     val context = LocalContext.current
     return when {
         isSyncing -> stringResource(R.string.syncing)
         syncedAt != null -> stringResource(R.string.ink_feeds_synced, formatSyncTime(context, syncedAt))
-        else -> null
+        else -> ""
     }
 }
 

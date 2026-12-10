@@ -13,12 +13,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -36,6 +38,7 @@ import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.di.DefaultDispatcher
 import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.preference.SettingsProvider
+import me.ash.reader.ui.ext.throttleLatest
 import javax.inject.Inject
 
 private const val TAG = "FeedsViewModel"
@@ -66,7 +69,14 @@ class FeedsViewModel @Inject constructor(
     val syncWorkLiveData = workManager.getWorkInfosByTagLiveData(SyncWorker.SYNC_TAG)
 
     val filterStateFlow = filterStateUseCase.filterStateFlow
+    // Read Ink: the rows' counts redraw at most once a second during a sync (Paper, section 7).
     val groupWithFeedsListFlow = groupWithFeedsListUseCase.groupWithFeedListFlow
+        .throttleLatest(COUNT_UPDATE_PERIOD_MILLIS)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            groupWithFeedsListUseCase.groupWithFeedListFlow.value,
+        )
 
     var currentJob: Job? = null
 
@@ -129,7 +139,7 @@ class FeedsViewModel @Inject constructor(
                 articleCountMapFlow.mapLatest {
                     val sum = it.values.sum()
                     sum to androidStringsHelper.getQuantityString(R.plurals.all_desc, sum, sum)
-                }.flowOn(defaultDispatcher).collect { (sum, text) ->
+                }.throttleLatest(COUNT_UPDATE_PERIOD_MILLIS).flowOn(defaultDispatcher).collect { (sum, text) ->
                     _feedsUiState.update { it.copy(importantSum = text, importantCount = sum) }
                 }
             }
@@ -143,7 +153,7 @@ class FeedsViewModel @Inject constructor(
             starredCountMap.mapLatest {
                 val sum = it.values.sum()
                 sum to androidStringsHelper.getQuantityString(R.plurals.starred_desc, sum, sum)
-            }.flowOn(defaultDispatcher).collect { (sum, text) ->
+            }.throttleLatest(COUNT_UPDATE_PERIOD_MILLIS).flowOn(defaultDispatcher).collect { (sum, text) ->
                 _feedsUiState.update { it.copy(importantSum = text, importantCount = sum) }
             }
         }
@@ -166,7 +176,7 @@ class FeedsViewModel @Inject constructor(
                         combinedSum,
                         combinedSum
                     )
-                }.debounce(200L).flowOn(defaultDispatcher).collect { (sum, text) ->
+                }.debounce(200L).throttleLatest(COUNT_UPDATE_PERIOD_MILLIS).flowOn(defaultDispatcher).collect { (sum, text) ->
                     _feedsUiState.update { it.copy(importantSum = text, importantCount = sum) }
                 }
         }
@@ -228,6 +238,9 @@ class FeedsViewModel @Inject constructor(
 //        }
 //    }
 }
+
+/** Read Ink: counts change on screen at most once a second (Paper, section 7). */
+private const val COUNT_UPDATE_PERIOD_MILLIS = 1000L
 
 data class FeedsUiState(
     val account: Account? = null,
