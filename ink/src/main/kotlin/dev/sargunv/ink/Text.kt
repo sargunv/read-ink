@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import dev.sargunv.ink.internal.cssLineBoxes
 
 /**
  * Displays text in the current theme.
@@ -19,6 +20,10 @@ import androidx.compose.ui.text.style.TextOverflow
  * The color is taken from [color], then [style], then [LocalContentColor], and the style defaults
  * to [LocalTextStyle]. Pick a role from [InkTheme.type] for [style], and de-emphasize with
  * [InkColors.ink2] rather than alpha, which an e-ink panel draws as dithered gray.
+ *
+ * Each line is exactly the style's line height, as in CSS: a face taller than its line (Literata at
+ * 22/28) overflows the line box rather than growing it, so stacked text and rows keep Paper's
+ * heights.
  *
  * @param text the text to display.
  * @param modifier the [Modifier] for this text.
@@ -46,10 +51,11 @@ public fun Text(
   minLines: Int = 1,
   onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
+  val resolved = resolveStyle(style, color, fontWeight, textAlign)
   BasicText(
     text = text,
-    modifier = modifier,
-    style = resolveStyle(style, color, fontWeight, textAlign),
+    modifier = modifier.cssLineBoxes(resolved.lineHeight),
+    style = resolved,
     onTextLayout = onTextLayout,
     overflow = overflow,
     softWrap = softWrap,
@@ -79,10 +85,11 @@ public fun Text(
   inlineContent: Map<String, InlineTextContent> = emptyMap(),
   onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
+  val resolved = resolveStyle(style, color, fontWeight, textAlign)
   BasicText(
     text = text,
-    modifier = modifier,
-    style = resolveStyle(style, color, fontWeight, textAlign),
+    modifier = modifier.cssLineBoxes(resolved.lineHeight),
+    style = resolved,
     onTextLayout = onTextLayout,
     overflow = overflow,
     softWrap = softWrap,

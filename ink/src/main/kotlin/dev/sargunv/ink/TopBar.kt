@@ -28,24 +28,19 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.sargunv.ink.icons.InkIcons
+import dev.sargunv.ink.internal.BarRule
+import dev.sargunv.ink.internal.drawRule
 
 /** Defaults for [TopBar], [IconButton] and the top bar's title kinds. */
 public object TopBarDefaults {
@@ -80,7 +75,8 @@ public object TopBarDefaults {
  * - a page title, [TopBarTitle] (Literata 22/400; or use the `String` overload of `TopBar`), after
  *   a back arrow;
  * - a reader's label, [TopBarLabel] ("← Technology", Sans 17/400), naming where back goes;
- * - a masthead, [TopBarMasthead] ("Read Ink ⌄" over a status line), with no navigation icon.
+ * - a masthead, [TopBarMasthead] (the app or account name and ⌄, over a status line), with no
+ *   navigation icon.
  *
  * Icons are plain glyphs on 48 dp targets ([IconButton]); nothing is drawn around them, and the
  * first and last targets sit [InkSize.barEdge] (8 device px) from the screen edges so their glyphs
@@ -228,8 +224,7 @@ public fun TopBarMasthead(
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(
         text = text,
-        modifier =
-          Modifier.weight(1f, fill = false).lineBox(MastheadLineHeight).semantics { heading() },
+        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
         style = type.title.copy(fontWeight = FontWeight.Medium, lineHeight = MastheadLineHeight),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -244,7 +239,7 @@ public fun TopBarMasthead(
     if (status != null) {
       Text(
         text = status,
-        modifier = Modifier.padding(top = InkTheme.space.sectionBelow).lineBox(StatusLineHeight),
+        modifier = Modifier.padding(top = InkTheme.space.sectionBelow),
         color = InkTheme.colors.ink2,
         style =
           type.source.copy(
@@ -329,13 +324,6 @@ public fun IconButton(
   }
 }
 
-/** Where a bar draws its 2 px rule. */
-internal enum class BarRule {
-  None,
-  Top,
-  Bottom,
-}
-
 /**
  * The layout every Paper bar shares: paper, at least [height] tall (rounded up to whole pixels,
  * rule included), padded [InkSize.barEdge] from both sides, children centered vertically in the
@@ -370,17 +358,6 @@ internal fun BarLayout(
   )
 }
 
-/** Draws a [BarRule] of [widthPx] device pixels in [color] across the full width. */
-internal fun Modifier.drawRule(rule: BarRule, widthPx: Int, color: Color): Modifier =
-  if (rule == BarRule.None) {
-    this
-  } else {
-    drawBehind {
-      val top = if (rule == BarRule.Top) 0f else size.height - widthPx
-      drawRect(color, topLeft = Offset(0f, top), size = Size(size.width, widthPx.toFloat()))
-    }
-  }
-
 /**
  * The start padding of a title kind: [gap] after a navigation icon, or the gutter less the bar's
  * edge inset when the bar has none, so the title starts on the gutter.
@@ -389,20 +366,6 @@ internal fun Modifier.drawRule(rule: BarRule, widthPx: Int, color: Color): Modif
 @ReadOnlyComposable
 private fun titleStart(gap: Dp): Dp =
   if (LocalTopBarHasNavigation.current) gap else InkTheme.space.gutter - InkTheme.size.barEdge
-
-/**
- * Makes a single line of text exactly [lineHeight] tall, centered, as CSS lays out a line box.
- *
- * Text whose face is taller than its role's line height (Literata at 22/26, Source Sans at 14/17)
- * measures taller than the line height, which would make a bar's stacked lines taller than Paper's
- * spec; the glyphs still draw where the line box puts them.
- */
-internal fun Modifier.lineBox(lineHeight: TextUnit): Modifier = layout { measurable, constraints ->
-  val placeable =
-    measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-  val height = lineHeight.roundToPx()
-  layout(placeable.width, height) { placeable.place(0, (height - placeable.height) / 2) }
-}
 
 /** Whether the enclosing [TopBar] has a navigation icon before its title. */
 private val LocalTopBarHasNavigation = compositionLocalOf { false }

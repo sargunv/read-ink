@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.internal.borderPx
 import dev.sargunv.ink.internal.collectIsHeldPressedAsState
+import dev.sargunv.ink.internal.cssLineBoxes
 import kotlin.math.roundToInt
 
 /** The two kinds of Paper [Button]. */
@@ -236,7 +237,7 @@ public fun InlineLink(
   BasicText(
     text = styled,
     modifier =
-      modifier.drawBehind {
+      modifier.cssLineBoxes(style.lineHeight).drawBehind {
         val result = layout ?: return@drawBehind
         for (link in links) {
           val firstLine = result.getLineForOffset(link.start)

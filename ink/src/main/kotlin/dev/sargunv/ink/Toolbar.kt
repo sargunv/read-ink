@@ -35,6 +35,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.icons.InkIcons
+import dev.sargunv.ink.internal.BarRule
+import dev.sargunv.ink.internal.drawRule
 
 /** Defaults for [Toolbar], [ToolbarItem] and [BottomBar]. */
 public object ToolbarDefaults {
@@ -178,7 +180,6 @@ private fun RowScope.ToolbarItemLayout(
     val style = InkTheme.type.tool
     Text(
       text = label,
-      modifier = Modifier.lineBox(style.lineHeight),
       color = color,
       style = style,
       maxLines = 1,
