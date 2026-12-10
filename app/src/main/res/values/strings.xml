@@ -109,6 +109,7 @@
     <string name="interaction_desc">Startup page, gestures</string>
     <string name="languages">Languages</string>
     <string name="help_translate">Help translate</string>
+    <!-- Read Ink: kept on purpose; Read Ink takes its translations from upstream's project. -->
     <string name="translatable_url" translatable="false">https://hosted.weblate.org/projects/readyou/</string>
     <string name="use_device_languages">Use device language</string>
     <string name="english" translatable="false">English</string>
@@ -156,7 +157,8 @@
     <string name="sponsor">Sponsor</string>
     <string name="open_source_licenses">Open source licenses</string>
     <string name="github_link" translatable="false">https://github.com/sargunv/read-ink</string>
-    <string name="telegram_link" translatable="false">https://t.me/ReadYouApp</string>
+    <!-- Read Ink: upstream's getting-started guide, kept on purpose; it covers the account and
+         feed features Read Ink inherits, and Read Ink has no guide of its own. -->
     <string name="wiki_link" translatable="false">https://github.com/ReadYouApp/ReadYou/wiki/Getting-Started</string>
     <string name="update_link">https://api.github.com/repos/sargunv/read-ink/releases/latest</string>
     <string name="change_log">Changelog</string>
