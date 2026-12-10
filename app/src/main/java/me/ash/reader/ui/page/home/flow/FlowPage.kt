@@ -100,6 +100,15 @@ import me.ash.reader.ui.page.home.reading.rememberPullToLoadState
  * with the articles and the small bar shows it once it is gone. Article indices are offset by it.
  */
 private const val TITLE_ITEM_COUNT = 1
+
+/**
+ * The [LazyColumn] index of the paging item at this index. Convert every paging index through this
+ * (and [toPagingIndex] the other way) so the title item's offset is applied in one place.
+ */
+private fun Int.toListIndex(): Int = this + TITLE_ITEM_COUNT
+
+/** The paging item index of this [LazyColumn] index; negative for the title item. */
+private fun Int.toPagingIndex(): Int = this - TITLE_ITEM_COUNT
 private const val TITLE_ITEM_KEY = "me.ash.reader.flow.title"
 private const val CONTENT_TYPE_TITLE = 3
 
@@ -155,6 +164,8 @@ fun FlowPage(
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
     var markAsRead by remember { mutableStateOf(false) }
+    // The bar's toggle is hidden for some filters (Starred): close the bar when the filter changes.
+    LaunchedEffect(filterUiState.filter) { markAsRead = false }
     var onSearch by rememberSaveable { mutableStateOf(false) }
 
     var currentPullToLoadState: PullToLoadState? by remember { mutableStateOf(null) }
@@ -243,8 +254,13 @@ fun FlowPage(
                     } ?: -1
 
                 if (index != -1) {
-                    listState.scrollToItem(index + TITLE_ITEM_COUNT, scrollOffset = -200)
-                    inkDisplay.requestFullRefresh()
+                    val position = {
+                        listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+                    }
+                    val before = position()
+                    listState.scrollToItem(index.toListIndex(), scrollOffset = -200)
+                    // A jump replaces the list: flash, but only if the list actually moved.
+                    if (position() != before) inkDisplay.requestFullRefresh()
                 }
             }
         }
@@ -261,7 +277,7 @@ fun FlowPage(
                     } ?: -1
 
                 if (index != -1) {
-                    listState.requestScrollToItem(index + TITLE_ITEM_COUNT, scrollOffset = -400)
+                    listState.requestScrollToItem(index.toListIndex(), scrollOffset = -400)
                 }
             }
         }
@@ -435,7 +451,7 @@ fun FlowPage(
                     if (settings.flowArticleListDateStickyHeader.value) {
                         LaunchedEffect(lastVisibleIndex) {
                             lastVisibleIndex.collect {
-                                val index = it - TITLE_ITEM_COUNT
+                                val index = it.toPagingIndex()
                                 if (
                                     index >= 0 &&
                                         index in (pagingItems.itemCount - 25..pagingItems.itemCount - 1)

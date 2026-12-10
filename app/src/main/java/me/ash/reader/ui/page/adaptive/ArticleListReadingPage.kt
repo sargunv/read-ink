@@ -96,7 +96,9 @@ fun ArticleListReaderPage(
         BackHandler(enabled = isTwoPane && isListHidden) { isListHidden = false }
         BackHandler(enabled = !isTwoPane && article != null) { article = null }
 
-        FullRefreshEffect(article?.articleId, showList, showReader)
+        // Flash when the panes change. ReadingPage flashes for a new article once its content
+        // is drawn, so a second flash keyed on the article here would only flash the old page.
+        FullRefreshEffect(showList, showReader)
 
         val listPane: @Composable (Modifier) -> Unit = { paneModifier ->
             Box(modifier = paneModifier) {
