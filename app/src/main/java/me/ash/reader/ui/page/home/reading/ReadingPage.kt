@@ -36,13 +36,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
-import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import dev.sargunv.ink.Hairline
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.ReaderChrome
+import dev.sargunv.ink.ReaderChromeDefaults
 import dev.sargunv.ink.ReaderFooter
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
@@ -54,7 +51,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 import me.ash.reader.R
 import me.ash.reader.domain.data.FilterState
-import me.ash.reader.domain.service.RssService
 import me.ash.reader.infrastructure.android.TextToSpeechManager
 import me.ash.reader.infrastructure.preference.LocalReadingAutoHideToolbar
 import me.ash.reader.infrastructure.preference.LocalReadingRenderer
@@ -117,7 +113,7 @@ fun ReadingPage(
 
     val destination = flowUiState?.pagerData?.filterState?.let { destinationName(it) } ?: ""
     val nextArticle = readerState.nextArticle
-    val nextTitle = rememberArticleTitle(nextArticle?.articleId)
+    val nextTitle = nextArticle?.title
     val onNextArticle: (() -> Unit)? =
         nextArticle?.let { next -> { onLoadArticle(next.articleId, next.index) } }
 
@@ -127,7 +123,7 @@ fun ReadingPage(
     val onPageTap: (Float) -> Unit = { xFraction ->
         when {
             isChromeVisible -> if (hideToolbars) isChromeSummoned = false
-            xFraction in MiddleThird -> isChromeSummoned = true
+            ReaderChromeDefaults.isSummonTap(xFraction) -> isChromeSummoned = true
         }
     }
 
@@ -289,9 +285,6 @@ fun ReadingPage(
         )
     }
 }
-
-/** The middle third of the page's width, where a tap summons the chrome. */
-private val MiddleThird = (1f / 3f)..(2f / 3f)
 
 /** The page's margins: 72 dp under the status bar, and room for the footer at the bottom. */
 @Composable
@@ -457,44 +450,4 @@ private fun ScrollState.progressPercent(): Int? {
     if (!canScrollForward) return 100
     val total = maxValue + viewportSize
     return ((value + viewportSize).toFloat() / total * 100).toInt().coerceIn(0, 99)
-}
-
-/**
- * The title of the article [articleId], for the "Next in…" row; null until it is read, or when it
- * cannot be.
- */
-@Composable
-private fun rememberArticleTitle(articleId: String?): String? {
-    val context = LocalContext.current.applicationContext
-    val title by
-        produceState<String?>(null, articleId) {
-            value =
-                articleId?.let { id ->
-                    withContext(Dispatchers.IO) {
-                        runCatching {
-                                EntryPointAccessors.fromApplication(
-                                        context,
-                                        ReaderEntryPoint::class.java,
-                                    )
-                                    .rssService()
-                                    .get()
-                                    .findArticleById(id)
-                                    ?.article
-                                    ?.title
-                            }
-                            .getOrNull()
-                    }
-                }
-        }
-    return title
-}
-
-/**
- * Read Ink: reaches the article store from the reader, to show the next article's headline at the
- * end of an article. The view model knows only the next article's id.
- */
-@EntryPoint
-@InstallIn(SingletonComponent::class)
-internal interface ReaderEntryPoint {
-    fun rssService(): RssService
 }
