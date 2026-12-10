@@ -8,7 +8,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import kotlin.math.roundToInt
+import dev.sargunv.ink.icons.iconStrokePx
+import dev.sargunv.ink.icons.iconUnitPx
 
 /**
  * The stroke widths of a Paper theme, in whole device pixels. Read them with [InkTheme.stroke].
@@ -85,7 +86,7 @@ public class InkStroke(
         hairlinePx = maxOf(1, k / 2),
         rulePx = k,
         tabPx = 3 * k,
-        iconPx = (1.5f * k).roundToInt(),
+        iconPx = iconStrokePx(k),
       )
     }
   }
@@ -102,4 +103,4 @@ public val LocalIconStroke: ProvidableCompositionLocal<Int> = staticCompositionL
  * Device pixels per unit of the 24-unit glyph grid: `max(1, round(density))`. Glyphs, strokes and
  * the sizes derived from them are whole multiples of it, so they land on whole pixels.
  */
-internal fun gridUnitPx(density: Density): Int = maxOf(1, density.density.roundToInt())
+internal fun gridUnitPx(density: Density): Int = iconUnitPx(density.density)
