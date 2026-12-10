@@ -2,6 +2,7 @@ package me.ash.reader.ui.page.settings.accounts
 
 import android.content.Context
 import android.net.Uri
+import android.text.format.DateUtils
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +26,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import dev.sargunv.ink.ConfirmDialog
 import dev.sargunv.ink.SectionHeading
+import dev.sargunv.ink.SectionHeadingDefaults
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.Text
@@ -111,11 +113,23 @@ fun AccountDetailsPage(
             state = listState,
         ) {
             item {
+                SectionHeading(
+                    text = stringResource(R.string.ink_accounts_sync),
+                    contentPadding = SectionHeadingDefaults.FirstContentPadding,
+                )
                 ChoiceMenuRow(
-                    title = stringResource(R.string.sync_interval),
+                    title = stringResource(R.string.ink_accounts_sync_schedule),
                     description =
                         selectedAccount?.updateAt?.let {
-                            stringResource(R.string.ink_accounts_last_updated, it.toString())
+                            stringResource(
+                                R.string.ink_accounts_last_updated,
+                                DateUtils.formatDateTime(
+                                    context,
+                                    it.time,
+                                    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or
+                                        DateUtils.FORMAT_ABBREV_MONTH,
+                                ),
+                            )
                         },
                     value = selectedAccount?.syncInterval?.toDesc(context).orEmpty(),
                     options =
@@ -191,7 +205,6 @@ fun AccountDetailsPage(
                             stringResource(R.string.clear_all_articles),
                         ),
                     onClick = { viewModel.showClearDialog() },
-                    end = SettingsRowEnd.Chevron,
                     showHairline = false,
                 )
                 Tips(text = stringResource(R.string.keep_archived_tips))
@@ -202,7 +215,6 @@ fun AccountDetailsPage(
                     title = stringResource(R.string.name),
                     onClick = { nameDialogVisible = true },
                     description = selectedAccount?.name.orEmpty(),
-                    end = SettingsRowEnd.Chevron,
                     // A synced account's connection rows follow; a local account has none.
                     showHairline = selectedAccount?.type?.id != AccountType.Local.id,
                 )
@@ -242,7 +254,6 @@ fun AccountDetailsPage(
                             stringResource(R.string.delete_account),
                         ),
                     onClick = { viewModel.showDeleteDialog() },
-                    end = SettingsRowEnd.Chevron,
                     showHairline = false,
                 )
             }

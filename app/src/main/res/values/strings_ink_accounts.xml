@@ -16,6 +16,8 @@
     <string name="ink_accounts_account_summary">%1$s, %2$s</string>
 
     <!-- Account sync page. -->
+    <string name="ink_accounts_sync">Sync</string>
+    <string name="ink_accounts_sync_schedule">Schedule</string>
     <string name="ink_accounts_last_updated">Last updated %1$s</string>
     <string name="ink_accounts_storage">Storage</string>
     <string name="ink_accounts_opml_info_desc">Each feed\'s options, such as notifications and full content. Turn off for other readers.</string>
