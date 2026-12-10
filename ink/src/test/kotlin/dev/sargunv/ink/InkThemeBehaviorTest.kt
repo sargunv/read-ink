@@ -1,5 +1,8 @@
 package dev.sargunv.ink
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -274,6 +279,24 @@ class InkThemeBehaviorTest {
     assertEquals(settled + "applyTransientUpdate", test.epd.calls)
     rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
     assertEquals(settled + settled, test.epd.calls)
+  }
+
+  @Test
+  fun displayOnlyTogglesExposeTheirStateThroughTheirRow() {
+    setInkContent {
+      Column {
+        Row(Modifier.testTag("switchRow").clickable {}) {
+          Text("Sync on start")
+          Switch(checked = true, onCheckedChange = null)
+        }
+        Row(Modifier.testTag("radioRow").clickable {}) {
+          Text("Dark")
+          RadioButton(selected = true, onClick = null)
+        }
+      }
+    }
+    rule.onNodeWithTag("switchRow").assertIsOn()
+    rule.onNodeWithTag("radioRow").assertIsSelected()
   }
 
   @Test

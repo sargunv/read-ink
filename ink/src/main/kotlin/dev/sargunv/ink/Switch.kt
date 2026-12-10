@@ -15,6 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.internal.InkGlyphs
@@ -35,7 +39,9 @@ private val UncheckedThumbSize = 16.dp
  *
  * @param checked whether the switch is on.
  * @param onCheckedChange called with the new state when the user toggles the switch, or null to
- *   make the switch display-only (for example when a parent row handles clicks).
+ *   make the switch display-only (for example when a parent row handles clicks). A display-only
+ *   switch still exposes its on/off state to accessibility services, merged into a clickable
+ *   parent.
  * @param modifier the [Modifier] for this switch.
  * @param enabled whether the switch responds to input; disabled switches are gray.
  * @param interactionSource an optional source of the switch's interactions, for observing them.
@@ -65,7 +71,12 @@ public fun Switch(
           indication = LocalIndication.current,
         )
     } else {
-      Modifier
+      // Display-only, but still say what it shows: a clickable parent row merges these semantics
+      // and announces the state.
+      Modifier.semantics {
+        role = Role.Switch
+        toggleableState = ToggleableState(checked)
+      }
     }
   Box(
     modifier

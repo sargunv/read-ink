@@ -15,6 +15,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.internal.minimumTouchTargetSize
@@ -30,7 +33,8 @@ private val RadioStateLayerSize = 40.dp
  *
  * @param selected whether this option is selected.
  * @param onClick called when the user selects this option, or null to make the button display-only
- *   (for example inside a row that is `Modifier.selectable`).
+ *   (for example inside a row that is `Modifier.selectable`). A display-only button still exposes
+ *   whether it is selected to accessibility services, merged into a clickable parent.
  * @param modifier the [Modifier] for this button.
  * @param enabled whether the button responds to input; disabled buttons are gray.
  * @param interactionSource an optional source of the button's interactions, for observing them.
@@ -60,7 +64,12 @@ public fun RadioButton(
           indication = LocalIndication.current,
         )
     } else {
-      Modifier
+      // Display-only, but still say what it shows: a clickable parent row merges these semantics
+      // and announces the state.
+      Modifier.semantics {
+        role = Role.RadioButton
+        this.selected = selected
+      }
     }
   Box(modifier.then(select), contentAlignment = Alignment.Center) {
     Box(
