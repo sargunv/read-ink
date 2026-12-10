@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -104,6 +105,26 @@ class PaperThemeTest {
     val serif = InkType(reading = InkFonts.SourceSerif4, boldShift = 1)
     assertEquals(FontWeight.Bold, serif.body.fontWeight) // Source Serif 400 -> 700
     assertEquals(FontWeight.Normal, InkType().body.fontWeight)
+  }
+
+  @Test
+  fun textIsExactlyItsLineHeightsTall() {
+    val heights = mutableMapOf<String, Int>()
+    setPalmaContent {
+      val measurer = rememberTextMeasurer()
+      val type = InkTheme.type
+      val styles = mapOf("title" to type.title, "head" to type.head, "display" to type.display)
+      for ((name, style) in styles + ("item" to type.item)) {
+        heights[name] = measurer.measure("Afterlife of RSS", style).size.height
+      }
+    }
+    rule.waitForIdle()
+    // Literata's ascent and descent (1.485 em) exceed every Literata line height, yet each line is
+    // its line height (rounded up to a pixel), not the font's height, as in CSS.
+    assertEquals(53, heights["title"]) // 28 sp = 52.5 px
+    assertEquals(45, heights["head"]) // 23.5 sp = 44.06 px
+    assertEquals(68, heights["display"]) // 36 sp = 67.5 px
+    assertEquals(42, heights["item"]) // 22 sp = 41.25 px
   }
 
   @Test

@@ -4,6 +4,7 @@ plugins {
   alias(libs.plugins.android.library)
   alias(libs.plugins.kotlin.android)
   alias(libs.plugins.compose.compiler)
+  alias(libs.plugins.roborazzi)
 }
 
 android {
@@ -53,4 +54,6 @@ dependencies {
   testImplementation(libs.robolectric)
   testImplementation(libs.compose.ui.test.junit4)
   testImplementation(libs.androidx.ui.test.manifest)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.roborazzi.compose)
 }
