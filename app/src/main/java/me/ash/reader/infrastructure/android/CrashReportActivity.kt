@@ -9,49 +9,35 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.ClickableText
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.UrlAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
-import dev.sargunv.ink.legacy.Button
-import dev.sargunv.ink.legacy.ButtonDefaults
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.OutlinedCard
-import dev.sargunv.ink.legacy.Scaffold
-import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.ButtonKind
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.InlineLink
+import dev.sargunv.ink.Page
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.icons.InkIcons
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
-import me.ash.reader.infrastructure.preference.LocalOpenLink
-import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.ui.ext.getCurrentVersion
-import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.theme.AppTheme
 import javax.inject.Inject
 
@@ -103,7 +89,6 @@ class CrashReportActivity : AppCompatActivity() {
 }
 
 
-@OptIn(ExperimentalTextApi::class)
 @Composable
 @Preview(apiLevel = 33)
 fun CrashReportPage(
@@ -121,100 +106,67 @@ fun CrashReportPage(
             "\tat android.view.ViewGroup.recreateChildDisplayList(ViewGroup.java:4550)\n",
     onClick: () -> Unit = {}
 ) {
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = InkTheme.colors.background,
-        bottomBar = {}) {
+    // Paper's error state on a page of its own: the alert glyph and a one-line summary, the
+    // explanation in ink2 with its link, a secondary button to copy the report, then the report
+    // itself in the code face, unboxed on the gutter.
+    Page { padding ->
         Column(
             modifier = Modifier
-                .padding(it)
+                .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 48.dp)
         ) {
-            Icon(
-                imageVector = Icons.Outlined.BugReport,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(top = 24.dp)
-                    .padding(horizontal = 16.dp)
-                    .size(64.dp),
-                tint = InkTheme.colors.onSurface
-            )
-
-            Text(
-                text = stringResource(R.string.unexpected_error_title),
-                style = InkTheme.typography.headlineLarge,
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp)
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = InkIcons.Alert,
+                    contentDescription = null,
+                    size = InkTheme.size.iconInline,
+                )
+                Text(
+                    text = stringResource(R.string.unexpected_error_title),
+                    style = InkTheme.type.rowTitle,
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
 
             val hyperLinkText = stringResource(R.string.submit_bug_report)
             val msg = stringResource(R.string.unexpected_error_msg).format(hyperLinkText)
+            val issueTracerUrl = stringResource(R.string.issue_tracer_url)
 
             val annotatedString = buildAnnotatedString {
-                append(msg.format(hyperLinkText))
+                append(msg)
                 val startIndex = msg.indexOf(hyperLinkText)
-                val endIndex = startIndex + hyperLinkText.length
-                addLink(
-                    LinkAnnotation.Url(
-                        url = stringResource(R.string.issue_tracer_url),
-                        styles = TextLinkStyles(
-                            SpanStyle(textDecoration = TextDecoration.Underline)
-                        ),
-                    ),
-                    start = startIndex,
-                    end = endIndex
-                )
-            }
-
-            Text(
-                text = annotatedString,
-                style = InkTheme.typography.bodyMedium.copy(color = InkTheme.colors.onSurface),
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-
-            Row(
-                modifier = Modifier
-                    .padding(vertical = 16.dp, horizontal = 16.dp)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                Spacer(modifier = Modifier.width(12.dp))
-                Button(
-                    onClick = onClick,
-                    modifier = Modifier
-                        .padding(),
-                    contentPadding = ButtonDefaults.ButtonWithIconContentPadding
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize)
+                if (startIndex >= 0) {
+                    addLink(
+                        LinkAnnotation.Url(url = issueTracerUrl),
+                        start = startIndex,
+                        end = startIndex + hyperLinkText.length,
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.copy_error_report))
                 }
             }
 
+            InlineLink(
+                text = annotatedString,
+                color = InkTheme.colors.ink2,
+                style = InkTheme.type.meta,
+            )
 
-            OutlinedCard(
-                shape = InkTheme.shapes.large,
-                modifier = Modifier.padding(12.dp)
-            ) {
+            Spacer(modifier = Modifier.height(24.dp))
+            Button(onClick = onClick, kind = ButtonKind.Secondary) {
+                Text(text = stringResource(R.string.copy_error_report))
+            }
+            Spacer(modifier = Modifier.height(32.dp))
+
+            SelectionContainer {
                 Text(
                     text = text,
-                    style = InkTheme.typography.bodyMedium.copy(
-                        fontFamily = FontFamily.Monospace
-                    ),
-                    color = InkTheme.colors.onSurface,
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .fillMaxWidth()
+                    style = InkTheme.type.codeText,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-
         }
     }
 }
