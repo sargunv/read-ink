@@ -38,9 +38,11 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.internal.LineBoxLayout
 import dev.sargunv.ink.internal.borderPx
 import dev.sargunv.ink.internal.collectIsHeldPressedAsState
 import dev.sargunv.ink.internal.cssLineBoxes
+import dev.sargunv.ink.internal.withPixelLineHeight
 import kotlin.math.roundToInt
 
 /** The two kinds of Paper [Button]. */
@@ -226,6 +228,8 @@ public fun InlineLink(
   style: TextStyle = LocalTextStyle.current,
 ) {
   val colors = InkTheme.colors
+  val lineStyle = style.withPixelLineHeight()
+  val lineBoxes = remember { LineBoxLayout() }
   val textColor = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
   val linkStyles =
     remember(colors) {
@@ -239,7 +243,7 @@ public fun InlineLink(
   BasicText(
     text = styled,
     modifier =
-      modifier.cssLineBoxes(style.lineHeight).drawBehind {
+      modifier.cssLineBoxes(lineStyle.lineHeight, lineStyle.fontSize, lineBoxes).drawBehind {
         val result = layout ?: return@drawBehind
         for (link in links) {
           val firstLine = result.getLineForOffset(link.start)
@@ -263,8 +267,11 @@ public fun InlineLink(
           }
         }
       },
-    style = style.merge(TextStyle(color = textColor)),
-    onTextLayout = { layout = it },
+    style = lineStyle.merge(TextStyle(color = textColor)),
+    onTextLayout = {
+      lineBoxes.result = it
+      layout = it
+    },
   )
 }
 

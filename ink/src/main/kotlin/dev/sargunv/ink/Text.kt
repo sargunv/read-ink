@@ -3,6 +3,9 @@ package dev.sargunv.ink
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
@@ -12,7 +15,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import dev.sargunv.ink.internal.LineBoxLayout
 import dev.sargunv.ink.internal.cssLineBoxes
+import dev.sargunv.ink.internal.withPixelLineHeight
 
 /**
  * Displays text in the current theme.
@@ -23,7 +28,8 @@ import dev.sargunv.ink.internal.cssLineBoxes
  *
  * Each line is exactly the style's line height, as in CSS: a face taller than its line (Literata at
  * 22/28) overflows the line box rather than growing it, so stacked text and rows keep Paper's
- * heights.
+ * heights. An sp line height is drawn at the nearest whole device pixel (23.5 sp is 44 px on a BOOX
+ * Palma), so every line of a paragraph is the same height and a long block does not drift.
  *
  * @param text the text to display.
  * @param modifier the [Modifier] for this text.
@@ -52,11 +58,13 @@ public fun Text(
   onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
   val resolved = resolveStyle(style, color, fontWeight, textAlign)
+  val lineBoxes = remember { LineBoxLayout() }
+  val reportLayout = rememberLayoutReporter(lineBoxes, onTextLayout)
   BasicText(
     text = text,
-    modifier = modifier.cssLineBoxes(resolved.lineHeight),
+    modifier = modifier.cssLineBoxes(resolved.lineHeight, resolved.fontSize, lineBoxes, minLines),
     style = resolved,
-    onTextLayout = onTextLayout,
+    onTextLayout = reportLayout,
     overflow = overflow,
     softWrap = softWrap,
     maxLines = maxLines,
@@ -86,11 +94,13 @@ public fun Text(
   onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
   val resolved = resolveStyle(style, color, fontWeight, textAlign)
+  val lineBoxes = remember { LineBoxLayout() }
+  val reportLayout = rememberLayoutReporter(lineBoxes, onTextLayout)
   BasicText(
     text = text,
-    modifier = modifier.cssLineBoxes(resolved.lineHeight),
+    modifier = modifier.cssLineBoxes(resolved.lineHeight, resolved.fontSize, lineBoxes, minLines),
     style = resolved,
-    onTextLayout = onTextLayout,
+    onTextLayout = reportLayout,
     overflow = overflow,
     softWrap = softWrap,
     maxLines = maxLines,
@@ -106,8 +116,25 @@ private fun resolveStyle(
   fontWeight: FontWeight?,
   textAlign: TextAlign?,
 ): TextStyle =
-  style.merge(
-    color = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } },
-    fontWeight = fontWeight,
-    textAlign = textAlign ?: TextAlign.Unspecified,
-  )
+  style
+    .merge(
+      color = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } },
+      fontWeight = fontWeight,
+      textAlign = textAlign ?: TextAlign.Unspecified,
+    )
+    .withPixelLineHeight()
+
+/** Stores each layout in [lineBoxes] for [cssLineBoxes], then passes it to [onTextLayout]. */
+@Composable
+private fun rememberLayoutReporter(
+  lineBoxes: LineBoxLayout,
+  onTextLayout: ((TextLayoutResult) -> Unit)?,
+): (TextLayoutResult) -> Unit {
+  val current by rememberUpdatedState(onTextLayout)
+  return remember(lineBoxes) {
+    { result ->
+      lineBoxes.result = result
+      current?.invoke(result)
+    }
+  }
+}
