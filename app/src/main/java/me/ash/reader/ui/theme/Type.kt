@@ -13,7 +13,6 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
 import dev.sargunv.ink.InkFonts
 import dev.sargunv.ink.InkType
-import dev.sargunv.ink.legacy.InkTypography
 import java.text.Bidi
 import me.ash.reader.R
 
@@ -30,9 +29,6 @@ val AppInkType =
         interfaceFace = InkFonts.SourceSans3,
         code = InkFonts.SourceCodePro,
     )
-
-/** The legacy ink type scale in the platform font, for screens not yet on Paper. */
-val SystemTypography = InkTypography()
 
 internal fun TextStyle.applyTextDirection(textDirection: TextDirection = TextDirection.Content) =
     this.copy(textDirection = textDirection)
@@ -123,9 +119,3 @@ fun TextStyle.applyTextDirection(requiresBidi: Boolean) =
     )
 
 fun TextStyle.applyFontFamily(fontFamily: FontFamily) = this.merge(fontFamily = fontFamily)
-
-internal fun InkTypography.applyTextDirection() = map { it.applyTextDirection() }
-
-internal fun InkTypography.applyFontFamily(fontFamily: FontFamily) = map {
-    it.applyFontFamily(fontFamily)
-}

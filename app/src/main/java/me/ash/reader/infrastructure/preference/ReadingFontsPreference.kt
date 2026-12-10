@@ -80,9 +80,7 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
             SansSerif -> FontFamily.SansSerif
             Monospace -> FontFamily.Monospace
             Cursive -> FontFamily.Cursive
-            External ->
-                ExternalFonts.loadReadingTypography(context).displayLarge.fontFamily
-                    ?: FontFamily.Default
+            External -> ExternalFonts.loadReadingFontFamily(context)
         }
 
     /**

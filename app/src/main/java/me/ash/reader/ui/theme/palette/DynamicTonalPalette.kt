@@ -4,61 +4,59 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
-import dev.sargunv.ink.legacy.InkColors
-import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.InkColors
+import dev.sargunv.ink.InkTheme
 
 /** This color in the dark theme, or [lightColor] in the light theme. */
 @Composable
 @ReadOnlyComposable
 infix fun Color.onLight(lightColor: Color): Color =
-    if (!InkTheme.colors.isDark) lightColor else this
+    if (InkTheme.colors.isLight) lightColor else this
 
 /** This color in the light theme, or [darkColor] in the dark theme. */
 @Composable
 @ReadOnlyComposable
 infix fun Color.onDark(darkColor: Color): Color =
-    if (InkTheme.colors.isDark) darkColor else this
+    if (!InkTheme.colors.isLight) darkColor else this
 
 /**
  * When [isAlways] is set and the theme is dark, the color this theme role has in the light theme.
- * Ink's dark theme is its light theme inverted, so that is the role's paired color.
+ * Paper's dark theme is its light theme inverted, so that is the role's color in the inverted
+ * palette.
  */
 @Stable
 @Composable
 @ReadOnlyComposable
 infix fun Color.alwaysLight(isAlways: Boolean): Color {
     val colors = InkTheme.colors
-    return if (isAlways && colors.isDark) colors.pairOf(this) else this
+    return if (isAlways && !colors.isLight) colors.pairOf(this) else this
 }
 
 /**
  * When [isAlways] is set and the theme is light, the color this theme role has in the dark theme.
- * Ink's dark theme is its light theme inverted, so that is the role's paired color.
+ * Paper's dark theme is its light theme inverted, so that is the role's color in the inverted
+ * palette.
  */
 @Stable
 @Composable
 @ReadOnlyComposable
 infix fun Color.alwaysDark(isAlways: Boolean): Color {
     val colors = InkTheme.colors
-    return if (isAlways && !colors.isDark) colors.pairOf(this) else this
+    return if (isAlways && colors.isLight) colors.pairOf(this) else this
 }
 
-private fun InkColors.pairOf(color: Color): Color =
-    when (color) {
-        primary -> onPrimary
-        background -> onBackground
-        error -> onError
-        surface -> onSurface
-        surfaceVariant -> onSurfaceVariant
-        inverseSurface -> inverseOnSurface
-        onPrimary -> primary
-        onBackground -> background
-        onError -> error
-        onSurface -> surface
-        onSurfaceVariant -> surfaceVariant
-        inverseOnSurface -> inverseSurface
+private fun InkColors.pairOf(color: Color): Color {
+    val other = inverted()
+    return when (color) {
+        ink -> other.ink
+        ink2 -> other.ink2
+        line -> other.line
+        rule -> other.rule
+        paper -> other.paper
+        wash -> other.wash
         else -> Color.Unspecified
     }
+}
 
 fun String.checkColorHex(): String? {
     var s = this.trim()

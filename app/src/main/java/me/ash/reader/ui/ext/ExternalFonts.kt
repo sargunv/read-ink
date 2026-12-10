@@ -4,8 +4,6 @@ import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
 import androidx.compose.ui.text.font.FontFamily
-import dev.sargunv.ink.legacy.InkTypography
-import me.ash.reader.ui.theme.SystemTypography
 import java.io.File
 
 class ExternalFonts(
@@ -45,27 +43,24 @@ class ExternalFonts(
 
     companion object {
 
-        fun loadBasicTypography(ctx: Context): InkTypography = loadTypography(ctx, FontType.BasicFont)
+        fun loadBasicFontFamily(ctx: Context): FontFamily = loadFontFamily(ctx, FontType.BasicFont)
 
-        fun loadReadingTypography(ctx: Context): InkTypography = loadTypography(ctx, FontType.ReadingFont)
+        fun loadReadingFontFamily(ctx: Context): FontFamily = loadFontFamily(ctx, FontType.ReadingFont)
 
-        private var basicTypography: InkTypography? = null
-        private var readingTypography: InkTypography? = null
+        private var basicFontFamily: FontFamily? = null
+        private var readingFontFamily: FontFamily? = null
 
         private fun createFontFamily(ctx: Context, type: FontType): FontFamily =
             File(type.toPath(ctx)).takeIf { it.exists() }
                 ?.run { FontFamily(Typeface.createFromFile(this)) } ?: FontFamily.Default
 
-        private fun createTypography(fontFamily: FontFamily): InkTypography =
-            SystemTypography.withFontFamily(fontFamily)
-
-        private fun loadTypography(ctx: Context, type: FontType): InkTypography =
+        private fun loadFontFamily(ctx: Context, type: FontType): FontFamily =
             when (type) {
-                FontType.BasicFont -> basicTypography ?: createTypography(createFontFamily(ctx, type))
-                    .also { basicTypography = it }
+                FontType.BasicFont -> basicFontFamily ?: createFontFamily(ctx, type)
+                    .also { basicFontFamily = it }
 
-                FontType.ReadingFont -> readingTypography ?: createTypography(createFontFamily(ctx, type))
-                    .also { readingTypography = it }
+                FontType.ReadingFont -> readingFontFamily ?: createFontFamily(ctx, type)
+                    .also { readingFontFamily = it }
             }
     }
 }

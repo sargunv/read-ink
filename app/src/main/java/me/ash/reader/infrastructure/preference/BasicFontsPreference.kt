@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.font.FontFamily
 import androidx.datastore.preferences.core.Preferences
-import dev.sargunv.ink.legacy.InkTypography
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -15,8 +14,6 @@ import me.ash.reader.ui.ext.dataStore
 import me.ash.reader.ui.ext.put
 import me.ash.reader.ui.ext.restart
 import me.ash.reader.ui.theme.GoogleSansFontFamily
-import me.ash.reader.ui.theme.SystemTypography
-import me.ash.reader.ui.theme.applyFontFamily
 
 val LocalBasicFonts = compositionLocalOf<BasicFontsPreference> { BasicFontsPreference.default }
 
@@ -47,16 +44,7 @@ sealed class BasicFontsPreference(val value: Int) : Preference() {
         when (this) {
             System -> FontFamily.Default
             GoogleSans -> GoogleSansFontFamily
-            External ->
-                ExternalFonts.loadBasicTypography(context).displayLarge.fontFamily
-                    ?: FontFamily.Default
-        }
-
-    fun asTypography(context: Context): InkTypography =
-        when (this) {
-            System -> SystemTypography
-            GoogleSans -> SystemTypography.applyFontFamily(GoogleSansFontFamily)
-            External -> ExternalFonts.loadBasicTypography(context)
+            External -> ExternalFonts.loadBasicFontFamily(context)
         }
 
     companion object {

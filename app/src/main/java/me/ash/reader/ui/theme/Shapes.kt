@@ -3,12 +3,9 @@ package me.ash.reader.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.InkShapes
 
-/** Ink's near-square corners, which suit e-ink better than Material's large radii. */
-val Shapes = InkShapes()
-
-// The Material-sized shapes below are unused in Read Ink; they stay so upstream changes merge.
+// Paper draws square corners; these Material-sized shapes are unused in Read Ink and stay so
+// upstream changes merge.
 
 @Stable
 val Shape20 = RoundedCornerShape(20.0.dp)
