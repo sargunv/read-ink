@@ -1,9 +1,9 @@
 package dev.sargunv.ink
 
 import dev.sargunv.ink.internal.epd.EpdSession
+import dev.sargunv.ink.internal.epd.EpdSession.Motion
+import dev.sargunv.ink.internal.epd.FastMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EpdSessionTest {
@@ -75,8 +75,8 @@ class EpdSessionTest {
     val test = TestSession()
     val main = Holder(test.session)
     val dialog = Holder(test.session)
-    assertTrue(test.session.beginMotion(main, "scroll"))
-    assertTrue(test.session.beginMotion(dialog, "scroll"))
+    assertEquals(Motion.Fast, test.session.beginMotion(main, "scroll"))
+    assertEquals(Motion.Fast, test.session.beginMotion(dialog, "scroll"))
     test.session.fullRefresh("navigation") {}
     assertEquals(1, main.released)
     assertEquals(1, dialog.released)
@@ -87,17 +87,27 @@ class EpdSessionTest {
   }
 
   @Test
-  fun fastModeBacksOffWhenTheSystemIsAlreadyFast() {
-    val test = TestSession(FakeEpd(systemFastMode = true))
-    assertFalse(test.session.beginMotion(Holder(test.session), "scroll"))
+  fun fastModeBacksOffWhenAPersistentFastModeIsOn() {
+    val test = TestSession(FakeEpd(FastMode.Persistent))
+    assertEquals(Motion.AlreadyFast, test.session.beginMotion(Holder(test.session), "scroll"))
     assertEquals(emptyList<String>(), test.epd.calls)
   }
 
   @Test
-  fun aFullRefreshEndsMotionEvenWithoutAFastModeHold() {
-    val test = TestSession(FakeEpd(systemFastMode = true))
+  fun motionUnderBooxsOwnScrollHandlingIsLeftToTheSystem() {
+    val test = TestSession(FakeEpd(FastMode.Transient))
     val main = Holder(test.session)
-    assertFalse(test.session.beginMotion(main, "scroll"))
+    assertEquals(Motion.HandledBySystem, test.session.beginMotion(main, "scroll"))
+    test.session.endMotion(main, repaint = false, reason = "scroll")
+    assertEquals(emptyList<String>(), test.epd.calls)
+    assertEquals(emptyList<String>(), test.warnings)
+  }
+
+  @Test
+  fun aFullRefreshEndsMotionEvenWithoutAFastModeHold() {
+    val test = TestSession(FakeEpd(FastMode.Persistent))
+    val main = Holder(test.session)
+    assertEquals(Motion.AlreadyFast, test.session.beginMotion(main, "scroll"))
     test.session.fullRefresh("navigation") {}
     assertEquals(1, main.released)
     // The holder never applied fast mode, so it is not cleared either.
@@ -110,8 +120,8 @@ class EpdSessionTest {
     val test = TestSession()
     val main = Holder(test.session)
     val dialog = Holder(test.session)
-    assertTrue(test.session.beginMotion(main, "main window"))
-    assertTrue(test.session.beginMotion(dialog, "dialog"))
+    assertEquals(Motion.Fast, test.session.beginMotion(main, "main window"))
+    assertEquals(Motion.Fast, test.session.beginMotion(dialog, "dialog"))
     test.session.endMotion(dialog, repaint = false, reason = "dialog")
     assertEquals(listOf("applyTransientUpdate"), test.epd.calls)
     test.session.endMotion(main, repaint = false, reason = "main window")

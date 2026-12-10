@@ -22,11 +22,8 @@ internal interface Epd {
   /** Whether calls reach a real Onyx e-ink panel. When false, every call is a logged no-op. */
   val isEink: Boolean
 
-  /**
-   * Whether the panel already draws app updates with a fast (A2-like) waveform: a system fast mode,
-   * or an app-scope one such as the app's Boox E-ink setting, which can stay on all the time.
-   */
-  fun isFastModeActive(reason: String): Boolean
+  /** Which fast (A2-like) waveform, if any, the panel already draws app updates with. */
+  fun fastMode(reason: String): FastMode
 
   /** Switches the panel to the fast, low-fidelity waveform until [clearTransientUpdate]. */
   fun applyTransientUpdate(reason: String)
@@ -48,6 +45,29 @@ internal interface Epd {
 }
 
 /**
+ * A fast waveform the panel can be in, as the framework reports it (its fast mode index: 0 normal,
+ * 1 system, 2 app, anything else a transient update).
+ */
+internal enum class FastMode {
+  /** Normal waveforms. */
+  Off,
+
+  /**
+   * A fast mode that stays on until whoever chose it turns it off: the system-wide one (index 1) or
+   * the app-scope one (index 2), such as the app's Boox E-ink setting. Nothing clears the ghosting
+   * it leaves after motion.
+   */
+  Persistent,
+
+  /**
+   * A transient update someone else applied (index 3), typically the framework's own handling of a
+   * touch scroll. Its owner leaves it when the motion ends, refreshing the panel as the user's Boox
+   * settings ask.
+   */
+  Transient,
+}
+
+/**
  * The framework methods (on `android.onyx.ViewUpdateHelper`) that the Onyx SDK calls for each [Epd]
  * operation. The SDK resolves them by reflection when its device class loads, and silently does
  * nothing when that fails, so [OnyxEpd.detect] resolves them too to learn which operations really
@@ -55,6 +75,8 @@ internal interface Epd {
  */
 internal enum class PanelOp(val methodName: String, vararg val parameterTypes: Class<*>) {
   IsInFastMode("isInFastMode"),
+  IsInAppFastMode("isInAppFastMode"),
+  IsInSystemFastMode("isInSystemFastMode"),
   ApplyTransientUpdate("applyTransientUpdate", Int::class.javaPrimitiveType!!),
   ClearTransientUpdate("clearTransientUpdate", Boolean::class.javaPrimitiveType!!),
   ApplyGcOnce("applyGCOnce"),
@@ -107,16 +129,27 @@ internal class OnyxEpd(
     log("$label -> ${if (ok) "ok" else "FAILED"} reason=$reason")
   }
 
-  override fun isFastModeActive(reason: String): Boolean {
-    var active = false
-    // isInFastMode is true for any non-normal mode, which covers app and system fast modes; each
-    // check is a binder call to SurfaceFlinger, so make only this one.
-    call(PanelOp.IsInFastMode, "isInFastMode", reason) {
-      active = Device.currentDevice().isInFastMode
+  override fun fastMode(reason: String): FastMode {
+    // Each check is a binder call to SurfaceFlinger, so ask only what tells the modes apart; the
+    // SDK has no call for the index itself. A check that cannot be made counts as false.
+    val mode =
+      when {
+        !check(PanelOp.IsInFastMode, reason) { isInFastMode } -> FastMode.Off
+        check(PanelOp.IsInAppFastMode, reason) { isInAppFastMode } -> FastMode.Persistent
+        check(PanelOp.IsInSystemFastMode, reason) { isInSystemFastMode } -> FastMode.Persistent
+        else -> FastMode.Transient
+      }
+    if (isPanel && PanelOp.IsInFastMode !in blocked) log("fastMode = $mode reason=$reason")
+    return mode
+  }
+
+  private fun check(op: PanelOp, reason: String, query: BaseDevice.() -> Boolean): Boolean {
+    var result = false
+    call(op, op.methodName, reason) {
+      result = Device.currentDevice().query()
       true
     }
-    if (isPanel && PanelOp.IsInFastMode !in blocked) log("isInFastMode = $active reason=$reason")
-    return active
+    return result
   }
 
   override fun applyTransientUpdate(reason: String) =

@@ -118,10 +118,12 @@ Most behavior is automatic.
   removed mid-fling) settles after 3 s. Flings less than 1 s apart settle once,
   after the last. Motion that resumes within 1.5 s of a settle waits 2 s for its
   own settle, so later flings in a run merge more readily; the first fling of
-  the run has flashed already. If a fast mode is already on (`isInFastMode`: the
-  app's Boox E-ink settings, the system's scroll handling, or the user's
-  choice), it leaves the waveform alone for that gesture but still flashes once
-  after a large move, since Boox does not reliably clear that ghosting itself. A
+  the run has flashed already. If a persistent fast mode is already on (the
+  app's Boox E-ink setting or the user's system-wide fast mode), it leaves the
+  waveform alone for that gesture but still flashes once after a large move,
+  since nothing else clears that ghosting. If Boox's own scroll handling has the
+  panel in a transient fast mode, it does nothing for that gesture: Boox leaves
+  that mode and refreshes the panel itself when the scroll ends. A
   `PullToRefreshBox` pull is not counted as motion. Dialogs, menus and sheets
   install the same connection for their own windows. Programmatic scrolls
   (`scrollToItem`) are not observed; pair them with a full refresh.
@@ -196,7 +198,8 @@ debug level under the tag `InkEpd`, with the reason it was made:
 ```sh
 adb logcat -s InkEpd
 # InkEpd: device manufacturer=ONYX brand=ONYX onyx=true board=bengal device=SDM backend=SDMDevice hiddenApiExempt=true blocked=[] eink=true
-# InkEpd: isInFastMode = false reason=motion
+# InkEpd: isInFastMode -> ok reason=motion
+# InkEpd: fastMode = Off reason=motion
 # InkEpd: applyTransientUpdate(ANIMATION_QUALITY) -> ok reason=motion
 # InkEpd: clearTransientUpdate(false) -> ok reason=motion settled
 # InkEpd: applyGCOnce -> ok reason=motion settled

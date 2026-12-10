@@ -41,10 +41,12 @@ import kotlinx.coroutines.launch
  * A full refresh requested during motion ends the motion at once (see [releaseForFullRefresh]): the
  * panel leaves fast mode before the flash and no settle follows.
  *
- * If a fast mode is already on (the app's Boox E-ink settings, the system's own scroll handling, or
- * the user's choice), the controller leaves the waveform alone for that gesture but still flashes
- * once after a large move: the panel drew the motion with the fast waveform all the same, and Boox
- * does not reliably clear that ghosting itself.
+ * If a persistent fast mode is already on (the app's Boox E-ink setting or the user's system-wide
+ * choice), the controller leaves the waveform alone for that gesture but still flashes once after a
+ * large move: the panel drew the motion with the fast waveform all the same, and nothing else
+ * clears that ghosting. If instead Boox's own scroll handling has the panel in a transient fast
+ * mode, Boox leaves it and refreshes the panel itself when the scroll ends, so the controller does
+ * nothing for that gesture rather than flash a second time.
  */
 @MainThread
 internal class MotionRefreshController(
@@ -65,9 +67,18 @@ internal class MotionRefreshController(
     Starting,
     /** Moving in fast mode, owned by this controller. */
     Fast,
-    /** Moving, but a fast mode was already on, so the waveform is left alone for this gesture. */
-    BackedOff,
+    /**
+     * Moving under a persistent fast mode someone else chose: the waveform is left alone for this
+     * gesture, but a large move still flashes once settled.
+     */
+    AlreadyFast,
+    /** Moving while Boox's own scroll handling owns the waveform and the refresh after it. */
+    HandledBySystem,
   }
+
+  /** Whether [beginMotion][EpdSession.beginMotion] was called for the current motion. */
+  private val Phase.isMoving: Boolean
+    get() = this != Phase.Idle && this != Phase.Starting
 
   private var phase = Phase.Idle
   private var distance = 0f
@@ -125,7 +136,12 @@ internal class MotionRefreshController(
       if (phase == Phase.Idle) inBurst = recentlySettled
       phase = Phase.Starting
       if (distance >= triggerDistancePx) {
-        phase = if (session.beginMotion(this, "motion")) Phase.Fast else Phase.BackedOff
+        phase =
+          when (session.beginMotion(this, "motion")) {
+            EpdSession.Motion.Fast -> Phase.Fast
+            EpdSession.Motion.AlreadyFast -> Phase.AlreadyFast
+            EpdSession.Motion.HandledBySystem -> Phase.HandledBySystem
+          }
       }
     }
     scheduleSettle(if (endReported) settleDelay() else watchdogMillis)
@@ -152,21 +168,26 @@ internal class MotionRefreshController(
     val wasPhase = phase
     val moved = distance
     reset()
-    if (wasPhase != Phase.Fast && wasPhase != Phase.BackedOff) return
+    if (!wasPhase.isMoving) return
     markSettled()
     val large = moved >= flashDistancePx
-    if (wasPhase == Phase.BackedOff) {
-      session.endMotion(this, repaint = false, reason = "motion settled")
-      if (large) session.fullRefresh("motion settled (fast mode was already on)", onSettled)
-      return
-    }
-    if (large) {
-      // As Onyx's snap helper does: leave fast mode, then flash, in one step.
-      session.endMotion(this, repaint = false, reason = "motion settled")
-      session.fullRefresh("motion settled", onSettled)
-    } else {
-      session.endMotion(this, repaint = true, reason = "small motion settled")
-      onSettled()
+    when {
+      // Boox leaves its own fast mode and refreshes the panel as the user's settings ask.
+      wasPhase == Phase.HandledBySystem ->
+        session.endMotion(this, repaint = false, reason = "motion settled (handled by system)")
+      wasPhase == Phase.AlreadyFast -> {
+        session.endMotion(this, repaint = false, reason = "motion settled")
+        if (large) session.fullRefresh("motion settled (fast mode was already on)", onSettled)
+      }
+      large -> {
+        // As Onyx's snap helper does: leave fast mode, then flash, in one step.
+        session.endMotion(this, repaint = false, reason = "motion settled")
+        session.fullRefresh("motion settled", onSettled)
+      }
+      else -> {
+        session.endMotion(this, repaint = true, reason = "small motion settled")
+        onSettled()
+      }
     }
   }
 
@@ -178,7 +199,7 @@ internal class MotionRefreshController(
   override fun releaseForFullRefresh() {
     val wasPhase = phase
     reset()
-    if (wasPhase != Phase.Fast && wasPhase != Phase.BackedOff) return
+    if (!wasPhase.isMoving) return
     markSettled()
     session.endMotion(this, repaint = false, reason = "full refresh")
   }
@@ -188,7 +209,7 @@ internal class MotionRefreshController(
     val wasPhase = phase
     reset()
     recentlySettledJob?.cancel()
-    if (wasPhase == Phase.Fast || wasPhase == Phase.BackedOff) {
+    if (wasPhase.isMoving) {
       session.endMotion(this, repaint = true, "window disposed")
     }
   }

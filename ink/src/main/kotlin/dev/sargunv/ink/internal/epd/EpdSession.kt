@@ -40,8 +40,8 @@ internal class EpdSession(
 
   private var transientWindows = 0
   private var lastFullRefreshAt: Long? = null
-  private val motionHolders = mutableListOf<MotionHolder>()
-  private val fastModeHolders = mutableSetOf<MotionHolder>()
+  /** The holders whose content is moving, and how each one's motion is drawn. */
+  private val motionHolders = mutableMapOf<MotionHolder, Motion>()
   private var trailingRefreshReason: String? = null
   private val trailingRedraws = mutableListOf<() -> Unit>()
 
@@ -109,10 +109,28 @@ internal class EpdSession(
   }
 
   private fun issueFullRefresh(reason: String, redraws: List<() -> Unit>) {
-    motionHolders.toList().forEach { it.releaseForFullRefresh() }
+    motionHolders.keys.toList().forEach { it.releaseForFullRefresh() }
     lastFullRefreshAt = uptimeMillis()
     epd.applyGcOnce(reason)
     redraws.forEach { it() }
+  }
+
+  /** How moving content is drawn, as decided by [beginMotion]. */
+  enum class Motion {
+    /** In fast mode that this session applied and clears once the last holder's motion ends. */
+    Fast,
+
+    /**
+     * In a persistent fast mode someone else chose ([FastMode.Persistent]). The waveform is left
+     * alone, and nothing clears the ghosting the motion leaves unless the holder refreshes.
+     */
+    AlreadyFast,
+
+    /**
+     * In someone else's transient fast mode ([FastMode.Transient]), typically Boox's own handling
+     * of a touch scroll, which leaves it and refreshes the panel itself when the motion ends.
+     */
+    HandledBySystem,
   }
 
   /**
@@ -121,16 +139,23 @@ internal class EpdSession(
    * E-ink settings or the system chose. The holder must call [endMotion] when the motion ends
    * either way, and is released early by a full refresh.
    *
-   * @return whether [holder] holds fast mode, so moving frames use the fast waveform because of it.
-   *   False means some other fast mode was already on, so the holder neither applied nor clears it.
+   * @return how the motion is drawn. Only for [Motion.Fast] does the holder hold fast mode; for the
+   *   others it neither applied nor clears one.
    */
-  fun beginMotion(holder: MotionHolder, reason: String): Boolean {
-    if (holder in motionHolders) return holder in fastModeHolders
-    motionHolders += holder
-    if (fastModeHolders.isEmpty() && epd.isFastModeActive(reason)) return false
-    fastModeHolders += holder
-    if (fastModeHolders.size == 1) epd.applyTransientUpdate(reason)
-    return true
+  fun beginMotion(holder: MotionHolder, reason: String): Motion {
+    motionHolders[holder]?.let {
+      return it
+    }
+    val motion =
+      if (Motion.Fast in motionHolders.values) Motion.Fast
+      else
+        when (epd.fastMode(reason)) {
+          FastMode.Off -> Motion.Fast.also { epd.applyTransientUpdate(reason) }
+          FastMode.Persistent -> Motion.AlreadyFast
+          FastMode.Transient -> Motion.HandledBySystem
+        }
+    motionHolders[holder] = motion
+    return motion
   }
 
   /**
@@ -138,11 +163,12 @@ internal class EpdSession(
    * the panel leaves it; [repaint] asks the panel to redraw the screen afterwards.
    */
   fun endMotion(holder: MotionHolder, repaint: Boolean, reason: String) {
-    if (!motionHolders.remove(holder)) {
+    val motion = motionHolders.remove(holder)
+    if (motion == null) {
       warn("endMotion without beginMotion")
       return
     }
-    if (fastModeHolders.remove(holder) && fastModeHolders.isEmpty()) {
+    if (motion == Motion.Fast && Motion.Fast !in motionHolders.values) {
       epd.clearTransientUpdate(repaint, reason)
     }
   }

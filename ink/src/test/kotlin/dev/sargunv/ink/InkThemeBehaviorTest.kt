@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import dev.sargunv.ink.internal.LocalEpdSession
 import dev.sargunv.ink.internal.MotionRefreshController
+import dev.sargunv.ink.internal.epd.FastMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -102,11 +103,21 @@ class InkThemeBehaviorTest {
   @Test
   fun scrollingUnderAnotherFastModeLeavesTheWaveformAloneButStillFlashes() {
     // For example the app's Boox E-ink setting keeps it in A2, which never clears the ghosting.
-    test.epd.systemFastMode = true
+    test.epd.fastMode = FastMode.Persistent
     scrollingList()
     rule.onNodeWithTag("list").performTouchInput { swipeUp() }
     rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
     assertEquals(listOf("applyGCOnce"), test.epd.calls)
+  }
+
+  @Test
+  fun scrollingUnderBooxsOwnScrollHandlingLeavesTheRefreshToBoox() {
+    // Boox's scroll handling leaves its transient fast mode and refreshes when the scroll ends.
+    test.epd.fastMode = FastMode.Transient
+    scrollingList()
+    rule.onNodeWithTag("list").performTouchInput { swipeUp() }
+    rule.mainClock.advanceTimeBy(MotionRefreshController.DefaultSettleDelayMillis * 3)
+    assertEquals(emptyList<String>(), test.epd.calls)
   }
 
   @Test
@@ -322,7 +333,7 @@ class InkThemeBehaviorTest {
 
   @Test
   fun aFullRefreshRightAfterAScrollUnderAnotherFastModeFlashesOnce() {
-    test.epd.systemFastMode = true
+    test.epd.fastMode = FastMode.Persistent
     var screen by mutableIntStateOf(0)
     listThatNavigates { screen }
 
@@ -411,7 +422,7 @@ class InkThemeBehaviorTest {
 
   @Test
   fun aSmallScrollUnderAnotherFastModeDoesNothing() {
-    test.epd.systemFastMode = true
+    test.epd.fastMode = FastMode.Persistent
     scrollingList()
     rule.mainClock.autoAdvance = false
 

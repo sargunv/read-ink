@@ -1,5 +1,6 @@
 package dev.sargunv.ink
 
+import dev.sargunv.ink.internal.epd.FastMode
 import dev.sargunv.ink.internal.epd.OnyxEpd
 import dev.sargunv.ink.internal.epd.PanelOp
 import org.junit.Assert.assertEquals
@@ -62,7 +63,7 @@ class OnyxEpdTest {
     val epd = epd(isPanel = false)
     epd.call(PanelOp.ApplyGcOnce, "applyGCOnce", "navigation") { true }
     assertFalse(epd.isEink)
-    assertFalse(epd.isFastModeActive("motion"))
+    assertEquals(FastMode.Off, epd.fastMode("motion"))
     assertEquals(
       listOf(
         "applyGCOnce -> SKIPPED (no Onyx panel) reason=navigation",

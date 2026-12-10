@@ -2,14 +2,15 @@ package dev.sargunv.ink
 
 import dev.sargunv.ink.internal.epd.Epd
 import dev.sargunv.ink.internal.epd.EpdSession
+import dev.sargunv.ink.internal.epd.FastMode
 
 /** Records the panel calls ink makes, by Onyx SDK method name. */
-internal class FakeEpd(var systemFastMode: Boolean = false) : Epd {
+internal class FakeEpd(var fastMode: FastMode = FastMode.Off) : Epd {
   val calls = mutableListOf<String>()
 
   override val isEink: Boolean = true
 
-  override fun isFastModeActive(reason: String): Boolean = systemFastMode
+  override fun fastMode(reason: String): FastMode = fastMode
 
   override fun applyTransientUpdate(reason: String) {
     calls += "applyTransientUpdate"

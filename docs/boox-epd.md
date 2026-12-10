@@ -126,19 +126,45 @@ is 1. That enters the configured scrolling refresh mode with
 `applyTransientUpdate`, and on exit calls
 `clearTransientUpdate(gcAfterScrolling)` (or `applyGCOnce` +
 `repaintEverything`). Separately, the app's per-app E-ink setting can keep it in
-a fast waveform the whole time: `ViewUpdateHelper.isInFastMode()` is
-`getFastModeIndex() != 0` (1 is the system fast mode, 2 the app-scope one), not
-"something is moving right now". On the Palma with default settings,
-`dumpsys oec_service` shows Read Ink's EAC config as
-`refreshModeIndex "refresh_mode_3"`, the SDM panel log shows every app update
-since launch drawn with `waveform_mode = 4` (A2), and `isInFastMode` is true on
-every scroll. `beforeScroll` / `afterScroll` still run, but no non-A2 update
-follows a scroll: the system does not clear the ghosting, which stays until the
-next full refresh. So when a fast mode is already on, ink leaves the waveform
-alone (no `applyTransientUpdate` / `clearTransientUpdate` of its own) but still
-issues its settle `applyGCOnce` after a large move. Check it on the device:
-after a scroll settles, the SDM log shows an
-`update_to_display ... waveform_mode = 2, update_mode = 1` line.
+a fast waveform the whole time. `ViewUpdateHelper.isInFastMode()` is
+`getFastModeIndex() != 0`, not "something is moving right now": 1 is the
+system-wide fast mode (`isInSystemFastMode`), 2 the app-scope one
+(`isInAppFastMode`), and a transient update, such as the scroll handling's,
+reads as 3. The SDK exposes the three booleans but not the index.
+
+The two cases need opposite handling, measured on the Palma by polling
+`service call SurfaceFlinger 1048656` (the `IS_IN_FAST_MODE` transaction) during
+swipes:
+
+- **App mode Speed (EinkWise "Customize / Speed").** `dumpsys oec_service` shows
+  Read Ink's EAC config as `refreshModeIndex "refresh_mode_3"`, the index is 2
+  the whole time, and the SDM panel log shows every app update since launch
+  drawn with `waveform_mode = 4` (A2). `beforeScroll` / `afterScroll` still run,
+  but no non-A2 update follows a scroll: the system does not clear the ghosting,
+  which stays until the next full refresh. The same holds for the system-wide
+  fast mode (index 1), which stays on until the user turns it off.
+- **App mode Regal.** The index is 0 at rest. A touch scroll switches it to 3
+  for about 1.1 s (the scroll draws with `waveform_mode = 4`), and when it drops
+  back to 0 the system issues its own full refresh
+  (`waveform_mode = 2, update_mode = 1`). Ink's motion check runs after touch
+  slop plus 5 px, by which time the index is usually 3 already; an extra settle
+  flash from ink then lands about 1.7 s after the system's, a visible double
+  flash.
+
+So ink reads the mode at the start of each motion (`isInFastMode`, then
+`isInAppFastMode` and `isInSystemFastMode` only when it is on). With index 1 or
+2 it leaves the waveform alone (no `applyTransientUpdate` /
+`clearTransientUpdate` of its own) but still issues its settle `applyGCOnce`
+after a large move; check it on the device: after a scroll settles, the SDM log
+shows an `update_to_display ... waveform_mode = 2, update_mode = 1` line. With
+index 3 it does nothing for that gesture and leaves the refresh to the system,
+which flashes only when the device's "GC after scrolling" config
+(`gcAfterScrolling`) is on, as it is on the Palma in Regal mode; with it off the
+ghosting stays until the next full refresh, as the user configured. If ink's
+check wins the race against the system's asynchronous `beforeScroll` (index
+still 0), ink applies its own fast mode and the system's exit may flash before
+ink's settle does; QA saw this only on the first slow scroll after a mode
+switch.
 
 **App freezing.** Boox's `ApplicationFreezeHelper` disables idle third-party
 packages (`dumpsys package` shows `enabled=3 ... lastDisabledCaller: com.onyx`),
