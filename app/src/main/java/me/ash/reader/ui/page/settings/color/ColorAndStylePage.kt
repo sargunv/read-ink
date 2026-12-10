@@ -1,179 +1,127 @@
 package me.ash.reader.ui.page.settings.color
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.OutlinedCard
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
-import me.ash.reader.infrastructure.preference.BasicFontsPreference
-import me.ash.reader.infrastructure.preference.LocalBasicFonts
+import me.ash.reader.infrastructure.preference.DarkThemePreference
+import me.ash.reader.infrastructure.preference.LanguagesPreference
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
-import me.ash.reader.infrastructure.preference.not
-import me.ash.reader.ui.component.base.DisplayText
-import me.ash.reader.ui.component.base.DynamicSVGImage
-import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.infrastructure.preference.LocalLanguages
+import me.ash.reader.ui.component.base.BackIconButton
+import me.ash.reader.ui.component.base.ChoiceMenuRow
 import me.ash.reader.ui.component.base.RYScaffold
-import me.ash.reader.ui.component.base.RYSwitch
-import me.ash.reader.ui.component.base.RadioDialog
 import me.ash.reader.ui.component.base.RadioDialogOption
-import me.ash.reader.ui.component.base.Subtitle
-import me.ash.reader.ui.ext.ExternalFonts
-import me.ash.reader.ui.ext.MimeType
-import me.ash.reader.ui.ext.showToast
-import me.ash.reader.ui.page.settings.SettingItem
-import me.ash.reader.ui.svg.PALETTE
-import me.ash.reader.ui.svg.SVGString
+import me.ash.reader.ui.component.base.einkScrollCleanup
+import me.ash.reader.ui.page.settings.languages.LanguagesPage
+import java.util.Locale
 
+/**
+ * Appearance: the theme (Light, Dark or Follow system, in an anchored menu) and the app's
+ * language, which opens [navigateToLanguages], or the languages page in place of this one when the
+ * app gives no route for it.
+ *
+ * E-ink panels show only grays and Paper's interface faces are fixed, so upstream's palettes,
+ * custom primary color and basic fonts have no controls here; their preferences stay stored. The
+ * feeds, article list and reading page styles open from the settings home, so
+ * [navigateToDarkTheme], [navigateToFeedsPageStyle], [navigateToFlowPageStyle] and
+ * [navigateToReadingPageStyle] are not used.
+ */
 @Composable
 fun ColorAndStylePage(
     onBack: () -> Unit,
-    navigateToDarkTheme: () -> Unit,
-    navigateToFeedsPageStyle: () -> Unit,
-    navigateToFlowPageStyle: () -> Unit,
-    navigateToReadingPageStyle: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") navigateToDarkTheme: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") navigateToFeedsPageStyle: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") navigateToFlowPageStyle: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") navigateToReadingPageStyle: () -> Unit,
+    navigateToLanguages: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val darkTheme = LocalDarkTheme.current
-    val darkThemeNot = !darkTheme
-    val fonts = LocalBasicFonts.current
+    val languages = LocalLanguages.current
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    var languagesInPlace by rememberSaveable { mutableStateOf(false) }
 
-    var fontsDialogVisible by remember { mutableStateOf(false) }
-
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let {
-            ExternalFonts(context, it, ExternalFonts.FontType.BasicFont).copyToInternalStorage()
-            BasicFontsPreference.External.put(context, scope)
-        } ?: context.showToast("Cannot get activity result with launcher")
+    if (languagesInPlace) {
+        BackHandler { languagesInPlace = false }
+        LanguagesPage(onBack = { languagesInPlace = false })
+        return
     }
 
     RYScaffold(
-        containerColor = InkTheme.colors.background,
-        navigationIcon = {
-            FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = InkTheme.colors.onSurface,
-                onClick = onBack
-            )
-        },
-        content = {
-            LazyColumn {
-                item {
-                    DisplayText(text = stringResource(R.string.color_and_style), desc = "")
-                }
-                item {
-                    OutlinedCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .aspectRatio(1.38f),
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            DynamicSVGImage(
-                                modifier = Modifier.padding(60.dp),
-                                svgImageString = SVGString.PALETTE,
-                                contentDescription = stringResource(R.string.color_and_style),
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                // E-ink panels show only grays, so the wallpaper and basic color palettes
-                // (and the custom primary color) are not offered here.
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.appearance),
-                    )
-                    SettingItem(
-                        title = stringResource(R.string.dark_theme),
-                        desc = darkTheme.toDesc(context),
-                        separatedActions = true,
-                        onClick = navigateToDarkTheme,
-                    ) {
-                        RYSwitch(
-                            activated = darkTheme.isDarkTheme()
-                        ) {
-                            darkThemeNot.put(context, scope)
-                        }
-                    }
-                    SettingItem(
-                        title = stringResource(R.string.basic_fonts),
-                        desc = fonts.toDesc(context),
-                        onClick = { fontsDialogVisible = true },
-                    ) {}
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.style)
-                    )
-                    SettingItem(
-                        title = stringResource(R.string.feeds_page),
-                        onClick = navigateToFeedsPageStyle,
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.flow_page),
-                        onClick = navigateToFlowPageStyle,
-                    ) {}
-                    SettingItem(
-                        title = stringResource(R.string.reading_page),
-                        onClick = navigateToReadingPageStyle,
-                    ) {}
-                }
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-                }
-            }
-        }
-    )
-
-    RadioDialog(
-        visible = fontsDialogVisible,
-        title = stringResource(R.string.basic_fonts),
-        options = BasicFontsPreference.values.map {
-            RadioDialogOption(
-                text = it.toDesc(context),
-                style = TextStyle(fontFamily = it.asFontFamily(context)),
-                selected = it == fonts,
-            ) {
-                if (it.value == BasicFontsPreference.External.value) {
-                    launcher.launch(arrayOf(MimeType.FONT))
-                } else {
-                    it.put(context, scope)
-                }
-            }
-        }
+        title = stringResource(R.string.ink_settings_appearance),
+        navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
-        fontsDialogVisible = false
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .einkScrollCleanup(listState),
+            state = listState,
+        ) {
+            item {
+                ChoiceMenuRow(
+                    title = stringResource(R.string.ink_settings_theme),
+                    options = themeOptions().map { (theme, name) ->
+                        RadioDialogOption(
+                            text = name,
+                            selected = theme == darkTheme,
+                        ) {
+                            theme.put(context, scope)
+                        }
+                    },
+                )
+                // Boox's per-app dark mode can't be read without the Onyx SDK, which :ink keeps
+                // to itself, so "Match Boox dark mode" waits for :ink to report it.
+            }
+            item {
+                SettingsRow(
+                    title = stringResource(R.string.ink_settings_language),
+                    onClick = navigateToLanguages ?: { languagesInPlace = true },
+                    description = languages.run {
+                        if (this == LanguagesPreference.UseDeviceLanguages ||
+                            toLocale() != Locale.getDefault()
+                        ) {
+                            stringResource(R.string.use_device_languages)
+                        } else {
+                            toDesc()
+                        }
+                    },
+                    end = SettingsRowEnd.Chevron,
+                    showHairline = false,
+                )
+            }
+            item {
+                Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
+        }
     }
 }
+
+/**
+ * The themes in Paper's order (Light, Dark, Follow system) with their names. Dark mode on e-ink is
+ * a straight inversion, so upstream's AMOLED option is not offered.
+ */
+@Composable
+internal fun themeOptions(): List<Pair<DarkThemePreference, String>> =
+    listOf(
+        DarkThemePreference.OFF to stringResource(R.string.ink_settings_theme_light),
+        DarkThemePreference.ON to stringResource(R.string.ink_settings_theme_dark),
+        DarkThemePreference.UseDeviceTheme to stringResource(R.string.ink_settings_theme_system),
+    )
