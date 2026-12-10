@@ -3,6 +3,7 @@ package dev.sargunv.ink
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -146,6 +147,20 @@ class PaperThemeTest {
       Box(Modifier.touchTarget().clickable {}.testTag("target")) { Box(Modifier.size(20.dp)) }
     }
     assertEquals(IntSize(90, 90), sizeOf("target"))
+  }
+
+  @Test
+  fun rulesAreWholePixels() {
+    setPalmaContent {
+      Column {
+        Hairline(Modifier.testTag("hairline"))
+        Rule(Modifier.testTag("rule"))
+        Box(Modifier.height(40.dp)) { VerticalRule(Modifier.testTag("vertical")) }
+      }
+    }
+    assertEquals(1, sizeOf("hairline").height)
+    assertEquals(2, sizeOf("rule").height)
+    assertEquals(IntSize(2, 75), sizeOf("vertical"))
   }
 
   private fun sizeOf(tag: String): IntSize = rule.onNodeWithTag(tag).fetchSemanticsNode().size
