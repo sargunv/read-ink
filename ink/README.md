@@ -212,8 +212,9 @@ and the SDK then silently does nothing. On Onyx devices ink exempts the Onyx and
 [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) before the
 SDK loads, resolves each method itself, and logs a warning naming any that stay
 unreachable. A Boox whose board the SDK does not recognize (backend
-`BaseDevice`, where every call does nothing), or where every method is
-unreachable, is treated as having no panel.
+`BaseDevice`, where every call does nothing) is treated as having no panel; on
+one where every method is unreachable, every call is skipped as `blocked` and
+`isEink` is false.
 
 ## Module rules
 

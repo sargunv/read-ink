@@ -63,24 +63,32 @@ internal enum class PanelOp(val methodName: String, vararg val parameterTypes: C
 }
 
 /**
- * [Epd] backed by the Onyx SDK. Calls are no-ops unless [isEink], and operations in [blocked] are
+ * [Epd] backed by the Onyx SDK. Calls are no-ops unless [isPanel], and operations in [blocked] are
  * skipped because the framework method behind them is unreachable.
  *
  * Every call logs its outcome: `-> ok` only when the call was made and reported no failure, `->
- * FAILED` when it threw or the SDK reported failure, and `-> SKIPPED` when it was not made.
+ * FAILED` when it threw or the SDK reported failure, and `-> SKIPPED` with the reason when it was
+ * not made.
+ *
+ * @param isPanel whether the SDK recognizes this device's Onyx e-ink panel.
+ * @param blocked operations whose framework method is unreachable, for example because the hidden
+ *   API exemption failed.
  */
 internal class OnyxEpd(
-  override val isEink: Boolean,
+  private val isPanel: Boolean,
   private val blocked: Set<PanelOp> = emptySet(),
   private val log: (String) -> Unit = { Log.d(EpdLogTag, it) },
 ) : Epd {
+
+  /** A panel whose every method is blocked cannot be driven at all. */
+  override val isEink: Boolean = isPanel && !blocked.containsAll(PanelOp.entries)
 
   /**
    * Runs [block] for [op] and logs the outcome. [block] returns whether the SDK reported success;
    * SDK methods without a result return true, since their framework method is known reachable.
    */
-  private inline fun call(op: PanelOp, label: String, reason: String, block: () -> Boolean) {
-    if (!isEink) {
+  internal fun call(op: PanelOp, label: String, reason: String, block: () -> Boolean) {
+    if (!isPanel) {
       log("$label -> SKIPPED (no Onyx panel) reason=$reason")
       return
     }
@@ -107,7 +115,7 @@ internal class OnyxEpd(
       active = Device.currentDevice().isInFastMode
       true
     }
-    if (isEink && PanelOp.IsInFastMode !in blocked) log("isInFastMode = $active reason=$reason")
+    if (isPanel && PanelOp.IsInFastMode !in blocked) log("isInFastMode = $active reason=$reason")
     return active
   }
 
@@ -160,9 +168,9 @@ internal class OnyxEpd(
      * only.
      *
      * The SDK picks a backend from the board platform and falls back to `BaseDevice`, whose methods
-     * all do nothing, on boards it does not know. Such a device, or one whose panel methods are all
-     * unreachable, is treated as having no panel, so the log does not claim calls that cannot take
-     * effect.
+     * all do nothing, on boards it does not know. Such a device is treated as having no panel, and
+     * an operation whose method is unreachable is skipped as blocked, so the log does not claim
+     * calls that cannot take effect. A panel with every method unreachable is not [isEink].
      */
     fun detect(): OnyxEpd {
       val isOnyx = isOnyxDevice()
@@ -171,7 +179,7 @@ internal class OnyxEpd(
           EpdLogTag,
           "device manufacturer=${Build.MANUFACTURER} brand=${Build.BRAND} onyx=false eink=false",
         )
-        return OnyxEpd(isEink = false)
+        return OnyxEpd(isPanel = false)
       }
       val exempted = exemptFromHiddenApiPolicy()
       var detail = ""
@@ -188,11 +196,11 @@ internal class OnyxEpd(
           Log.w(EpdLogTag, "Onyx SDK device detection failed", t)
           false
         }
-      val isEink = isPanel && blocked.size < PanelOp.entries.size
+      val epd = OnyxEpd(isPanel = isPanel, blocked = if (isPanel) blocked else emptySet())
       Log.d(
         EpdLogTag,
         "device manufacturer=${Build.MANUFACTURER} brand=${Build.BRAND} onyx=true$detail " +
-          "hiddenApiExempt=$exempted blocked=${blocked.map { it.methodName }} eink=$isEink",
+          "hiddenApiExempt=$exempted blocked=${blocked.map { it.methodName }} eink=${epd.isEink}",
       )
       if (isPanel && blocked.isNotEmpty()) {
         Log.w(
@@ -202,7 +210,7 @@ internal class OnyxEpd(
             "those calls will be skipped",
         )
       }
-      return OnyxEpd(isEink = isEink, blocked = blocked)
+      return epd
     }
 
     private fun exemptFromHiddenApiPolicy(): Boolean {
