@@ -1,140 +1,186 @@
 package me.ash.reader.ui.component.webview
 
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.lightInkColors
+import dev.sargunv.ink.InkTheme
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
 import me.ash.reader.infrastructure.preference.LocalReadingFonts
+import me.ash.reader.infrastructure.preference.LocalReadingHyphenation
 import me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding
-import me.ash.reader.infrastructure.preference.LocalReadingImageRoundedCorners
-import me.ash.reader.infrastructure.preference.LocalReadingSubheadBold
-import me.ash.reader.infrastructure.preference.LocalReadingSubheadUpperCase
 import me.ash.reader.infrastructure.preference.LocalReadingTextAlign
 import me.ash.reader.infrastructure.preference.LocalReadingTextBold
 import me.ash.reader.infrastructure.preference.LocalReadingTextFontSize
 import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
-import me.ash.reader.infrastructure.preference.LocalReadingTextLetterSpacing
 import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
 import me.ash.reader.infrastructure.preference.ReadingFontsPreference
-import me.ash.reader.ui.ext.ExternalFonts
+import me.ash.reader.infrastructure.preference.ReadingTextAlignPreference
+import me.ash.reader.ui.component.reader.BodyLineHeightRatio
+import me.ash.reader.ui.component.reader.LocalTextContentWidth
 import me.ash.reader.ui.ext.openURL
 
+/**
+ * The WebView renderer of an article. Read Ink: it sets the article as Paper's native reader does,
+ * with the same tokens injected as CSS custom properties ([WebViewStyle.Tokens]) and ink's bundled
+ * fonts. The page loads once per [content]; a theme or reading settings change restyles it in place,
+ * so it keeps its place and the panel redraws it once.
+ *
+ * @param baseUrl the article's address, against which its relative links and images resolve.
+ * @param onPageTap called with where a tap landed, as a fraction of the page's width, when it did
+ *   not land on a link, an image or a video.
+ */
+@Suppress("DEPRECATION")
 @Composable
 fun RYWebView(
     modifier: Modifier = Modifier,
     content: String,
     refererDomain: String? = null,
+    baseUrl: String? = null,
     onImageClick: ((imgUrl: String, altText: String) -> Unit)? = null,
+    onPageTap: ((xFraction: Float) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val maxWidth = LocalConfiguration.current.screenWidthDp.dp.value
     val openLink = LocalOpenLink.current
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
-    val colors = InkTheme.colors
-    // E-ink: no tonal surfaces, and body text in full black rather than gray for contrast.
-    val backgroundColor = colors.surface.toArgb()
-    val selectionTextColor = Color.Black.toArgb()
-    val selectionBgColor = lightInkColors().outlineVariant.toArgb()
-    val textColor: Int = colors.onSurface.toArgb()
-    val textBold: Boolean = LocalReadingTextBold.current.value
-    val textAlign: String = LocalReadingTextAlign.current.toTextAlignCSS()
-    val textMargin: Int = LocalReadingTextHorizontalPadding.current
-    val boldTextColor: Int = colors.onSurface.toArgb()
-    val linkTextColor: Int = colors.primary.toArgb()
-    val subheadBold: Boolean = LocalReadingSubheadBold.current.value
-    val subheadUpperCase: Boolean = LocalReadingSubheadUpperCase.current.value
-    val readingFonts = LocalReadingFonts.current
-    val fontSize: Int = LocalReadingTextFontSize.current
-    val letterSpacing: Float = LocalReadingTextLetterSpacing.current
-    val lineHeight: Float = LocalReadingTextLineHeight.current
-    val imgMargin: Int = LocalReadingImageHorizontalPadding.current
-    val imgBorderRadius: Int = LocalReadingImageRoundedCorners.current
-    val codeTextColor: Int = colors.onSurface.toArgb()
-    val codeBgColor: Int = colors.surfaceVariant.toArgb()
     val boldCharacters = LocalReadingBoldCharacters.current
+    val locale = LocalConfiguration.current.locales[0]
+    val tokens = rememberWebViewTokens()
 
-    val webView by
-        remember(backgroundColor) {
-            mutableStateOf(
-                WebViewLayout.get(
-                    context = context,
-                    readingFontsPreference = readingFonts,
-                    webViewClient =
-                        WebViewClient(
-                            context = context,
-                            refererDomain = refererDomain,
-                            onOpenLink = { url ->
-                                context.openURL(url, openLink, openLinkSpecificBrowser)
-                            },
-                        ),
-                    onImageClick = onImageClick,
-                )
+    val currentOnOpenLink by rememberUpdatedState { url: String ->
+        context.openURL(url, openLink, openLinkSpecificBrowser)
+    }
+    val currentOnImageClick by rememberUpdatedState(onImageClick)
+    val currentOnPageTap by rememberUpdatedState(onPageTap)
+
+    val webView =
+        remember(refererDomain) {
+            WebViewLayout.get(
+                context = context,
+                webViewClient =
+                    WebViewClient(
+                        context = context,
+                        refererDomain = refererDomain,
+                        onOpenLink = { url -> currentOnOpenLink(url) },
+                    ),
+                onImageClick = { url, alt -> currentOnImageClick?.invoke(url, alt) },
+                onPageTap = { x -> currentOnPageTap?.invoke(x) },
             )
         }
-
-    val fontPath =
-        if (readingFonts is ReadingFontsPreference.External)
-            ExternalFonts.FontType.ReadingFont.toPath(context)
-        else if (readingFonts is ReadingFontsPreference.GoogleSans) {
-            "/android_res/font/google_sans_flex.ttf"
-        } else null
+    val loaded = remember(webView) { LoadedPage() }
 
     AndroidView(
         modifier = modifier,
         factory = { webView },
         update = {
-            it.apply {
-                Log.i("RLog", "maxWidth: ${maxWidth}")
-                Log.i("RLog", "readingFont: ${context.filesDir.absolutePath}")
-                Log.i("RLog", "CustomWebView: ${content}")
-                settings.defaultFontSize = fontSize
-                loadDataWithBaseURL(
+            val page = PageKey(content, baseUrl, boldCharacters.value)
+            if (loaded.page != page) {
+                loaded.page = page
+                loaded.tokens = tokens
+                it.loadDataWithBaseURL(
                     null,
                     WebViewHtml.HTML.format(
-                        WebViewStyle.get(
-                            fontSize = fontSize,
-                            fontPath = fontPath,
-                            lineHeight = lineHeight,
-                            letterSpacing = letterSpacing,
-                            textMargin = textMargin,
-                            textColor = textColor,
-                            textBold = textBold,
-                            textAlign = textAlign,
-                            boldTextColor = boldTextColor,
-                            subheadBold = subheadBold,
-                            subheadUpperCase = subheadUpperCase,
-                            imgMargin = imgMargin,
-                            imgBorderRadius = imgBorderRadius,
-                            linkTextColor = linkTextColor,
-                            codeTextColor = codeTextColor,
-                            codeBgColor = codeBgColor,
-                            tableMargin = textMargin,
-                            selectionTextColor = selectionTextColor,
-                            selectionBgColor = selectionBgColor,
-                        ),
-                        url,
-                        content,
+                        locale.toLanguageTag(),
+                        WebViewStyle.get(tokens),
+                        baseUrl.orEmpty(),
+                        WebViewHtml.prepare(content, baseUrl),
                         WebViewScript.get(boldCharacters.value),
                     ),
                     "text/HTML",
                     "UTF-8",
                     null,
                 )
+            } else if (loaded.tokens != tokens) {
+                loaded.tokens = tokens
+                it.evaluateJavascript(WebViewStyle.applyScript(tokens), null)
             }
         },
     )
 }
 
+/** What the WebView last loaded, and the tokens its page has now. */
+private class LoadedPage {
+    var page: PageKey? = null
+    var tokens: WebViewStyle.Tokens? = null
+}
+
+private data class PageKey(val content: String, val baseUrl: String?, val boldCharacters: Boolean)
+
+/** Paper's article tokens for the current theme and reading settings. */
+@Composable
+private fun rememberWebViewTokens(): WebViewStyle.Tokens {
+    val colors = InkTheme.colors
+    val density = LocalDensity.current.density
+    val fonts = LocalReadingFonts.current
+    val bolder = LocalReadingTextBold.current.value
+    val size = LocalReadingTextFontSize.current
+    val lineHeight = LocalReadingTextLineHeight.current
+    val measure = LocalTextContentWidth.current.value.toInt()
+    val margin = LocalReadingTextHorizontalPadding.current
+    val imageMargin = LocalReadingImageHorizontalPadding.current
+    val justify = LocalReadingTextAlign.current == ReadingTextAlignPreference.Justify
+    val hyphenate = LocalReadingHyphenation.current.value
+    return remember(
+        colors,
+        density,
+        fonts,
+        bolder,
+        size,
+        lineHeight,
+        measure,
+        margin,
+        imageMargin,
+        justify,
+        hyphenate,
+    ) {
+        WebViewStyle.Tokens(
+            ink = colors.ink.toArgb(),
+            ink2 = colors.ink2.toArgb(),
+            line = colors.line.toArgb(),
+            paper = colors.paper.toArgb(),
+            wash = colors.wash.toArgb(),
+            face = fonts.cssFamily(),
+            size = size,
+            lineHeight = BodyLineHeightRatio * lineHeight,
+            measure = measure,
+            margin = margin,
+            imageMargin = imageMargin,
+            justify = justify,
+            hyphenate = hyphenate,
+            weightShift = if (bolder) fonts.bolderWeightShift() else 0,
+            devicePixelRatio = density,
+            imageBrightness = if (colors.isLight) 1f else 0.82f,
+        )
+    }
+}
+
+/**
+ * The reading face as a CSS font-family list: ink's bundled family, then the system's Noto face of
+ * the same kind for scripts it does not cover.
+ */
+private fun ReadingFontsPreference.cssFamily(): String =
+    when (this) {
+        ReadingFontsPreference.SourceSerif -> "'Source Serif 4', 'Noto Serif', serif"
+        ReadingFontsPreference.AtkinsonHyperlegible ->
+            "'Atkinson Hyperlegible Next', 'Noto Sans', sans-serif"
+        else -> "'Literata', 'Noto Serif', serif"
+    }
+
+/**
+ * How much heavier "Bolder text" draws the body, as a CSS weight difference that lands on a weight
+ * the face bundles: Literata has Medium (500); the others go to Bold (700).
+ */
+private fun ReadingFontsPreference.bolderWeightShift(): Int =
+    when (this) {
+        ReadingFontsPreference.SourceSerif,
+        ReadingFontsPreference.AtkinsonHyperlegible -> 300
+        else -> 100
+    }

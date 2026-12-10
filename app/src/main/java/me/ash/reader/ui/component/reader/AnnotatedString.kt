@@ -36,6 +36,13 @@ class AnnotatedParagraphStringBuilder {
     val composableStyles = mutableListOf<ComposableStyleWithStartEnd>()
     val lastTwoChars: MutableList<Char> = mutableListOf()
 
+    /** Read Ink: whether anything but whitespace has been appended, so blank paragraphs are skipped. */
+    var hasContent: Boolean = false
+        private set
+
+    /** Read Ink: whether this paragraph is a subhead, which takes more space above it. */
+    var isHeading: Boolean = false
+
     val length: Int
         get() = builder.length
 
@@ -80,47 +87,45 @@ class AnnotatedParagraphStringBuilder {
         if (text.isNotEmpty()) {
             lastTwoChars.pushMaxTwo(text.last())
         }
+        if (!hasContent && text.any { !it.isWhitespace() && it.code != 160 }) hasContent = true
         builder.append(text)
     }
 
     fun append(char: Char) {
         lastTwoChars.pushMaxTwo(char)
+        if (!char.isWhitespace() && char.code != 160) hasContent = true
         builder.append(char)
     }
 
+    /**
+     * The text with its composable styles resolved. Read Ink: the builder is left as it is, so
+     * recomposing does not add the styles again, and a style that sets no paragraph attributes
+     * (bold, inline code) is applied as a span only: a paragraph style over part of a text would
+     * break it into a paragraph of its own.
+     */
     @Composable
     fun toAnnotatedString(): AnnotatedString {
-        val poppedComposableStyles = poppedComposableStyles.cleanup()
-        for (composableStyle in poppedComposableStyles) {
-            val style = composableStyle.style()
-            val spanStyle = style.toSpanStyle()
-            val paragraphStyle = style.toParagraphStyle()
-            builder.addStyle(
-                style = spanStyle,
-                start = composableStyle.start,
-                end = composableStyle.end,
-            )
-            builder.addStyle(
-                style = paragraphStyle,
-                start = composableStyle.start,
-                end = composableStyle.end,
-            )
-        }
-        val composableStyles = composableStyles.cleanup()
-        for (composableStyle in composableStyles) {
-            val style = composableStyle.style()
-            val spanStyle = style.toSpanStyle()
-            val paragraphStyle = style.toParagraphStyle()
-            builder.addStyle(style = spanStyle, start = composableStyle.start, end = builder.length)
-            builder.addStyle(
-                style = paragraphStyle,
-                start = composableStyle.start,
-                end = builder.length,
-            )
-        }
-        return builder.toAnnotatedString()
+        val base = builder.toAnnotatedString()
+        val ranges =
+            poppedComposableStyles.cleanup() +
+                composableStyles.map { it.copy(end = base.length) }.cleanup()
+        if (ranges.isEmpty()) return base
+        val resolved = ranges.map { it to it.style() }
+        return AnnotatedString.Builder(base)
+            .apply {
+                for ((range, style) in resolved) {
+                    addStyle(style = style.toSpanStyle(), start = range.start, end = range.end)
+                    val paragraphStyle = style.toParagraphStyle()
+                    if (paragraphStyle != DefaultParagraphStyle) {
+                        addStyle(style = paragraphStyle, start = range.start, end = range.end)
+                    }
+                }
+            }
+            .toAnnotatedString()
     }
 }
+
+private val DefaultParagraphStyle = ParagraphStyle()
 
 fun AnnotatedParagraphStringBuilder.isEmpty() = lastTwoChars.isEmpty()
 

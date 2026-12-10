@@ -1,46 +1,95 @@
 package me.ash.reader.ui.page.home.reading
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.isSpecified
-import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.LocalTextStyle
-import dev.sargunv.ink.legacy.Scaffold
-import kotlin.math.abs
-import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import dev.sargunv.ink.Hairline
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.ReaderChrome
+import dev.sargunv.ink.ReaderFooter
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.Text
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.withContext
 import me.ash.reader.R
+import me.ash.reader.domain.data.FilterState
+import me.ash.reader.domain.service.RssService
 import me.ash.reader.infrastructure.android.TextToSpeechManager
-import me.ash.reader.infrastructure.preference.LocalPullToSwitchArticle
 import me.ash.reader.infrastructure.preference.LocalReadingAutoHideToolbar
-import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
-import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
-import me.ash.reader.infrastructure.preference.not
+import me.ash.reader.infrastructure.preference.LocalReadingRenderer
+import me.ash.reader.infrastructure.preference.ReadingRendererPreference
+import me.ash.reader.ui.component.base.EinkFullRefreshEveryEffect
+import me.ash.reader.ui.component.reader.LocalTextContentWidth
+import me.ash.reader.ui.component.reader.articleImages
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
 import me.ash.reader.ui.page.adaptive.NavigationAction
 import me.ash.reader.ui.page.adaptive.ReaderState
 import me.ash.reader.ui.page.home.reading.tts.TtsButton
+import org.jsoup.Jsoup
 
+/** Paper: the page's top margin under the status bar, where the summoned top bar lands. */
+private val PageTopMargin = 72.dp
+
+/** Paper: the page's bottom margin, which keeps the last line clear of the footer. */
+private val PageBottomMargin = 90.dp
+
+/** Paper: the space between the article's last paragraph and the "Next in…" block. */
+private val EndOfArticleSpacing = 24.dp
+
+/**
+ * The reader, as Paper draws it (4.13): at rest, the page alone with a quiet footer ("7 min left in
+ * article", "12%"); a tap in the middle third of the page (not on a link or an image) summons the
+ * top bar and the toolbar over it ([ReaderChrome]), and another tap dismisses them. Each is one
+ * panel update, and the page under the bars does not reflow. With "Hide toolbars while reading"
+ * off, both bars stay.
+ *
+ * The article ends with a "Next in Technology" block instead of a pull to switch articles. The app
+ * never asks the panel for a full refresh here, except the user's own "Refresh screen" and the
+ * opt-in "Full refresh every N screens", which counts each article.
+ */
 @Composable
 fun ReadingPage(
     //    navController: NavHostController,
@@ -51,232 +100,180 @@ fun ReadingPage(
     onNavigateToStylePage: () -> Unit,
 ) {
     val context = LocalContext.current
-    val hapticFeedback = LocalHapticFeedback.current
-    val isPullToSwitchArticleEnabled = LocalPullToSwitchArticle.current.value
     val readingUiState = viewModel.readingUiState.collectAsStateValue()
     val readerState = viewModel.readerStateStateFlow.collectAsStateValue()
-    val boldCharacters = LocalReadingBoldCharacters.current
-    val coroutineScope = rememberCoroutineScope()
+    val flowUiState = viewModel.flowUiState.collectAsStateValue()
+    val ttsState = viewModel.textToSpeechManager.stateFlow.collectAsStateValue()
+    val renderer = LocalReadingRenderer.current
+    val hideToolbars = LocalReadingAutoHideToolbar.current.value
+    val interfaceType = InkTheme.type
 
-    var isReaderScrollingDown by remember { mutableStateOf(false) }
+    var isChromeSummoned by rememberSaveable { mutableStateOf(false) }
+    val isChromeVisible = !hideToolbars || isChromeSummoned
+
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
-
     var currentImageData by remember { mutableStateOf(ImageData()) }
+    var currentImages by remember { mutableStateOf(emptyList<ImageData>()) }
 
-    val isShowToolBar =
-        if (LocalReadingAutoHideToolbar.current.value) {
-            readerState.articleId != null && !isReaderScrollingDown
-        } else {
-            true
+    val destination = flowUiState?.pagerData?.filterState?.let { destinationName(it) } ?: ""
+    val nextArticle = readerState.nextArticle
+    val nextTitle = rememberArticleTitle(nextArticle?.articleId)
+    val onNextArticle: (() -> Unit)? =
+        nextArticle?.let { next -> { onLoadArticle(next.articleId, next.index) } }
+
+    // The opt-in "Full refresh every N screens" counts each article the reader shows.
+    EinkFullRefreshEveryEffect(readerState.articleId)
+
+    val onPageTap: (Float) -> Unit = { xFraction ->
+        when {
+            isChromeVisible -> if (hideToolbars) isChromeSummoned = false
+            xFraction in MiddleThird -> isChromeSummoned = true
         }
+    }
 
-    var showTopDivider by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxSize().background(InkTheme.colors.paper)) {
+        if (readerState.articleId == null) return@Box
 
-    //    LaunchedEffect(readerState.listIndex) {
-    //        readerState.listIndex?.let {
-    //            navController.previousBackStackEntry?.savedStateHandle?.set("articleIndex", it)
-    //        }
-    //    }
-
-    var bringToTop by remember { mutableStateOf(false) }
-
-    Scaffold(
-        containerColor = InkTheme.colors.surface,
-        content = { paddings ->
-            Box(modifier = Modifier.fillMaxSize()) {
-                if (readerState.articleId != null) {
-                    TopBar(
-                        isShow = isShowToolBar,
-                        isScrolled = showTopDivider,
-                        title = readerState.title,
-                        link = readerState.link,
-                        onClick = { bringToTop = true },
-                        navigationAction = navigationAction,
-                        onNavButtonClick = onNavAction,
-                        onNavigateToStylePage = onNavigateToStylePage,
-                    )
-                }
-
-                val isNextArticleAvailable = readerState.nextArticle != null
-                val isPreviousArticleAvailable = readerState.previousArticle != null
-
-                if (readerState.articleId != null) {
-                    // Content. A new article or content state replaces the page at once, like a
-                    // page turn, and gets fresh pull and scroll state.
-                    key(readerState.articleId, readerState.content) {
-                        with(readerState) {
-                            val state =
-                                rememberPullToLoadState(
-                                    key = content,
-                                    onLoadNext =
-                                        if (isNextArticleAvailable) {
-                                            {
-                                                val (id, index) = readerState.nextArticle
-                                                onLoadArticle(id, index)
-                                            }
-                                        } else null,
-                                    onLoadPrevious =
-                                        if (isPreviousArticleAvailable) {
-                                            {
-                                                val (id, index) = readerState.previousArticle
-                                                onLoadArticle(id, index)
-                                            }
-                                        } else null,
-                                    // Read Ink: the content does not follow the pull on e-ink, so
-                                    // ask for a longer pull to avoid accidental switches.
-                                    loadThreshold = PullToLoadDefaults.loadThreshold(.15f),
-                                )
-
-                            val listState =
-                                rememberSaveable(
-                                    inputs = arrayOf(content),
-                                    saver = LazyListState.Saver,
-                                ) {
-                                    LazyListState()
-                                }
-
-                            val scrollState = rememberScrollState()
-
-                            val scope = rememberCoroutineScope()
-
-                            LaunchedEffect(bringToTop) {
-                                if (bringToTop) {
-                                    scope
-                                        .launch {
-                                            if (scrollState.value != 0) {
-                                                scrollState.scrollTo(0)
-                                            } else if (listState.firstVisibleItemIndex != 0) {
-                                                listState.scrollToItem(0)
-                                            }
-                                        }
-                                        .invokeOnCompletion { bringToTop = false }
-                                }
-                            }
-
-                            showTopDivider =
-                                snapshotFlow {
-                                        scrollState.value >= 120 ||
-                                            listState.firstVisibleItemIndex != 0
-                                    }
-                                    .collectAsStateValue(initial = false)
-
-                            CompositionLocalProvider(
-                                LocalTextStyle provides
-                                    LocalTextStyle.current.run {
-                                        merge(
-                                            lineHeight =
-                                                if (lineHeight.isSpecified)
-                                                    (lineHeight.value *
-                                                            LocalReadingTextLineHeight.current)
-                                                        .sp
-                                                else TextUnit.Unspecified
+        ReaderChrome(
+            visible = isChromeVisible,
+            topBar = {
+                TopBar(
+                    title = readerState.title,
+                    link = readerState.link,
+                    destination = destination,
+                    navigationAction = navigationAction,
+                    onNavButtonClick = onNavAction,
+                    onNavigateToStylePage = onNavigateToStylePage,
+                )
+            },
+            toolbar = {
+                BottomBar(
+                    isUnread = readingUiState.isUnread,
+                    isStarred = readingUiState.isStarred,
+                    isNextArticleAvailable = onNextArticle != null,
+                    isFullContent =
+                        readerState.content is ReaderState.FullContent ||
+                            readerState.content is ReaderState.Error,
+                    onUnread = { viewModel.updateReadStatus(it) },
+                    onStarred = { viewModel.updateStarredStatus(it) },
+                    onNextArticle = { onNextArticle?.invoke() },
+                    onFullContent = {
+                        if (it) viewModel.renderFullContent()
+                        else viewModel.renderDescriptionContent()
+                    },
+                    ttsButton = {
+                        TtsButton(
+                            onClick = {
+                                when (it) {
+                                    TextToSpeechManager.State.Error -> {
+                                        context.showToast(
+                                            context.getString(R.string.ink_reader_tts_failed)
                                         )
                                     }
-                            ) {
-                                Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Content(
-                                        modifier =
-                                            Modifier.pullToLoad(
-                                                state = state,
-                                                onScroll = { f ->
-                                                    if (abs(f) > 2f)
-                                                        isReaderScrollingDown = f < 0f
-                                                },
-                                                enabled = isPullToSwitchArticleEnabled,
-                                            ),
-                                        contentPadding = paddings,
-                                        content = content.text ?: "",
-                                        feedName = feedName,
-                                        title = title.toString(),
-                                        author = author,
-                                        link = link,
-                                        publishedDate = publishedDate,
-                                        isLoading = content is ReaderState.Loading,
-                                        scrollState = scrollState,
-                                        listState = listState,
-                                        onImageClick = { imgUrl, altText ->
-                                            currentImageData = ImageData(imgUrl, altText)
-                                            showFullScreenImageViewer = true
-                                        },
-                                    )
-                                    PullToLoadIndicator(
-                                        state = state,
-                                        canLoadPrevious = isPreviousArticleAvailable,
-                                        canLoadNext = isNextArticleAvailable,
-                                    )
+
+                                    TextToSpeechManager.State.Idle -> {
+                                        viewModel.textToSpeechManager.readHtml(
+                                            readerState.content.text ?: ""
+                                        )
+                                    }
+
+                                    is TextToSpeechManager.State.Reading -> {
+                                        viewModel.textToSpeechManager.stop()
+                                    }
+
+                                    TextToSpeechManager.State.Preparing -> {
+                                        /* no-op */
+                                    }
+                                }
+                            },
+                            state = ttsState,
+                        )
+                    },
+                )
+            },
+        ) {
+            // A new article or content state replaces the page at once, like a page turn, and
+            // gets a fresh scroll position.
+            key(readerState.articleId, readerState.content) {
+                with(readerState) {
+                    val listState =
+                        rememberSaveable(inputs = arrayOf(content), saver = LazyListState.Saver) {
+                            LazyListState()
+                        }
+                    val scrollState = rememberScrollState()
+                    val text = content.text ?: ""
+                    val readingMinutes = rememberReadingMinutes(text)
+                    val images = rememberArticleImages(text, link)
+                    val progress by rememberReadingProgress(renderer, listState, scrollState)
+                    val currentOnPageTap by rememberUpdatedState(onPageTap)
+
+                    Box(
+                        modifier =
+                            Modifier.fillMaxSize().pointerInput(Unit) {
+                                detectTapGestures { offset ->
+                                    currentOnPageTap(offset.x / size.width.coerceAtLeast(1))
                                 }
                             }
-                        }
+                    ) {
+                        Content(
+                            content = text,
+                            feedName = feedName,
+                            title = title.orEmpty(),
+                            author = author,
+                            link = link,
+                            publishedDate = publishedDate,
+                            isLoading = content is ReaderState.Loading,
+                            scrollState = scrollState,
+                            listState = listState,
+                            contentPadding = pagePadding(),
+                            readingMinutes = readingMinutes,
+                            onImageClick = { imgUrl, altText ->
+                                val clicked = images.indexOfFirst { it.imageUrl == imgUrl }
+                                    .takeIf { it >= 0 }
+                                    ?: images.indexOfFirst { it.matches(imgUrl) }
+                                if (clicked >= 0) {
+                                    currentImages =
+                                        images.mapIndexed { index, image ->
+                                            if (index == clicked) {
+                                                ImageData(imgUrl, altText, image.caption)
+                                            } else {
+                                                image.data
+                                            }
+                                        }
+                                    currentImageData = currentImages[clicked]
+                                } else {
+                                    currentImageData = ImageData(imgUrl, altText)
+                                    currentImages = listOf(currentImageData)
+                                }
+                                showFullScreenImageViewer = true
+                            },
+                            onPageTap = onPageTap,
+                            endOfArticle = {
+                                InkTheme(type = interfaceType) {
+                                    EndOfArticle(
+                                        destination = destination,
+                                        nextTitle = nextTitle,
+                                        onNext = onNextArticle,
+                                    )
+                                }
+                            },
+                        )
+                        ReaderFooter(
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            start = footerStart(progress, readingMinutes),
+                            end = progress?.let { stringResource(R.string.ink_reader_percent, it) }
+                                ?: "",
+                        )
                     }
                 }
-                // Bottom Bar
-                if (readerState.articleId != null) {
-                    BottomBar(
-                        isShow = isShowToolBar,
-                        isUnread = readingUiState.isUnread,
-                        isStarred = readingUiState.isStarred,
-                        isNextArticleAvailable = isNextArticleAvailable,
-                        isFullContent =
-                            readerState.content is ReaderState.FullContent ||
-                                readerState.content is ReaderState.Error,
-                        isBoldCharacters = boldCharacters.value,
-                        onUnread = { viewModel.updateReadStatus(it) },
-                        onStarred = { viewModel.updateStarredStatus(it) },
-                        onNextArticle = {
-                            readerState.nextArticle?.let {
-                                val (id, index) = it
-                                onLoadArticle(id, index)
-                            }
-                        },
-                        onFullContent = {
-                            if (it) viewModel.renderFullContent()
-                            else viewModel.renderDescriptionContent()
-                        },
-                        onBoldCharacters = { (!boldCharacters).put(context, coroutineScope) },
-                        onReadAloud = {
-                            viewModel.textToSpeechManager.readHtml(
-                                readerState.content.text ?: return@BottomBar
-                            )
-                        },
-                        ttsButton = {
-                            TtsButton(
-                                onClick = {
-                                    when (it) {
-                                        TextToSpeechManager.State.Error -> {
-                                            context.showToast("TextToSpeech initialization failed")
-                                        }
-
-                                        TextToSpeechManager.State.Idle -> {
-                                            viewModel.textToSpeechManager.readHtml(
-                                                readerState.content.text ?: ""
-                                            )
-                                        }
-
-                                        is TextToSpeechManager.State.Reading -> {
-                                            viewModel.textToSpeechManager.stop()
-                                        }
-
-                                        TextToSpeechManager.State.Preparing -> {
-                                            /* no-op */
-                                        }
-                                    }
-                                },
-                                state =
-                                    viewModel.textToSpeechManager.stateFlow.collectAsStateValue(),
-                            )
-                        },
-                    )
-                }
             }
-        },
-    )
-    if (showFullScreenImageViewer) {
+        }
+    }
 
+    if (showFullScreenImageViewer) {
         ReaderImageViewer(
             imageData = currentImageData,
+            images = currentImages,
             onDownloadImage = {
                 viewModel.downloadImage(
                     it,
@@ -291,4 +288,213 @@ fun ReadingPage(
             onDismissRequest = { showFullScreenImageViewer = false },
         )
     }
+}
+
+/** The middle third of the page's width, where a tap summons the chrome. */
+private val MiddleThird = (1f / 3f)..(2f / 3f)
+
+/** The page's margins: 72 dp under the status bar, and room for the footer at the bottom. */
+@Composable
+private fun pagePadding(): PaddingValues {
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return PaddingValues(top = top + PageTopMargin, bottom = bottom + PageBottomMargin)
+}
+
+/**
+ * The name of where the reader's back arrow goes: the group or feed the articles come from, or the
+ * filter ("All unread").
+ */
+@Composable
+private fun destinationName(filterState: FilterState): String =
+    when {
+        filterState.group != null -> filterState.group.name
+        filterState.feed != null -> filterState.feed.name
+        filterState.filter.isUnread() -> stringResource(R.string.ink_reader_all_unread)
+        filterState.filter.isStarred() -> stringResource(R.string.starred)
+        else -> stringResource(R.string.ink_reader_all_articles)
+    }
+
+/** The footer's start note: the time left in the article, or that it has ended. */
+@Composable
+internal fun footerStart(progress: Int?, readingMinutes: Int?): String =
+    when {
+        progress == null || readingMinutes == null -> ""
+        progress >= 100 -> stringResource(R.string.ink_reader_end_of_article)
+        else -> {
+            val left = (readingMinutes * (100 - progress) / 100f).roundToInt().coerceAtLeast(1)
+            pluralStringResource(R.plurals.ink_reader_minutes_left, left, left)
+        }
+    }
+
+/**
+ * The end of the article (Paper 4.13): a hairline, "Next in Technology", then the next headline as
+ * a row with a chevron. Nothing when there is no next article.
+ */
+@Composable
+internal fun EndOfArticle(destination: String, nextTitle: String?, onNext: (() -> Unit)?) {
+    if (onNext == null) return
+    val space = InkTheme.space
+    Column(
+        modifier =
+            Modifier.widthIn(max = LocalTextContentWidth.current)
+                .fillMaxWidth()
+                .padding(top = EndOfArticleSpacing)
+    ) {
+        Hairline()
+        Text(
+            text = stringResource(R.string.ink_reader_next_in, destination),
+            modifier = Modifier.padding(horizontal = space.gutter).padding(top = space.gutter),
+            style = InkTheme.type.divider,
+        )
+        SettingsRow(
+            title = nextTitle ?: stringResource(R.string.ink_reader_next_article),
+            onClick = onNext,
+            titleStyle = InkTheme.type.headRead,
+            end = SettingsRowEnd.Chevron,
+            showHairline = false,
+        )
+    }
+}
+
+/** How long the article takes to read, worked out off the main thread; null until known. */
+@Composable
+private fun rememberReadingMinutes(html: String): Int? {
+    val minutes by
+        produceState<Int?>(null, html) {
+            value =
+                withContext(Dispatchers.Default) {
+                    runCatching { readingMinutes(Jsoup.parse(html).text()) }.getOrNull()
+                }
+        }
+    return minutes
+}
+
+/** An image of the article, with what the viewer needs to show it. */
+private class ReaderImage(
+    val data: ImageData,
+    private val matches: (String) -> Boolean,
+) {
+    val imageUrl: String
+        get() = data.imageUrl
+
+    val caption: String?
+        get() = data.caption
+
+    fun matches(url: String): Boolean = matches.invoke(url)
+}
+
+/** The article's images, in order, for the image viewer; worked out off the main thread. */
+@Composable
+private fun rememberArticleImages(html: String, baseUrl: String?): List<ReaderImage> {
+    val density = LocalDensity.current.density
+    val configuration = LocalConfiguration.current
+    val screen =
+        coil.size.Size(
+            (configuration.screenWidthDp * density).roundToInt().coerceAtLeast(1),
+            (configuration.screenHeightDp * density).roundToInt().coerceAtLeast(1),
+        )
+    val images by
+        produceState(emptyList<ReaderImage>(), html, baseUrl, screen) {
+            value =
+                withContext(Dispatchers.Default) {
+                    articleImages(html, baseUrl.orEmpty()).map { image ->
+                        val url =
+                            image.candidates.getBestImageForMaxSize(
+                                maxSize = screen,
+                                pixelDensity = density,
+                            )
+                        ReaderImage(
+                            data = ImageData(url, image.altText, image.caption),
+                            matches = image.candidates::matches,
+                        )
+                    }
+                }
+        }
+    return images
+}
+
+/**
+ * How far into the article the page is, in percent, counting what has passed the bottom of the
+ * page. It changes only once the page has settled after a scroll, so the footer is redrawn at most
+ * once per scroll; null until the page is laid out.
+ */
+@Composable
+private fun rememberReadingProgress(
+    renderer: ReadingRendererPreference,
+    listState: LazyListState,
+    scrollState: ScrollState,
+): State<Int?> =
+    produceState<Int?>(null, renderer, listState, scrollState) {
+        snapshotFlow {
+                when (renderer) {
+                    ReadingRendererPreference.WebView ->
+                        if (scrollState.isScrollInProgress) null else scrollState.progressPercent()
+                    ReadingRendererPreference.NativeComponent ->
+                        if (listState.isScrollInProgress) null else listState.progressPercent()
+                }
+            }
+            .filterNotNull()
+            .distinctUntilChanged()
+            .collect { value = it }
+    }
+
+private fun LazyListState.progressPercent(): Int? {
+    val info = layoutInfo
+    val total = info.totalItemsCount
+    val last = info.visibleItemsInfo.lastOrNull() ?: return null
+    if (total == 0) return null
+    if (!canScrollForward) return 100
+    val shown =
+        ((info.viewportEndOffset - info.afterContentPadding - last.offset).toFloat() /
+                last.size.coerceAtLeast(1))
+            .coerceIn(0f, 1f)
+    return ((last.index + shown) / total * 100).toInt().coerceIn(0, 99)
+}
+
+private fun ScrollState.progressPercent(): Int? {
+    if (viewportSize == 0) return null
+    if (!canScrollForward) return 100
+    val total = maxValue + viewportSize
+    return ((value + viewportSize).toFloat() / total * 100).toInt().coerceIn(0, 99)
+}
+
+/**
+ * The title of the article [articleId], for the "Next in…" row; null until it is read, or when it
+ * cannot be.
+ */
+@Composable
+private fun rememberArticleTitle(articleId: String?): String? {
+    val context = LocalContext.current.applicationContext
+    val title by
+        produceState<String?>(null, articleId) {
+            value =
+                articleId?.let { id ->
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                                EntryPointAccessors.fromApplication(
+                                        context,
+                                        ReaderEntryPoint::class.java,
+                                    )
+                                    .rssService()
+                                    .get()
+                                    .findArticleById(id)
+                                    ?.article
+                                    ?.title
+                            }
+                            .getOrNull()
+                    }
+                }
+        }
+    return title
+}
+
+/**
+ * Read Ink: reaches the article store from the reader, to show the next article's headline at the
+ * end of an article. The view model knows only the next article's id.
+ */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface ReaderEntryPoint {
+    fun rssService(): RssService
 }

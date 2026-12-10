@@ -5,40 +5,30 @@ import android.content.Context
 import android.graphics.Color
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
-import me.ash.reader.infrastructure.preference.ReadingFontsPreference
 
 object WebViewLayout {
 
+    /**
+     * The article's WebView. Read Ink: the page sets its own faces (ink's bundled fonts, see
+     * [WebViewStyle]) and its own light or dark colors, so the WebView's algorithmic darkening is
+     * off, and its JavaScript callbacks run on the main thread.
+     */
     @SuppressLint("SetJavaScriptEnabled")
     fun get(
         context: Context,
-        readingFontsPreference: ReadingFontsPreference,
         webViewClient: WebViewClient,
         onImageClick: ((imgUrl: String, altText: String) -> Unit)? = null,
+        onPageTap: ((xFraction: Float) -> Unit)? = null,
     ) =
         WebView(context).apply {
             this.webViewClient = webViewClient
             scrollBarSize = 0
             isHorizontalScrollBarEnabled = false
-            isVerticalScrollBarEnabled = true
+            isVerticalScrollBarEnabled = false
+            overScrollMode = WebView.OVER_SCROLL_NEVER
             setBackgroundColor(Color.TRANSPARENT)
+            val view = this
             with(this.settings) {
-                standardFontFamily =
-                    when (readingFontsPreference) {
-                        ReadingFontsPreference.Cursive -> "cursive"
-                        ReadingFontsPreference.Monospace -> "monospace"
-                        ReadingFontsPreference.SansSerif -> "sans-serif"
-                        ReadingFontsPreference.Serif -> "serif"
-                        ReadingFontsPreference.GoogleSans -> {
-                            "sans-serif"
-                        }
-                        ReadingFontsPreference.External -> {
-                            allowFileAccess = true
-                            "sans-serif"
-                        }
-
-                        else -> "sans-serif"
-                    }
                 domStorageEnabled = true
                 javaScriptEnabled = true
                 addJavascriptInterface(
@@ -46,15 +36,20 @@ object WebViewLayout {
                         @JavascriptInterface
                         override fun onImgTagClick(imgUrl: String?, alt: String?) {
                             if (onImageClick != null && imgUrl != null) {
-                                onImageClick.invoke(imgUrl, alt ?: "")
+                                view.post { onImageClick.invoke(imgUrl, alt ?: "") }
                             }
+                        }
+
+                        @JavascriptInterface
+                        override fun onPageTap(xFraction: Float) {
+                            if (onPageTap != null) view.post { onPageTap.invoke(xFraction) }
                         }
                     },
                     JavaScriptInterface.NAME,
                 )
                 setSupportZoom(false)
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                    isAlgorithmicDarkeningAllowed = true
+                    isAlgorithmicDarkeningAllowed = false
                 }
             }
         }

@@ -19,7 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.VerticalDivider
+import dev.sargunv.ink.VerticalRule
 import java.util.concurrent.Executors
 import kotlinx.coroutines.delay
 import kotlinx.parcelize.Parcelize
@@ -147,7 +147,7 @@ fun ArticleListReaderPage(
             Row {
                 if (showList) {
                     listPane(Modifier.width(ListPaneWidth).fillMaxHeight())
-                    VerticalDivider()
+                    VerticalRule()
                 }
                 readerPane(Modifier.weight(1f).fillMaxHeight())
             }

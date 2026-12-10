@@ -9,12 +9,13 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.net.toUri
+import androidx.webkit.WebViewAssetLoader
+import dev.sargunv.ink.InkWebFonts
 import me.ash.reader.ui.ext.isUrl
 import java.io.DataInputStream
 import java.net.HttpURLConnection
 import java.net.URI
-
-const val INJECTION_TOKEN = "/android_asset_font/"
 
 class WebViewClient(
     private val context: Context,
@@ -22,25 +23,29 @@ class WebViewClient(
     private val onOpenLink: (url: String) -> Unit,
 ) : WebViewClient() {
 
+    /**
+     * Read Ink: serves ink's bundled fonts to the page at [WebViewStyle.FONT_URL_PREFIX], so the
+     * article is set in the same files as the native reader. The page has no origin of its own, so
+     * the fonts are served to any origin.
+     */
+    private val fontLoader =
+        WebViewAssetLoader.Builder()
+            .addPathHandler(FONT_PATH) { path ->
+                InkWebFonts.open(context, path)?.let { stream ->
+                    WebResourceResponse(InkWebFonts.MimeType, null, stream).apply {
+                        responseHeaders = mapOf("Access-Control-Allow-Origin" to "*")
+                    }
+                }
+            }
+            .build()
+
     override fun shouldInterceptRequest(
         view: WebView?,
         request: WebResourceRequest?,
     ): WebResourceResponse? {
         val url = request?.url?.toString()
-        if (url != null && url.contains(INJECTION_TOKEN)) {
-            try {
-                val assetPath = url.substring(
-                    url.indexOf(INJECTION_TOKEN) + INJECTION_TOKEN.length,
-                    url.length
-                )
-                return WebResourceResponse(
-                    "text/HTML",
-                    "UTF-8",
-                    context.assets.open(assetPath)
-                )
-            } catch (e: Exception) {
-                Log.e("RLog", "WebView shouldInterceptRequest: $e")
-            }
+        if (url != null && url.startsWith(WebViewStyle.FONT_URL_PREFIX)) {
+            return fontLoader.shouldInterceptRequest(url.toUri())
         } else if (url != null && url.isUrl()) {
             try {
                 var connection = URI.create(url).toURL().openConnection() as HttpURLConnection
@@ -84,6 +89,9 @@ class WebViewClient(
     }
 
     companion object {
+        /** The path of [WebViewStyle.FONT_URL_PREFIX] on the asset loader's domain. */
+        private const val FONT_PATH = "/ink/fonts/"
+
         private const val OnImgClickScript = """
             javascript:(function() {
                 var imgs = document.getElementsByTagName("img");

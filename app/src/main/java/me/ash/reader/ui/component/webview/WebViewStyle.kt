@@ -1,382 +1,337 @@
 package me.ash.reader.ui.component.webview
 
+import dev.sargunv.ink.InkWebFonts
+import java.util.Locale
+
+/**
+ * Read Ink: the WebView renderer's style sheet, which sets an article as Paper's native reader does
+ * (4.13): the same faces (served from ink's bundled files, see [FONT_URL_PREFIX]), sizes, colors,
+ * hyphenation and spacing, with the publisher's colors, backgrounds, shadows and radii stripped and
+ * nothing animated.
+ *
+ * The values that settings change are CSS custom properties on the root element ([Tokens]), set
+ * when the page loads and, on every later change, by [applyScript], so a settings change restyles
+ * the page in place instead of reloading it.
+ */
 object WebViewStyle {
 
-    private fun argbToCssColor(argb: Int): String = String.format("#%06X", 0xFFFFFF and argb)
+    /** Where the WebView asks for ink's bundled fonts; [WebViewClient] answers from ink's files. */
+    const val FONT_URL_PREFIX = "https://appassets.androidplatform.net/ink/fonts/"
 
-    private fun applyFontFace(
-        fontPath: String? = null
-    ): String = if (fontPath != null) """
-        @font-face {
-            font-family: external;
-            src: url("file://$fontPath")
+    /**
+     * The values Paper's article style takes from the theme and the reading settings.
+     *
+     * @param ink text and glyphs.
+     * @param ink2 captions and other secondary text.
+     * @param line hairlines.
+     * @param paper the page.
+     * @param wash an empty media slot.
+     * @param face the reading face, as a CSS font-family list with its fallbacks.
+     * @param size the body's size in CSS px (dp).
+     * @param lineHeight the body's line height as a multiple of [size].
+     * @param measure the widest the text column gets, in CSS px.
+     * @param margin the text's margin at the sides, in CSS px.
+     * @param imageMargin images' margin at the sides, in CSS px.
+     * @param justify whether paragraphs are justified rather than ragged.
+     * @param hyphenate whether words are hyphenated.
+     * @param weightShift how much heavier than 400 the body is drawn ("Bolder text"), as a CSS
+     *   weight difference that lands on a weight the face bundles.
+     * @param devicePixelRatio device pixels per CSS px, so strokes land on whole device pixels.
+     * @param imageBrightness the brightness images are drawn at (dimmed on a dark page).
+     */
+    data class Tokens(
+        val ink: Int,
+        val ink2: Int,
+        val line: Int,
+        val paper: Int,
+        val wash: Int,
+        val face: String,
+        val size: Int,
+        val lineHeight: Float,
+        val measure: Int,
+        val margin: Int,
+        val imageMargin: Int,
+        val justify: Boolean,
+        val hyphenate: Boolean,
+        val weightShift: Int,
+        val devicePixelRatio: Float,
+        val imageBrightness: Float,
+    )
+
+    private fun color(argb: Int): String = String.format(Locale.ROOT, "#%06X", 0xFFFFFF and argb)
+
+    private fun number(value: Float): String = String.format(Locale.ROOT, "%.4f", value)
+
+    private fun Tokens.variables(): List<Pair<String, String>> =
+        listOf(
+            "--ink" to color(ink),
+            "--ink2" to color(ink2),
+            "--line" to color(line),
+            "--paper" to color(paper),
+            "--wash" to color(wash),
+            "--face" to face,
+            "--size" to "${size}px",
+            "--lh" to number(lineHeight),
+            "--measure" to "${measure}px",
+            "--margin" to "${margin}px",
+            "--img-margin" to "${imageMargin}px",
+            "--justify" to if (justify) "justify" else "start",
+            "--hyphens" to if (hyphenate) "auto" else "manual",
+            "--weight-shift" to "$weightShift",
+            "--px" to "${number(1f / devicePixelRatio)}px",
+            "--img-brightness" to number(imageBrightness),
+        )
+
+    /** The root's custom properties, for the style sheet. */
+    private fun Tokens.rootRule(): String =
+        variables().joinToString(prefix = ":root {\n", separator = "\n", postfix = "\n}") {
+            (name, value) ->
+            "    $name: $value;"
         }
-    """.trimIndent() else ""
 
-    private fun applyFontFamily(
-        fontPath: String? = null
-    ): String = if (fontPath != null) """
-        --font-family: external;
-    """.trimIndent() else ""
+    /** A script that sets every custom property of [tokens] on the loaded page. */
+    fun applyScript(tokens: Tokens): String =
+        tokens.variables().joinToString(
+            prefix = "(function(){var s=document.documentElement.style;",
+            separator = "",
+            postfix = "})();",
+        ) { (name, value) ->
+            "s.setProperty('$name', '${value.replace("\\", "\\\\").replace("'", "\\'")}');"
+        }
 
-    fun get(
-        fontSize: Int,
-        fontPath: String? = null,
-        lineHeight: Float,
-        letterSpacing: Float,
-        textMargin: Int,
-        textColor: Int,
-        textBold: Boolean,
-        textAlign: String,
-        boldTextColor: Int,
-        subheadBold: Boolean,
-        subheadUpperCase: Boolean,
-        imgMargin: Int,
-        imgBorderRadius: Int,
-        linkTextColor: Int,
-        codeTextColor: Int,
-        codeBgColor: Int,
-        tableMargin: Int,
-        selectionTextColor: Int,
-        selectionBgColor: Int,
-    ): String = """
-${applyFontFace(fontPath)}
-:root {
-    ${applyFontFamily(fontPath)}
-    --font-size: ${fontSize}px;
-    --line-height: ${lineHeight * 1.5f};
-    --letter-spacing: ${letterSpacing}px;
-    --text-margin: ${textMargin}px;
-    --text-color: ${argbToCssColor(textColor)};
-    --text-bold: ${if (textBold) "600" else "normal"};
-    --text-align: ${textAlign};
-    --bold-text-color: ${argbToCssColor(boldTextColor)};
-    --link-text-color: ${argbToCssColor(linkTextColor)};
-    --selection-text-color: ${argbToCssColor(selectionTextColor)};
-    --selection-bg-color: ${argbToCssColor(selectionBgColor)};
-    --subhead-bold: ${if (subheadBold) "600" else "normal"};
-    --subhead-upper-case: ${if (subheadUpperCase) "uppercase" else "none"};
-    --img-margin: ${imgMargin}px;
-    --img-border-radius: ${imgBorderRadius}px;
-    --content-padding;
-    --bold-text-color;
-    --image-caption-margin;
-    --blockquote-margin: 20px;
-    --blockquote-padding;
-    --blockquote-bg-color;
-    --blockquote-border-width: 3px;
-    --blockquote-border-color: ${argbToCssColor(textColor)}33;
-    --table-margin: ${tableMargin}px;
-    --table-border-width;
-    --table-border-color;
-    --table-cell-padding: 0.2em;
-    --table-alt-row-bg-color;
-    --code-text-color: ${argbToCssColor(codeTextColor)};
-    --code-bg-color: ${argbToCssColor(codeBgColor)};
-    --code-scrollbar-color: ${argbToCssColor(codeTextColor)}22;
-    --code-border-width;
-    --code-border-color;
-    --code-padding;
-    --code-font-family: Menlo, Monospace, 'Courier New';
-    --code-font-size: 0.9em;
-    --pre-color;
+    /** The whole style sheet: ink's fonts, the root's custom properties and Paper's rules. */
+    fun get(tokens: Tokens): String =
+        InkWebFonts.fontFaceCss(FONT_URL_PREFIX) + "\n" + tokens.rootRule() + "\n" + RULES
+
+    private const val RULES =
+        """
+/* Nothing moves on e-ink. */
+*, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    font-synthesis: none;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--ink);
 }
 
 article {
-    padding: 0;
-    margin: 0;
-    margin-left: var(--text-margin) !important;
-    margin-right: var(--text-margin) !important;
-    line-height: var(--line-height) !important;
-    font-family: var(--font-family) !important;
-    font-size: var(--font-size) !important;
-    font-weight: var(--text-bold) !important;
-    color: var(--text-color) !important;
+    max-width: var(--measure);
+    margin: 0 auto;
+    padding: 0 var(--margin);
+    box-sizing: border-box;
+    font-family: var(--face) !important;
+    font-size: var(--size) !important;
+    line-height: var(--lh) !important;
+    font-weight: calc(400 + var(--weight-shift)) !important;
+    color: var(--ink) !important;
+    text-align: var(--justify);
+    hyphens: var(--hyphens);
+    -webkit-hyphens: var(--hyphens);
+    overflow-wrap: break-word;
 }
 
-/* Page  */
-body {
-    margin: 0;
-    padding 0;
+/* The publisher's colors, backgrounds, shadows, radii and faces go: the page is ink on paper. */
+article * {
+    color: inherit !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: var(--line) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    font-family: inherit !important;
+    line-height: inherit;
+    letter-spacing: normal !important;
+    max-width: 100%;
 }
 
 ::selection {
-    background-color: var(--selection-bg-color) !important;
-    color: var(--selection-text-color) !important;
+    background-color: var(--ink) !important;
+    color: var(--paper) !important;
 }
 
-/* Heading  */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-    font-weight: var(--subhead-bold) !important;
-    text-transform: var(--subhead-upper-case) !important;
-    line-height: calc(min(1.2, var(--line-height))) !important;
-    letter-spacing: var(--letter-spacing) !important;
-    color: var(--bold-text-color) !important;
-    text-align: var(--text-align) !important;
-}
-
-/* Paragraph */
+/* Paragraphs: 14 px between them, no indents. */
 p {
-    max-width: 100% !important;
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
-    line-height: var(--line-height) !important;
-    letter-spacing: var(--letter-spacing) !important;
-    text-align: var(--text-align) !important;
+    margin: 0 0 14px !important;
+    text-indent: 0 !important;
+    text-align: var(--justify) !important;
 }
 
-span {
-    line-height: var(--line-height) !important;
-    letter-spacing: var(--letter-spacing) !important;
-    text-align: var(--text-align) !important;
+strong, b {
+    font-weight: calc(600 + var(--weight-shift)) !important;
 }
 
-/* Strong  */
-strong,
-b {
-    font-weight: 600 !important;
-    color: var(--bold-text-color) !important;
+/* Links keep the text's color, underlined 2 device px thick, 3 px under the baseline. */
+a {
+    -webkit-tap-highlight-color: transparent;
+    text-decoration: underline !important;
+    text-decoration-thickness: calc(2 * var(--px)) !important;
+    text-underline-offset: 3px !important;
+    font-weight: inherit !important;
+}
+a:active {
+    background-color: var(--ink) !important;
+    color: var(--paper) !important;
 }
 
-/* Link */
-a,
-a > strong {
-    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
-    font-weight: 600 !important;
-    color: var(--link-text-color) !important;
+/* Subheads: 21/28, 600, never hyphenated or uppercase. */
+h1, h2, h3 {
+    font-size: 21px !important;
+    line-height: 28px !important;
 }
-div > a {
-    display: block;
-    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
-    font-weight: 600 !important;
-    color: var(--link-text-color);
-    line-height: var(--line-height);
-    letter-spacing: var(--letter-spacing) !important;
-    text-align: var(--text-align) !important;
+h4, h5, h6 {
+    font-size: var(--size) !important;
+    line-height: var(--lh) !important;
 }
-
-/* Image  */
-iframe,
-video,
-embed,
-object,
-img {
-    margin-top: 0.5em !important;
-    margin-left: calc(0px - var(--text-margin) + var(--img-margin)) !important;
-    margin-right: calc(0px - var(--text-margin) + var(--img-margin)) !important;
-    max-width: calc(100% + 2 * var(--text-margin) - 2 * var(--img-margin)) !important;
-    border-radius: var(--img-border-radius) !important;
+h1, h2, h3, h4, h5, h6 {
+    font-weight: calc(600 + var(--weight-shift)) !important;
+    text-transform: none !important;
+    text-align: start !important;
+    hyphens: manual !important;
+    -webkit-hyphens: manual !important;
+    margin: 28px 0 14px !important;
 }
 
-img {
-     height: auto !important;
-}
-
-img::after {
-    width: 100px !important;
-}
-
-img.loaded {
-    opacity: 1; /* 加载完成后设置透明度为1 */
-}
-
-img.thin {
-    margin-top: 0.5em !important;
-    margin-bottom: 0.5em !important;
-    margin-left: unset !important;
-    margin-right: unset !important;
-    max-width: 100% !important;
-}
-
-p > img {
-    margin-top: 0.5em !important;
-    margin-bottom: 0.5em !important;
-    margin-left: calc(0px - var(--text-margin) + var(--img-margin)) !important;
-    margin-right: calc(0px - var(--text-margin) + var(--img-margin)) !important;
-    max-width: calc(100% + 2 * var(--text-margin) - 2 * var(--img-margin)) !important;
-    height: auto !important;
-    border-radius: var(--img-border-radius) !important;
-}
-
-img + small {
-    display: inline-block;
-    line-height: calc(min(1.5, var(--line-height))) !important;
-    letter-spacing: var(--letter-spacing) !important;
-    margin-top: var(--image-caption-margin) !important;
-    text-align: var(--text-align) !important;
-}
-
-/* List */
-ul,
-ol {
-    padding-left: 0 !important;
-    line-height: var(--line-height) !important;
-    letter-spacing: var(--letter-spacing) !important;
-    text-align: var(--text-align) !important;
-}
-
-li {
-    line-height: var(--line-height) !important;
-    letter-spacing: var(--letter-spacing) !important;
-    margin-left: 1.5em !important;
-    text-align: var(--text-align) !important;
-}
-
-/* Quote  */
+/* Quotations: italic with a 4 device px start bar; pull quotes at 21/28. */
 blockquote {
-    margin-left: 0.5em !important;
-    padding-left: calc(0.9em) !important;
-    background-color: var(--blockquote-bg-color) !important;
-    border-left: var(--blockquote-border-width) solid var(--blockquote-border-color) !important;
-    line-height: var(--line-height) !important;
-    letter-spacing: var(--letter-spacing) !important;
-    text-align: var(--text-align) !important;
+    margin: 0 0 14px !important;
+    padding: 0 0 0 16px !important;
+    border: 0 !important;
+    border-inline-start: calc(4 * var(--px)) solid var(--ink) !important;
+    font-style: italic !important;
+}
+blockquote p:last-child {
+    margin-bottom: 0 !important;
+}
+blockquote[class*="pull"], aside[class*="pull"], .pullquote {
+    font-size: 21px !important;
+    line-height: 28px !important;
+    font-style: italic !important;
+    hyphens: manual !important;
+    -webkit-hyphens: manual !important;
 }
 
-blockquote blockquote {
-    margin-right: 0 !important;
+/* Images: grayscale, contrast raised by 6%, dimmed on a dark page, never wider than the page. */
+img, picture, svg, canvas {
+    max-width: 100% !important;
+    height: auto !important;
+}
+img {
+    display: block;
+    margin: 6px 0 18px !important;
+    filter: grayscale(1) contrast(1.06) brightness(var(--img-brightness)) !important;
+}
+p > img {
+    margin: 6px 0 !important;
+}
+figure {
+    margin: 6px 0 18px !important;
+    padding: 0 !important;
+}
+figure img {
+    margin: 0 !important;
 }
 
-blockquote img {
-    max-width 100% !important;
-    left: 0 !important;
+/* Captions: Sans italic 14/19 in ink2, 8 px under the image. */
+figcaption, caption, img + small {
+    display: block;
+    margin: 8px 0 0 !important;
+    font-family: 'Source Sans 3', 'Noto Sans', sans-serif !important;
+    font-size: 14px !important;
+    line-height: 19px !important;
+    font-style: italic !important;
+    font-weight: 400 !important;
+    color: var(--ink2) !important;
+    text-align: start !important;
 }
 
-/* Table  */
+/* A video: a 16:9 slot in wash with the play glyph, which opens it. */
+.ink-video {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    margin: 6px 0 18px !important;
+    background-color: var(--wash) !important;
+    text-decoration: none !important;
+    color: var(--ink) !important;
+}
+.ink-video svg {
+    width: 48px;
+    height: 48px;
+}
+
+/* Lists. */
+ul, ol {
+    margin: 0 0 14px !important;
+    padding-inline-start: 1.5em !important;
+}
+li {
+    margin: 0 0 6px !important;
+}
+
+/* Code: Source Code Pro 15, unboxed; blocks scroll sideways. */
+pre, code, kbd, samp, tt {
+    font-family: 'Source Code Pro', 'Noto Sans Mono', monospace !important;
+    font-size: 15px !important;
+    border: 0 !important;
+    padding: 0 !important;
+    hyphens: manual !important;
+    -webkit-hyphens: manual !important;
+}
+code {
+    font-size: 0.85em !important;
+}
+pre {
+    margin: 0 0 14px !important;
+    line-height: 22px !important;
+    overflow-x: auto !important;
+    white-space: pre !important;
+    text-align: start !important;
+}
+pre code {
+    font-size: 15px !important;
+}
+
+/* Tables: hairlines between rows, nothing else. */
 table {
     display: block;
-    max-width: var(--content-width) !important;
-    width: 100% !important;
+    overflow-x: auto;
     border-collapse: collapse !important;
-    margin-left: var(--table-margin) !important;
-    margin-right: var(--table-margin) !important;
+    margin: 0 0 14px !important;
+    font-size: 15px !important;
+    line-height: 20px !important;
 }
-
-table th,
-table td {
-    border: var(--table-border-width) solid var(--table-border-color) !important;
-    padding: var(--table-cell-padding) !important;
-    line-height: var(--line-height) !important;
-    letter-spacing: var(--letter-spacing) !important;
-    text-align: var(--text-align) !important;
-}
-
-table tr {
-    display: block;
-}
-
-table tr table tr td {
-    display: inline-block;
-}
-
-table tr:nth-child(even) {
-    background-color: var(--table-alt-row-bg-color) !important;
-}
-
-/* Code */
-pre,
-code {
-    color: var(--code-text-color) !important;
-    background-color: var(--code-bg-color) !important;
-    border: 1 solid var(--code-text-color) !important;
-    border-radius: 8px !important;
-    padding: 2px 5px !important;
-    margin: 2px !important;
-    font-family: var(--code-font-family) !important;
-    font-size: var(--code-font-size) !important;
-}
-
-pre {
-    overflow: auto !important;
-}
-
-code {
-    display: inline-block !important;
-}
-
-li code {
-    white-space: pre-wrap !important;
-    word-wrap: break-word !important;
-    overflow-wrap: break-word !important;
-    max-width: 100% !important;
-}
-
-pre::-webkit-scrollbar {
-    height: 14px;
-}
-
-pre::-webkit-scrollbar-track {
-    background-color: transparent;
-}
-
-pre::-webkit-scrollbar-thumb {
-    background-color: var(--code-scrollbar-color);
-    border-radius: 7px;
-    background-clip: content-box;
-    border: 5px solid transparent;
-    border-left-width: 10px;
-    border-right-width: 10px;
-}
-
-/* MISC */
-figure {
-    line-height: calc(min(1.5, var(--line-height))) !important;
-    letter-spacing: var(--letter-spacing) !important;
-    text-align: var(--text-align) !important;
-    margin: 0 !important;
-    font-size: 12px !important;
-}
-
-figure * {
-    font-size: 1em !important;
-}
-
-figure p,
-caption,
-figcaption {
-    font-size: 12px !important;
+th, td {
+    border: 0 !important;
+    border-bottom: var(--px) solid var(--line) !important;
+    padding: 6px 12px 6px 0 !important;
+    text-align: start !important;
+    vertical-align: top;
 }
 
 hr {
     border: 0 !important;
-    height: 1px !important;
-    background-color: var(--text-color) !important;
-    /* Read Ink: a solid mid gray (#999 on white, #666 on black) that a 16-level panel can show */
-    opacity: 0.4 !important;
-    border-radius: 2px;
+    height: var(--px) !important;
+    background-color: var(--line) !important;
+    margin: 18px 0 !important;
 }
 
-body {
-    --br-boldness: 600;
-}
-
-[br-mode=on] br-bold *,
-                         [br-mode=on] br-edge  {
-    opacity: var(--fixation-edge-opacity,  100%);
-}
-
-[br-mode=on] br-bold:nth-of-type(n+1) [fixation-strength="1"] {
+/* Bionic reading ("bold characters"). */
+[br-mode=on] br-bold [fixation-strength] {
     display: inline;
-    font-weight: var(--br-boldness);
-    line-height: var(--br-line-height,  initial);
-    text-decoration: var(--br-line-style) underline 2px;
-    color: var(--bold-text-color) !important;
-    text-underline-offset: 3px;
+    font-weight: calc(600 + var(--weight-shift));
 }
-
-[br-mode=on] br-bold:nth-of-type(n+1) [fixation-strength="2"] {
-    display: inline;
-    font-weight: var(--br-boldness);
-    line-height: var(--br-line-height, initial);
-    text-decoration: var(--br-line-style) underline 2px;
-    color: var(--bold-text-color) !important;
-    text-underline-offset: 3px;
-}
-
 """
 }

@@ -20,25 +20,32 @@
 
 package me.ash.reader.ui.component.reader
 
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.LocalTextStyle
-import me.ash.reader.infrastructure.preference.*
+import dev.sargunv.ink.InkTheme
+import me.ash.reader.infrastructure.preference.LocalReadingHyphenation
+import me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding
+import me.ash.reader.infrastructure.preference.LocalReadingTextAlign
+import me.ash.reader.infrastructure.preference.LocalReadingTextFontSize
+import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
+import me.ash.reader.infrastructure.preference.LocalReadingTextLetterSpacing
+import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
+import me.ash.reader.infrastructure.preference.ReadingTextAlignPreference
 
 val MediumContentWidth = 600.dp
 val ExpandedContentWidth = 768.dp
@@ -46,26 +53,37 @@ val ExpandedContentWidth = 768.dp
 val LocalTextContentWidth = compositionLocalOf { MediumContentWidth }
 val LocalImageContentWidth = compositionLocalOf { MediumContentWidth }
 
+/**
+ * Read Ink: Paper's article styles. Article text is drawn inside `ReadingTheme`, so
+ * [InkTheme.type]'s reading face is the chosen typeface, one step heavier with "Bolder text".
+ *
+ * Paper sets the body at 18/28 (the size setting scales both, 12 to 26 sp), ragged right unless
+ * "Justify text" is on, hyphenated unless "Hyphenation" is off, in `ink` on `paper`. Publisher
+ * styling (colors, rounded images, centered or uppercase headings) is not applied.
+ */
+const val BodyLineHeightRatio = 28f / 18f
+
+/** Paper's pull quote: 21/28 italic. */
+private const val PullQuoteSize = 21
+
+/** Paper's subhead: 21/28, 600. */
+private const val SubheadSize = 21
+private const val SubheadLineHeight = 28
+
 @Stable
 @Composable
 @ReadOnlyComposable
 fun imageHorizontalPadding(): Int = LocalReadingImageHorizontalPadding.current
 
+/** Images have square corners in Paper; the rounded corners preference is no longer applied. */
 @Stable
 @Composable
 @ReadOnlyComposable
-fun imageShape(): RoundedCornerShape =
-    RoundedCornerShape(LocalReadingImageRoundedCorners.current.dp)
+fun imageShape(): Shape = RectangleShape
 
-@Stable
-@Composable
-@ReadOnlyComposable
-fun onSurfaceColor(): Color = InkTheme.colors.onSurface
+@Stable @Composable @ReadOnlyComposable fun onSurfaceColor(): Color = InkTheme.colors.ink
 
-@Stable
-@Composable
-@ReadOnlyComposable
-fun onSurfaceVariantColor(): Color = InkTheme.colors.onSurfaceVariant
+@Stable @Composable @ReadOnlyComposable fun onSurfaceVariantColor(): Color = InkTheme.colors.ink2
 
 @Stable
 @Composable
@@ -75,168 +93,124 @@ fun textHorizontalPadding(): Int = LocalReadingTextHorizontalPadding.current
 /** Body text is full black (white in the dark theme): gray text loses contrast on e-ink. */
 @Stable @Composable @ReadOnlyComposable fun bodyForeground(): Color = onSurfaceColor()
 
+/** Paper's paragraph alignment: ragged (start) unless "Justify text" is on. */
 @Stable
 @Composable
 @ReadOnlyComposable
-fun bodyStyle(): TextStyle =
-    LocalTextStyle.current.merge(
-        fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-        fontWeight =
-            if (LocalReadingTextBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
-        fontSize = LocalReadingTextFontSize.current.sp,
+fun bodyTextAlign(): TextAlign =
+    if (LocalReadingTextAlign.current == ReadingTextAlignPreference.Justify) TextAlign.Justify
+    else TextAlign.Start
+
+@Stable
+@Composable
+@ReadOnlyComposable
+fun bodyStyle(): TextStyle {
+    val size = LocalReadingTextFontSize.current
+    return InkTheme.type.body.merge(
+        fontSize = size.sp,
+        lineHeight = (size * BodyLineHeightRatio * LocalReadingTextLineHeight.current).sp,
         letterSpacing = LocalReadingTextLetterSpacing.current.sp,
         color = bodyForeground(),
-        textAlign = LocalReadingTextAlign.current.toTextAlign(),
+        textAlign = bodyTextAlign(),
+        hyphens = if (LocalReadingHyphenation.current.value) Hyphens.Auto else Hyphens.None,
     )
+}
 
+/** Subheads h1 to h3: Literata 21/28, 600, never hyphenated. */
 @Stable
 @Composable
 @ReadOnlyComposable
-fun h1Style(): TextStyle =
-    InkTheme.typography.headlineMedium.merge(
-        fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-        fontWeight =
-            if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
-        letterSpacing = 0.sp,
+private fun subheadStyle(): TextStyle =
+    InkTheme.type.head.merge(
+        fontSize = SubheadSize.sp,
+        lineHeight = SubheadLineHeight.sp,
         color = onSurfaceColor(),
-        textAlign = LocalReadingSubheadAlign.current.toTextAlign(),
+        textAlign = TextAlign.Start,
     )
 
+/** Minor subheads h4 to h6: the body's size and line, 600. */
 @Stable
 @Composable
 @ReadOnlyComposable
-fun h2Style(): TextStyle =
-    InkTheme.typography.headlineMedium.merge(
-        fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-        fontWeight =
-            if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
-        letterSpacing = 0.sp,
-        color = onSurfaceColor(),
-        textAlign = LocalReadingSubheadAlign.current.toTextAlign(),
-    )
+private fun minorSubheadStyle(): TextStyle =
+    bodyStyle().merge(fontWeight = InkTheme.type.head.fontWeight, hyphens = Hyphens.None)
 
+@Stable @Composable @ReadOnlyComposable fun h1Style(): TextStyle = subheadStyle()
+
+@Stable @Composable @ReadOnlyComposable fun h2Style(): TextStyle = subheadStyle()
+
+@Stable @Composable @ReadOnlyComposable fun h3Style(): TextStyle = subheadStyle()
+
+@Stable @Composable @ReadOnlyComposable fun h4Style(): TextStyle = minorSubheadStyle()
+
+@Stable @Composable @ReadOnlyComposable fun h5Style(): TextStyle = minorSubheadStyle()
+
+@Stable @Composable @ReadOnlyComposable fun h6Style(): TextStyle = minorSubheadStyle()
+
+/** Image captions: Sans italic 14/19 in `ink2`, aligned with the text. */
 @Stable
 @Composable
 @ReadOnlyComposable
-fun h3Style(): TextStyle =
-    InkTheme.typography.headlineSmall.merge(
-        fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-        fontWeight =
-            if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
-        letterSpacing = 0.sp,
-        color = onSurfaceColor(),
-        textAlign = LocalReadingSubheadAlign.current.toTextAlign(),
-    )
+fun captionStyle(): TextStyle = InkTheme.type.caption.merge(color = onSurfaceVariantColor())
 
+/** A quotation: the body in italic. */
 @Stable
 @Composable
 @ReadOnlyComposable
-fun h4Style(): TextStyle =
-    InkTheme.typography.titleLarge.merge(
-        fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-        fontWeight =
-            if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
-        letterSpacing = 0.sp,
-        color = onSurfaceColor(),
-        textAlign = LocalReadingSubheadAlign.current.toTextAlign(),
-    )
+fun quoteStyle(): TextStyle = bodyStyle().merge(fontStyle = FontStyle.Italic)
 
+/** A pull quote: italic 21/28, unhyphenated. */
 @Stable
 @Composable
 @ReadOnlyComposable
-fun h5Style(): TextStyle =
-    InkTheme.typography.titleLarge.merge(
-        fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-        fontWeight =
-            if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold else FontWeight.Normal,
-        letterSpacing = 0.sp,
-        color = onSurfaceColor(),
-        textAlign = LocalReadingSubheadAlign.current.toTextAlign(),
-    )
-
-@Stable
-@Composable
-@ReadOnlyComposable
-fun h6Style(): TextStyle =
-    InkTheme.typography.titleLarge.merge(
-        TextStyle(
-            fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-            fontWeight =
-                if (LocalReadingSubheadBold.current.value) FontWeight.SemiBold
-                else FontWeight.Normal,
-            letterSpacing = 0.sp,
-            color = onSurfaceColor(),
-            textAlign = LocalReadingSubheadAlign.current.toTextAlign(),
+fun pullQuoteStyle(): TextStyle =
+    bodyStyle()
+        .merge(
+            fontSize = PullQuoteSize.sp,
+            lineHeight = (PullQuoteSize * 28f / 21f * LocalReadingTextLineHeight.current).sp,
+            fontStyle = FontStyle.Italic,
+            hyphens = Hyphens.None,
+            textAlign = TextAlign.Start,
         )
-    )
 
-@Stable
-@Composable
-@ReadOnlyComposable
-fun captionStyle(): TextStyle =
-    LocalTextStyle.current.merge(
-        InkTheme.typography.bodySmall.merge(
-            TextStyle(
-                fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-                color = onSurfaceVariantColor(),
-                textAlign = TextAlign.Center,
-            )
-        )
-    )
-
+/**
+ * Links keep the text's color. Paper underlines them 2 px thick, 3 dp below the baseline, which
+ * ink's `InlineLink` draws; this underline is for text drawn without it.
+ */
 @Stable
 @Composable
 @ReadOnlyComposable
 fun linkTextStyle(): TextStyle =
-    LocalTextStyle.current.merge(
-        TextStyle(
-            fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-            fontSize = LocalReadingTextFontSize.current.sp,
-            color = InkTheme.colors.primary,
-            textDecoration = TextDecoration.Underline,
-        )
-    )
+    TextStyle(color = onSurfaceColor(), textDecoration = TextDecoration.Underline)
 
+/** A pressed link inverts. */
 @Stable
 @Composable
 @ReadOnlyComposable
 fun textLinkStyles(): TextLinkStyles {
-    val color = InkTheme.colors.primary
-    val baseStyle =
-        LocalTextStyle.current
-            .merge(
-                fontFamily = LocalReadingFonts.current.asFontFamily(LocalContext.current),
-                color = color,
-                fontSize = LocalReadingTextFontSize.current.sp,
-                textDecoration = TextDecoration.Underline,
-            )
-            .toSpanStyle()
-    return TextLinkStyles(
-        style = baseStyle,
-        pressedStyle = baseStyle.copy(color = InkTheme.colors.onPrimary, background = color),
-    )
+    val colors = InkTheme.colors
+    return TextLinkStyles(pressedStyle = SpanStyle(color = colors.paper, background = colors.ink))
 }
 
+/** Code blocks: Source Code Pro 15, unboxed. */
 @Stable
 @Composable
-fun codeBlockStyle(): TextStyle =
-    InkTheme.typography.titleSmall.merge(
-        SpanStyle(color = bodyForeground(), fontFamily = FontFamily.Monospace)
-    )
+fun codeBlockStyle(): TextStyle = InkTheme.type.codeText.merge(color = bodyForeground())
 
+/** Code is not boxed in Paper, so its background is the page's. */
+@Stable @Composable fun codeBlockBackground(): Color = InkTheme.colors.paper
+
+/** Bold text inside a paragraph: a span style only, so it does not break the paragraph. */
 @Stable
 @Composable
-fun codeBlockBackground(): Color = InkTheme.colors.surfaceVariant
+fun boldStyle(): TextStyle = TextStyle(fontWeight = FontWeight.SemiBold, color = onSurfaceColor())
 
-@Stable
-@Composable
-fun boldStyle(): TextStyle =
-    bodyStyle().merge(SpanStyle(fontWeight = FontWeight.SemiBold, color = onSurfaceColor()))
-
+/** Inline code: Source Code Pro at the body's size less a sixth, so it sits with the text. */
 @Stable
 @Composable
 fun codeInlineStyle(): TextStyle =
-    InkTheme.typography.titleSmall.merge(
+    TextStyle(
+        fontFamily = InkTheme.type.code,
+        fontSize = (LocalReadingTextFontSize.current * 15f / 18f).sp,
         color = bodyForeground(),
-        fontFamily = FontFamily.Monospace,
     )

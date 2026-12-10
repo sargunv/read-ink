@@ -27,7 +27,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.util.fastLastOrNull
 
+/**
+ * @param splitParagraphs Read Ink: whether each paragraph is emitted on its own, so the reader can
+ *   put Paper's paragraph spacing between them; when false (a quotation, a code block), paragraphs
+ *   are separated by a blank line inside one text.
+ */
 class TextComposer(
+    val splitParagraphs: Boolean = true,
     val paragraphEmitter: (AnnotatedParagraphStringBuilder) -> Unit,
 ) {
 
@@ -38,7 +44,8 @@ class TextComposer(
 
     fun terminateCurrentText() {
         if (builder.isEmpty()) {
-            // Nothing to emit, and nothing to reset
+            // Nothing to emit, and nothing to reset but a subhead mark on an empty paragraph
+            builder.isHeading = false
             return
         }
 
@@ -66,6 +73,11 @@ class TextComposer(
         builder.ensureDoubleNewline()
 
     fun ensureSingleNewLine() = builder.ensureSingleNewline()
+
+    /** Read Ink: marks the current paragraph as a subhead. */
+    fun markHeading() {
+        builder.isHeading = true
+    }
 
     fun append(text: String) =
         builder.append(text)
@@ -125,8 +137,21 @@ class TextComposer(
 inline fun <R : Any> TextComposer.withParagraph(
     crossinline block: TextComposer.() -> R,
 ): R {
-    ensureDoubleNewline()
-    return block(this)
+    if (!splitParagraphs) {
+        ensureDoubleNewline()
+        return block(this)
+    }
+    // Read Ink: each paragraph is its own text, spaced by Paper's paragraph gap.
+    terminateCurrentText()
+    return block(this).also { terminateCurrentText() }
+}
+
+/** Read Ink: a subhead, its own paragraph with more space above it. */
+inline fun <R : Any> TextComposer.withHeading(
+    crossinline block: TextComposer.() -> R,
+): R = withParagraph {
+    markHeading()
+    block()
 }
 
 inline fun <R : Any> TextComposer.withStyle(

@@ -22,34 +22,46 @@ package me.ash.reader.ui.component.reader
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.Surface
-import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.InlineLink
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.icons.InkIcons
 import java.io.InputStream
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingImageMaximize
@@ -80,7 +92,57 @@ fun LazyListScope.htmlFormattedText(
     }
 }
 
+/** Read Ink: Paper's space between paragraphs. */
+private val ParagraphSpacing = 14.dp
+
+/** Read Ink: the extra space above a subhead. */
+private val HeadingSpacing = 14.dp
+
+/** Read Ink: the space above a figure (with the paragraph's own, 20 dp). */
+private val FigureTopSpacing = 6.dp
+
+/** Read Ink: the space below a figure. */
+private val FigureBottomSpacing = 18.dp
+
+/** Read Ink: the space between a figure's image and its caption. */
+private val CaptionSpacing = 8.dp
+
+/** Read Ink: the space between a quotation's start bar and its text. */
+private val QuoteIndent = 16.dp
+
+/** Read Ink: the width of a quotation's start bar, in device pixels. */
+private const val QuoteBarPx = 4f
+
+/**
+ * Read Ink: [this] with each link calling [onLinkClick] and Paper's pressed style, and without the
+ * whitespace a paragraph's markup leaves at its ends.
+ */
 @Suppress("UNCHECKED_CAST")
+@Composable
+private fun AnnotatedString.forReader(onLinkClick: (String) -> Unit): AnnotatedString {
+    val textLinkStyles = textLinkStyles()
+    val linked =
+        mapAnnotations {
+            when (it.item) {
+                is LinkAnnotation.Url -> {
+                    val link = (it.item as LinkAnnotation.Url)
+                    val newLink =
+                        link.copy(
+                            styles = textLinkStyles,
+                            linkInteractionListener = { onLinkClick(link.url) },
+                        )
+                    (it as AnnotatedString.Range<LinkAnnotation.Url>).copy(item = newLink)
+                }
+
+                else -> it
+            }
+        }
+    val start = linked.text.indexOfFirst { !it.isWhitespace() && it.code != 160 }
+    if (start < 0) return AnnotatedString("")
+    val end = linked.text.indexOfLast { !it.isWhitespace() && it.code != 160 } + 1
+    return if (start == 0 && end == linked.length) linked else linked.subSequence(start, end)
+}
+
 private fun LazyListScope.formatBody(
     element: Element,
     subheadUpperCase: Boolean = false,
@@ -90,33 +152,25 @@ private fun LazyListScope.formatBody(
     baseUrl: String,
 ) {
     val composer = TextComposer { paragraphBuilder ->
+        if (!paragraphBuilder.hasContent) return@TextComposer
+        val isHeading = paragraphBuilder.isHeading
         item {
-            val textLinkStyles = textLinkStyles()
-            val paragraph =
-                paragraphBuilder.toAnnotatedString().mapAnnotations {
-                    when (it.item) {
-                        is LinkAnnotation.Url -> {
-                            val link = (it.item as LinkAnnotation.Url)
-                            val newLink =
-                                link.copy(
-                                    styles = textLinkStyles,
-                                    linkInteractionListener = { onLinkClick(link.url) },
-                                )
-                            (it as AnnotatedString.Range<LinkAnnotation.Url>).copy(item = newLink)
-                        }
-
-                        else -> it
-                    }
-                }
+            val paragraph = paragraphBuilder.toAnnotatedString().forReader(onLinkClick)
             val requiresBidi = paragraph.toString().requiresBidi()
             val textStyle = bodyStyle().applyTextDirection(requiresBidi = requiresBidi)
             val contentWidth = LocalTextContentWidth.current
 
-            Text(
+            // Read Ink: links are underlined 2 px thick, 3 dp under the baseline, by InlineLink.
+            InlineLink(
                 text = paragraph,
                 style = textStyle,
                 modifier =
-                    Modifier.width(contentWidth).padding(horizontal = textHorizontalPadding().dp),
+                    Modifier.width(contentWidth)
+                        .padding(horizontal = textHorizontalPadding().dp)
+                        .padding(
+                            top = if (isHeading) HeadingSpacing else 0.dp,
+                            bottom = ParagraphSpacing,
+                        ),
             )
         }
     }
@@ -141,30 +195,24 @@ private fun LazyListScope.formatCodeBlock(
     onLinkClick: (String) -> Unit,
     baseUrl: String,
 ) {
-    val composer = TextComposer { paragraphBuilder ->
+    // Read Ink: code is set in Source Code Pro 15, unboxed, and scrolls sideways.
+    val composer = TextComposer(splitParagraphs = false) { paragraphBuilder ->
         item {
             val contentWidth = LocalTextContentWidth.current
             val scrollState = rememberScrollState()
-            Spacer(modifier = Modifier.height(8.dp))
-            Surface(
-                color = codeBlockBackground(),
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.padding(horizontal = textHorizontalPadding().dp),
+            Box(
+                modifier =
+                    Modifier.width(contentWidth)
+                        .padding(horizontal = textHorizontalPadding().dp)
+                        .padding(bottom = ParagraphSpacing)
+                        .horizontalScroll(state = scrollState)
             ) {
-                Box(
-                    modifier =
-                        Modifier.width(contentWidth)
-                            .padding(all = 8.dp)
-                            .horizontalScroll(state = scrollState)
-                ) {
-                    Text(
-                        text = paragraphBuilder.toAnnotatedString(),
-                        style = codeBlockStyle(),
-                        softWrap = false,
-                    )
-                }
+                Text(
+                    text = paragraphBuilder.toAnnotatedString(),
+                    style = codeBlockStyle(),
+                    softWrap = false,
+                )
             }
-            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 
@@ -179,6 +227,100 @@ private fun LazyListScope.formatCodeBlock(
     )
 
     composer.terminateCurrentText()
+}
+
+/**
+ * Read Ink: a quotation, set in italic with a 4 px start bar as Paper draws it. A pull quote
+ * ([isPullQuote]) is set larger, at 21/28.
+ */
+private fun LazyListScope.formatBlockquote(
+    element: Element,
+    isPullQuote: Boolean,
+    @DrawableRes imagePlaceholder: Int,
+    onImageClick: ((imgUrl: String, altText: String) -> Unit)?,
+    onLinkClick: (String) -> Unit,
+    baseUrl: String,
+) {
+    val composer = TextComposer(splitParagraphs = false) { paragraphBuilder ->
+        if (!paragraphBuilder.hasContent) return@TextComposer
+        item {
+            val paragraph = paragraphBuilder.toAnnotatedString().forReader(onLinkClick)
+            val requiresBidi = paragraph.toString().requiresBidi()
+            val style =
+                (if (isPullQuote) pullQuoteStyle() else quoteStyle())
+                    .applyTextDirection(requiresBidi = requiresBidi)
+            val contentWidth = LocalTextContentWidth.current
+            val barColor = InkTheme.colors.ink
+            val barWidth = with(LocalDensity.current) { QuoteBarPx.toDp() }
+            InlineLink(
+                text = paragraph,
+                style = style,
+                modifier =
+                    Modifier.width(contentWidth)
+                        .padding(horizontal = textHorizontalPadding().dp)
+                        .padding(bottom = ParagraphSpacing)
+                        .drawBehind {
+                            val x = if (layoutDirection == LayoutDirection.Ltr) 0f
+                                else size.width - QuoteBarPx
+                            drawRect(
+                                color = barColor,
+                                topLeft = Offset(x, 0f),
+                                size = Size(QuoteBarPx, size.height),
+                            )
+                        }
+                        .padding(start = barWidth + QuoteIndent),
+            )
+        }
+    }
+
+    composer.appendTextChildren(
+        element.childNodes(),
+        lazyListScope = this,
+        imagePlaceholder = imagePlaceholder,
+        onImageClick = onImageClick,
+        onLinkClick = onLinkClick,
+        baseUrl = baseUrl,
+    )
+
+    composer.terminateCurrentText()
+}
+
+/** Read Ink: whether a quotation is marked as a pull quote by its class. */
+private fun Element.isPullQuote(): Boolean =
+    classNames().any { it.contains("pull", ignoreCase = true) }
+
+/**
+ * Read Ink: a video as Paper shows it: a 16:9 slot in `wash` with the play glyph, which opens the
+ * video.
+ */
+@Composable
+private fun VideoSlot(onClick: () -> Unit) {
+    val description = stringResource(R.string.ink_reader_play_video)
+    Box(
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = imageHorizontalPadding().dp)
+                .aspectRatio(16 / 9f)
+                .background(InkTheme.colors.wash)
+                .clickable(onClick = onClick, onClickLabel = description)
+                .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(imageVector = InkIcons.Play, contentDescription = null)
+    }
+}
+
+/** Read Ink: a figure's slot in the article: an image or a video, spaced as Paper sets figures. */
+@Composable
+private fun FigureItem(content: @Composable () -> Unit) {
+    val contentWidth = LocalImageContentWidth.current
+    Column(
+        modifier =
+            Modifier.width(contentWidth)
+                .padding(top = FigureTopSpacing, bottom = FigureBottomSpacing)
+    ) {
+        DisableSelection { content() }
+    }
 }
 
 private fun TextComposer.appendTextChildren(
@@ -245,7 +387,7 @@ private fun TextComposer.appendTextChildren(
 
                     "br" -> append('\n')
                     "h1" -> {
-                        withParagraph {
+                        withHeading {
                             withComposableStyle(style = { h1Style() }) {
                                 append(
                                     "${
@@ -258,7 +400,7 @@ private fun TextComposer.appendTextChildren(
                     }
 
                     "h2" -> {
-                        withParagraph {
+                        withHeading {
                             withComposableStyle(style = { h2Style() }) {
                                 append(
                                     "${
@@ -271,7 +413,7 @@ private fun TextComposer.appendTextChildren(
                     }
 
                     "h3" -> {
-                        withParagraph {
+                        withHeading {
                             withComposableStyle(style = { h3Style() }) {
                                 append(
                                     "${
@@ -284,7 +426,7 @@ private fun TextComposer.appendTextChildren(
                     }
 
                     "h4" -> {
-                        withParagraph {
+                        withHeading {
                             withComposableStyle(style = { h4Style() }) {
                                 append(
                                     "${
@@ -297,7 +439,7 @@ private fun TextComposer.appendTextChildren(
                     }
 
                     "h5" -> {
-                        withParagraph {
+                        withHeading {
                             withComposableStyle(style = { h5Style() }) {
                                 append(
                                     "${
@@ -310,7 +452,7 @@ private fun TextComposer.appendTextChildren(
                     }
 
                     "h6" -> {
-                        withParagraph {
+                        withHeading {
                             withComposableStyle(style = { h6Style() }) {
                                 append(
                                     "${
@@ -353,7 +495,7 @@ private fun TextComposer.appendTextChildren(
                     }
 
                     "tt" -> {
-                        withSpanStyle(SpanStyle(fontFamily = FontFamily.Monospace)) {
+                        withComposableStyle(style = { codeInlineStyle() }) {
                             appendTextChildren(
                                 element.childNodes(),
                                 lazyListScope = lazyListScope,
@@ -457,22 +599,40 @@ private fun TextComposer.appendTextChildren(
                     }
 
                     "blockquote" -> {
-                        withParagraph {
-                            withSpanStyle(
-                                SpanStyle(
-                                    fontStyle = FontStyle.Italic,
-                                    fontWeight = FontWeight.Light,
-                                )
-                            ) {
-                                appendTextChildren(
-                                    element.childNodes(),
-                                    lazyListScope = lazyListScope,
-                                    imagePlaceholder = imagePlaceholder,
-                                    onImageClick = onImageClick,
-                                    onLinkClick = onLinkClick,
-                                    baseUrl = baseUrl,
-                                )
-                            }
+                        // Read Ink: a quotation is its own block, with Paper's start bar.
+                        terminateCurrentText()
+                        lazyListScope.formatBlockquote(
+                            element = element,
+                            isPullQuote = element.isPullQuote(),
+                            imagePlaceholder = imagePlaceholder,
+                            onImageClick = onImageClick,
+                            onLinkClick = onLinkClick,
+                            baseUrl = baseUrl,
+                        )
+                    }
+
+                    "aside" -> {
+                        if (element.isPullQuote()) {
+                            terminateCurrentText()
+                            lazyListScope.formatBlockquote(
+                                element = element,
+                                isPullQuote = true,
+                                imagePlaceholder = imagePlaceholder,
+                                onImageClick = onImageClick,
+                                onLinkClick = onLinkClick,
+                                baseUrl = baseUrl,
+                            )
+                        } else {
+                            appendTextChildren(
+                                nodes = element.childNodes(),
+                                preFormatted = preFormatted,
+                                subheadUpperCase = subheadUpperCase,
+                                lazyListScope = lazyListScope,
+                                imagePlaceholder = imagePlaceholder,
+                                onImageClick = onImageClick,
+                                onLinkClick = onLinkClick,
+                                baseUrl = baseUrl,
+                            )
                         }
                     }
 
@@ -496,26 +656,18 @@ private fun TextComposer.appendTextChildren(
                             val alt = element.attr("alt") ?: ""
                             appendImage(onLinkClick = onLinkClick) { onClick ->
                                 lazyListScope.item {
-                                    val contentWidth = LocalImageContentWidth.current
-                                    Column(
-                                        modifier =
-                                            Modifier.width(contentWidth)
-                                                .padding(vertical = 16.dp)
-                                    ) {
-                                        DisableSelection {
-                                            ArticleImage(
-                                                imageCandidates = imageCandidates,
-                                                shape = imageShape(),
-                                                contentDescription = alt,
-                                                fillMaxWidth =
-                                                    LocalReadingImageMaximize.current.value,
-                                                contentPadding =
-                                                    PaddingValues(
-                                                        horizontal = imageHorizontalPadding().dp
-                                                    ),
-                                                onImageClick = onImageClick,
-                                            )
-                                        }
+                                    FigureItem {
+                                        ArticleImage(
+                                            imageCandidates = imageCandidates,
+                                            shape = imageShape(),
+                                            contentDescription = alt,
+                                            fillMaxWidth = LocalReadingImageMaximize.current.value,
+                                            contentPadding =
+                                                PaddingValues(
+                                                    horizontal = imageHorizontalPadding().dp
+                                                ),
+                                            onImageClick = onImageClick,
+                                        )
                                     }
                                 }
                             }
@@ -524,16 +676,23 @@ private fun TextComposer.appendTextChildren(
 
                     "figcaption",
                     "caption" -> {
-                        lazyListScope.item {
-                            val contentWidth = LocalTextContentWidth.current
-                            Text(
-                                modifier =
-                                    Modifier.width(contentWidth)
-                                        .padding(horizontal = textHorizontalPadding().dp)
-                                        .padding(bottom = 24.dp),
-                                text = element.text(),
-                                style = captionStyle(),
-                            )
+                        terminateCurrentText()
+                        val caption = element.text()
+                        if (caption.isNotBlank()) {
+                            lazyListScope.item {
+                                val contentWidth = LocalTextContentWidth.current
+                                // Read Ink: the caption sits 8 dp under its image, which keeps
+                                // a figure's 18 dp below it.
+                                Text(
+                                    modifier =
+                                        Modifier.width(contentWidth)
+                                            .pullUp(FigureBottomSpacing - CaptionSpacing)
+                                            .padding(horizontal = textHorizontalPadding().dp)
+                                            .padding(bottom = FigureBottomSpacing),
+                                    text = caption,
+                                    style = captionStyle(),
+                                )
+                            }
                         }
                     }
 
@@ -632,64 +791,28 @@ private fun TextComposer.appendTextChildren(
                         val video: Video? = getVideo(element.attr("abs:src"))
 
                         if (video != null) {
+                            // Read Ink: a video is a 16:9 slot with the play glyph.
                             appendImage(onLinkClick = onLinkClick) {
                                 lazyListScope.item {
-                                    val contentWidth = LocalImageContentWidth.current
-                                    Column(
-                                        modifier =
-                                            Modifier.width(contentWidth)
-                                                .padding(vertical = 32.dp)
-                                    ) {
-                                        DisableSelection {
-                                            Box() {
-                                                ArticleImage(
-                                                    data = video.imageUrl,
-                                                    shape = imageShape(),
-                                                    onClick = { onLinkClick(video.link) },
-                                                    contentDescription =
-                                                        stringResource(
-                                                            R.string.touch_to_play_video
-                                                        ),
-                                                    fillMaxWidth = true,
-                                                    contentPadding =
-                                                        PaddingValues(
-                                                            horizontal = imageHorizontalPadding().dp
-                                                        ),
-                                                )
-                                                Box(
-                                                    modifier =
-                                                        Modifier.align(Alignment.Center)
-                                                            .defaultMinSize(
-                                                                minWidth = 64.dp,
-                                                                minHeight = 64.dp,
-                                                            )
-                                                            .background(
-                                                                Color.Black,
-                                                                shape = CircleShape,
-                                                            ),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.PlayArrow,
-                                                        contentDescription = null,
-                                                        modifier =
-                                                            Modifier.defaultMinSize(
-                                                                minWidth = 48.dp,
-                                                                minHeight = 48.dp,
-                                                            ),
-                                                        tint = Color.White,
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
+                                    FigureItem { VideoSlot(onClick = { onLinkClick(video.link) }) }
                                 }
                             }
                         }
                     }
 
                     "video" -> {
-                        // not implemented yet. remember to disable selection
+                        // Read Ink: a video is a 16:9 slot with the play glyph, which opens it.
+                        val src =
+                            element.attr("abs:src").ifBlank {
+                                element.selectFirst("source")?.attr("abs:src").orEmpty()
+                            }
+                        if (src.isNotBlank()) {
+                            appendImage(onLinkClick = onLinkClick) {
+                                lazyListScope.item {
+                                    FigureItem { VideoSlot(onClick = { onLinkClick(src) }) }
+                                }
+                            }
+                        }
                     }
 
                     else -> {
@@ -710,6 +833,13 @@ private fun TextComposer.appendTextChildren(
 
         node = node.nextSibling()
     }
+}
+
+/** Read Ink: draws this element [by] higher, taking that much less space above it. */
+private fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val shift = by.roundToPx().coerceAtMost(placeable.height)
+    layout(placeable.width, placeable.height - shift) { placeable.place(0, -shift) }
 }
 
 private fun String.asFontFamily(): FontFamily? =
