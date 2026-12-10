@@ -249,16 +249,15 @@ private fun ThemeButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val typography = InkTheme.typography
-    InkTheme(
-        typography =
-            typography.copy(
-                labelLarge =
-                    typography.labelLarge.merge(fontFamily = fontFamily, fontWeight = fontWeight)
-            )
-    ) {
-        BlockButton(modifier = modifier, text = text, selected = selected, onClick = onClick)
-    }
+    // Each label previews its own font.
+    BlockButton(
+        modifier = modifier,
+        text = text,
+        selected = selected,
+        textStyle =
+            InkTheme.typography.labelLarge.merge(fontFamily = fontFamily, fontWeight = fontWeight),
+        onClick = onClick,
+    )
 }
 
 @Composable

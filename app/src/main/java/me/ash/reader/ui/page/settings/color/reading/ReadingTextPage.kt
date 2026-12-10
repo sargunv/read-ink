@@ -1,11 +1,10 @@
 package me.ash.reader.ui.page.settings.color.reading
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -22,11 +21,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.OutlinedCard
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingTextLetterSpacing
 import me.ash.reader.infrastructure.preference.LocalReadingTextAlign
@@ -97,17 +96,14 @@ fun ReadingTextPage(
 
                 // Preview
                 item {
-                    Row(
+                    OutlinedCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp)
-                            .clip(InkTheme.shapes.extraLarge)
-                            .background(InkTheme.colors.surface)
-                            .border(1.dp, InkTheme.colors.outline, InkTheme.shapes.extraLarge),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 24.dp),
                     ) {
-                        TitleAndTextPreview()
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            TitleAndTextPreview()
+                        }
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }

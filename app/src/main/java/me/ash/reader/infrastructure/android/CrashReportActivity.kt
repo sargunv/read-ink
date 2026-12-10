@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,8 +42,8 @@ import dev.sargunv.ink.Button
 import dev.sargunv.ink.ButtonDefaults
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.OutlinedCard
 import dev.sargunv.ink.Scaffold
-import dev.sargunv.ink.Surface
 import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
@@ -200,25 +199,20 @@ fun CrashReportPage(
             }
 
 
-            Surface(
+            OutlinedCard(
                 shape = InkTheme.shapes.large,
-                color = InkTheme.colors.surface,
-                border = BorderStroke(1.dp, InkTheme.colors.outline),
                 modifier = Modifier.padding(12.dp)
             ) {
-                Column {
-                    Text(
-                        text = text,
-                        style = InkTheme.typography.bodyMedium.copy(
-                            fontFamily = FontFamily.Monospace
-                        ),
-                        color = InkTheme.colors.onSurface,
-                        modifier = Modifier
-                            .padding(16.dp)
-                            .fillMaxWidth()
-                    )
-                }
-
+                Text(
+                    text = text,
+                    style = InkTheme.typography.bodyMedium.copy(
+                        fontFamily = FontFamily.Monospace
+                    ),
+                    color = InkTheme.colors.onSurface,
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .fillMaxWidth()
+                )
             }
 
         }

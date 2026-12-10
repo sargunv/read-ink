@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.InkTheme
@@ -27,6 +28,7 @@ fun BlockButton(
     selectedContainerColor: Color = InkTheme.colors.primary,
     contentColor: Color = InkTheme.colors.onSurface,
     selectedContentColor: Color = InkTheme.colors.onPrimary,
+    textStyle: TextStyle = InkTheme.typography.labelLarge,
     onClick: () -> Unit = {},
 ) {
     val shape = InkTheme.shapes.medium
@@ -43,7 +45,7 @@ fun BlockButton(
     ) {
         Text(
             text = text,
-            style = InkTheme.typography.labelLarge.copy(
+            style = textStyle.copy(
                 textAlign = TextAlign.Center,
             ),
             color = if (selected) selectedContentColor else contentColor,

@@ -15,7 +15,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +22,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import dev.sargunv.ink.FullRefreshEffect
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.LocalInkDisplay
 import dev.sargunv.ink.LocalTextStyle
@@ -85,13 +85,11 @@ fun ReadingPage(
 
     // A new article, or the full content replacing the description, is a page turn on e-ink:
     // flash once it has been drawn to clear the ghost of the previous page.
-    LaunchedEffect(readerState.articleId, readerState.content) {
-        if (readerState.articleId != null && readerState.content !is ReaderState.Loading) {
-            withFrameNanos {}
-            withFrameNanos {}
-            inkDisplay.requestFullRefresh()
-        }
-    }
+    FullRefreshEffect(
+        readerState.articleId,
+        readerState.content,
+        enabled = readerState.articleId != null && readerState.content !is ReaderState.Loading,
+    )
 
     Scaffold(
         containerColor = InkTheme.colors.surface,

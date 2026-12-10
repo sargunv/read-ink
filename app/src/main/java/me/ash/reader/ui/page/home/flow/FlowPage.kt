@@ -310,6 +310,7 @@ fun FlowPage(
                                 imageVector = Icons.Rounded.DoneAll,
                                 contentDescription = stringResource(R.string.mark_all_as_read),
                                 tint = InkTheme.colors.onSurface,
+                                checked = markAsRead,
                             ) {
                                 if (markAsRead) {
                                     markAsRead = false
@@ -325,6 +326,7 @@ fun FlowPage(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = stringResource(R.string.search),
                             tint = InkTheme.colors.onSurface,
+                            checked = onSearch,
                         ) {
                             if (onSearch) {
                                 onSearch = false

@@ -1,9 +1,7 @@
 package me.ash.reader.ui.page.settings.color.reading
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.OutlinedCard
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
@@ -63,19 +62,19 @@ fun BoldCharactersPage(
 
                 // Preview
                 item {
-                    Row(
+                    OutlinedCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 24.dp)
-                            .background(InkTheme.colors.surface, InkTheme.shapes.extraLarge)
-                            .border(1.dp, InkTheme.colors.outline, InkTheme.shapes.extraLarge)
-                            .padding(vertical = 48.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 24.dp, vertical = 24.dp),
                     ) {
-                        RYWebView(
-                            content = stringResource(R.string.bold_characters_preview),
-                        )
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            RYWebView(
+                                content = stringResource(R.string.bold_characters_preview),
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.height(24.dp))
                 }

@@ -1,7 +1,6 @@
 package me.ash.reader.ui.page.home.feeds
 
 import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.OutlinedCard
 import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.group.Group
@@ -91,14 +91,11 @@ fun GroupItem(
 }
 
 @Composable
-inline fun GroupWithFeedsContainer(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(
+inline fun GroupWithFeedsContainer(modifier: Modifier = Modifier, crossinline content: @Composable () -> Unit) {
+    OutlinedCard(
         modifier = modifier
             .padding(top = 16.dp)
-            .padding(horizontal = 16.dp)
-            .clip(InkTheme.shapes.extraLarge)
-            .border(1.dp, InkTheme.colors.outline, InkTheme.shapes.extraLarge)
-            .background(InkTheme.colors.surface),
+            .padding(horizontal = 16.dp),
         content = { content() }
     )
 }

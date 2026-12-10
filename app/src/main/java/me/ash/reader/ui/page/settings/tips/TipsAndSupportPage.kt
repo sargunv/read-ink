@@ -45,8 +45,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.Badge
 import dev.sargunv.ink.BadgedBox
 import dev.sargunv.ink.Icon
-import dev.sargunv.ink.IconButton
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.OutlinedIconButton
 import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
@@ -272,10 +272,8 @@ sealed class RoundIconButtonType(
 
 @Composable
 private fun RoundIconButton(type: RoundIconButtonType) {
-    IconButton(
-        modifier = Modifier
-            .size(70.dp)
-            .border(1.dp, InkTheme.colors.outline, CircleShape),
+    OutlinedIconButton(
+        modifier = Modifier.size(70.dp),
         onClick = { type.onClick() }
     ) {
         when (type) {

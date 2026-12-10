@@ -30,7 +30,7 @@ sealed class ReadingThemePreference(val value: Int) : Preference() {
 
     fun toDesc(context: Context): String =
         when (this) {
-            MaterialYou -> "Material You"
+            MaterialYou -> "Read Ink"
             Reeder -> "Reeder"
             Paper -> "Paper"
             Custom -> "Custom"

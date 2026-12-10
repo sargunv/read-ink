@@ -12,6 +12,7 @@ import dev.sargunv.ink.BadgedBox
 import dev.sargunv.ink.Icon
 import dev.sargunv.ink.IconButton
 import dev.sargunv.ink.IconButtonDefaults
+import dev.sargunv.ink.IconToggleButton
 import dev.sargunv.ink.LocalContentColor
 
 @Composable
@@ -22,6 +23,7 @@ fun FeedbackIconButton(
     tint: Color = LocalContentColor.current,
     enabled: Boolean = true,
     showBadge: Boolean = false,
+    checked: Boolean? = null,
     isHaptic: Boolean? = true,
     isSound: Boolean? = true,
     onClick: () -> Unit = {},
@@ -35,19 +37,33 @@ fun FeedbackIconButton(
             }
         }
     ) {
-        IconButton(
-            enabled = enabled,
-            colors = IconButtonDefaults.iconButtonColors(contentColor = tint),
-            onClick = {
-                if (isHaptic == true) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
-                onClick()
-            },
-        ) {
+        val onFeedbackClick = {
+            if (isHaptic == true) view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (isSound == true) view.playSoundEffect(SoundEffectConstants.CLICK)
+            onClick()
+        }
+        val icon = @Composable {
             Icon(
                 modifier = modifier,
                 imageVector = imageVector,
                 contentDescription = contentDescription,
+            )
+        }
+        if (checked != null) {
+            // A toggle shows its state as an inverted disc instead of a tint, which e-ink can't show.
+            IconToggleButton(
+                checked = checked,
+                onCheckedChange = { onFeedbackClick() },
+                enabled = enabled,
+                colors = IconButtonDefaults.iconToggleButtonColors(contentColor = tint),
+                content = icon,
+            )
+        } else {
+            IconButton(
+                enabled = enabled,
+                colors = IconButtonDefaults.iconButtonColors(contentColor = tint),
+                onClick = onFeedbackClick,
+                content = icon,
             )
         }
     }
