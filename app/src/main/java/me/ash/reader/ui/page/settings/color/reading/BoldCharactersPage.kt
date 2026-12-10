@@ -1,104 +1,64 @@
 package me.ash.reader.ui.page.settings.color.reading
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.OutlinedCard
+import dev.sargunv.ink.Specimen
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
-import me.ash.reader.infrastructure.preference.LocalOpenLink
-import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
 import me.ash.reader.infrastructure.preference.not
-import me.ash.reader.ui.component.base.Banner
-import me.ash.reader.ui.component.base.DisplayText
-import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
-import me.ash.reader.ui.component.base.RYSwitch
 import me.ash.reader.ui.component.webview.RYWebView
 
+/**
+ * Bold characters (the WebView renderer bolds the first letters of each word): a live specimen
+ * drawn by the renderer itself, then the switch.
+ */
 @Composable
 fun BoldCharactersPage(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val openLink = LocalOpenLink.current
-    val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
 
     val boldCharacters = LocalReadingBoldCharacters.current
 
     RYScaffold(
-        containerColor = InkTheme.colors.background,
-        navigationIcon = {
-            FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = InkTheme.colors.onSurface,
-                onClick = onBack
-            )
-        },
-        content = {
-            LazyColumn {
-                item {
-                    DisplayText(text = stringResource(R.string.bold_characters), desc = "")
-                }
-
-                // Preview
-                item {
-                    OutlinedCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 24.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            RYWebView(
-                                content = stringResource(R.string.bold_characters_preview),
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-
-                item {
-                    Banner(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        title = stringResource(R.string.use_bold_characters),
-                        action = {
-                            RYSwitch(activated = boldCharacters.value) {
-                                (!boldCharacters).put(context, scope)
-                            }
-                        },
-                    ) {
-                        (!boldCharacters).put(context, scope)
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        title = stringResource(R.string.bold_characters),
+        navigationIcon = { BackIconButton(onClick = onBack) },
+    ) {
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            item {
+                Specimen {
+                    RYWebView(
+                        content = stringResource(R.string.bold_characters_preview),
+                    )
                 }
             }
+
+            item {
+                SettingsRow(
+                    title = stringResource(R.string.use_bold_characters),
+                    onClick = { (!boldCharacters).put(context, scope) },
+                    end = SettingsRowEnd.Switch(boldCharacters.value),
+                    showHairline = false,
+                )
+            }
+
+            item {
+                Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
         }
-    )
+    }
 }
