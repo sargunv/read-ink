@@ -54,6 +54,8 @@ fun ArticleListReaderPage(
     viewModel: ArticleListReaderViewModel,
     onBack: () -> Unit,
     onNavigateToStylePage: () -> Unit,
+    navigateToFeedSettings: (feedId: String) -> Unit = {},
+    navigateToGroupSettings: (groupId: String) -> Unit = {},
 ) {
     var article by
         rememberSaveable { mutableStateOf(initialArticleId?.let { ArticleData(articleId = it) }) }
@@ -106,6 +108,8 @@ fun ArticleListReaderPage(
                             onNavigateUp = onBack,
                             isTwoPane = isTwoPane,
                             navigateToArticle = openArticle,
+                            navigateToFeedSettings = navigateToFeedSettings,
+                            navigateToGroupSettings = navigateToGroupSettings,
                         )
                     }
                 }

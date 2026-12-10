@@ -21,8 +21,16 @@ sealed interface Route : NavKey {
         }
     }
 
+    // Read Ink: a feed's and a group's settings pages (opened from their long-press menu)
+    @Serializable data class FeedSettings(val feedId: String) : Route
+
+    @Serializable data class GroupSettings(val groupId: String) : Route
+
     // Settings
     @Serializable data object Settings : Route
+
+    // Read Ink: E-ink display settings
+    @Serializable data object EinkDisplay : Route
 
     // Accounts
     @Serializable data object Accounts : Route

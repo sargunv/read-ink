@@ -52,6 +52,7 @@ fun SettingsPage(
     navigateToLanguages: () -> Unit,
     navigateToTroubleshooting: () -> Unit,
     navigateToTipsAndSupport: () -> Unit,
+    navigateToEinkDisplay: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val newVersion = LocalNewVersionNumber.current

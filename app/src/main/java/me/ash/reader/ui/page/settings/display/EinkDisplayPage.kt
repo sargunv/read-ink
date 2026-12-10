@@ -1,0 +1,137 @@
+package me.ash.reader.ui.page.settings.display
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import dev.sargunv.ink.InkRefreshMode
+import dev.sargunv.ink.LocalInkDisplay
+import dev.sargunv.ink.SectionHeading
+import dev.sargunv.ink.SectionHeadingDefaults
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
+import me.ash.reader.R
+import me.ash.reader.infrastructure.preference.EinkFullRefreshEveryPreference
+import me.ash.reader.infrastructure.preference.LocalEinkFlashPopups
+import me.ash.reader.infrastructure.preference.LocalEinkFullRefreshEvery
+import me.ash.reader.infrastructure.preference.LocalEinkScrollCleanup
+import me.ash.reader.infrastructure.preference.not
+import me.ash.reader.ui.component.base.BackIconButton
+import me.ash.reader.ui.component.base.ChoiceMenuRow
+import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.RadioDialogOption
+import me.ash.reader.ui.component.base.einkScrollCleanup
+import me.ash.reader.ui.component.base.rememberInkRefreshMode
+import me.ash.reader.ui.ext.showToastLong
+
+/**
+ * Read Ink's E-ink display settings (Paper section 7): which Boox refresh mode Read Ink is in, with
+ * HD recommended and a way to E-ink Center; the opt-in refreshes ("Clean up after long scrolls",
+ * "Full refresh every N screens", "Refresh screen"); and the "Flash new popups once" experiment.
+ *
+ * Nothing here refreshes the panel on its own except the settings the reader turns on and the
+ * "Refresh screen" row.
+ */
+@Composable
+fun EinkDisplayPage(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val display = LocalInkDisplay.current
+    val mode = rememberInkRefreshMode()
+    val scrollCleanup = LocalEinkScrollCleanup.current
+    val fullRefreshEvery = LocalEinkFullRefreshEvery.current
+    val flashPopups = LocalEinkFlashPopups.current
+    val scrollState = rememberScrollState()
+
+    RYScaffold(
+        title = stringResource(R.string.ink_eink_display),
+        navigationIcon = { BackIconButton(onClick = onBack) },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .einkScrollCleanup(scrollState)
+                .verticalScroll(scrollState)
+        ) {
+            SectionHeading(
+                text = stringResource(R.string.ink_mode),
+                contentPadding = SectionHeadingDefaults.FirstContentPadding,
+            )
+            SettingsRow(
+                title = stringResource(R.string.ink_refresh_mode),
+                onClick = null,
+                description = stringResource(
+                    when {
+                        !display.isEink -> R.string.ink_refresh_mode_not_eink_desc
+                        mode == InkRefreshMode.Standard -> R.string.ink_refresh_mode_standard_desc
+                        mode == InkRefreshMode.Speed -> R.string.ink_refresh_mode_speed_desc
+                        mode == InkRefreshMode.SystemSpeed ->
+                            R.string.ink_refresh_mode_system_speed_desc
+                        else -> R.string.ink_refresh_mode_unknown_desc
+                    }
+                ),
+                showHairline = display.isEink,
+            )
+            if (display.isEink) {
+                SettingsRow(
+                    title = stringResource(R.string.ink_open_eink_center),
+                    onClick = {
+                        if (!display.openRefreshSettings()) {
+                            context.showToastLong(
+                                context.getString(R.string.ink_open_eink_center_unavailable)
+                            )
+                        }
+                    },
+                    description = stringResource(R.string.ink_open_eink_center_desc),
+                    end = SettingsRowEnd.Chevron,
+                    showHairline = false,
+                )
+            }
+
+            SectionHeading(text = stringResource(R.string.ink_refresh))
+            SettingsRow(
+                title = stringResource(R.string.ink_clean_up_after_long_scrolls),
+                onClick = { (!scrollCleanup).put(context, scope) },
+                description = stringResource(R.string.ink_clean_up_after_long_scrolls_desc),
+                end = SettingsRowEnd.Switch(scrollCleanup.value),
+            )
+            ChoiceMenuRow(
+                title = stringResource(R.string.ink_full_refresh_every),
+                description = stringResource(R.string.ink_full_refresh_every_desc),
+                options = EinkFullRefreshEveryPreference.values.map {
+                    RadioDialogOption(
+                        text = it.toDesc(context),
+                        selected = it == fullRefreshEvery,
+                    ) {
+                        it.put(context, scope)
+                    }
+                },
+            )
+            SettingsRow(
+                title = stringResource(R.string.ink_refresh_screen),
+                onClick = { display.requestFullRefresh() },
+                description = stringResource(R.string.ink_refresh_screen_desc),
+                showHairline = false,
+            )
+
+            SectionHeading(text = stringResource(R.string.ink_experiments))
+            SettingsRow(
+                title = stringResource(R.string.ink_flash_new_popups),
+                onClick = { (!flashPopups).put(context, scope) },
+                description = stringResource(R.string.ink_flash_new_popups_desc),
+                end = SettingsRowEnd.Switch(flashPopups.value),
+                showHairline = false,
+            )
+            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        }
+    }
+}

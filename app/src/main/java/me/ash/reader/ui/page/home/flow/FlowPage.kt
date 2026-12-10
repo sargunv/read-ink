@@ -116,6 +116,8 @@ fun FlowPage(
     viewModel: ArticleListReaderViewModel,
     onNavigateUp: () -> Unit,
     navigateToArticle: (String, Int) -> Unit,
+    navigateToFeedSettings: (feedId: String) -> Unit = {},
+    navigateToGroupSettings: (groupId: String) -> Unit = {},
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val articleListTonalElevation = LocalFlowArticleListTonalElevation.current

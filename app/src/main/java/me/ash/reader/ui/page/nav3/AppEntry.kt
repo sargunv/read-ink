@@ -15,10 +15,13 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.InkTheme
+import me.ash.reader.ui.component.base.EinkFullRefreshEveryEffect
 import me.ash.reader.ui.page.adaptive.ArticleListReaderPage
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
 import me.ash.reader.ui.page.home.feeds.FeedsPage
+import me.ash.reader.ui.page.home.feeds.settings.FeedSettingsPage
+import me.ash.reader.ui.page.home.feeds.settings.GroupSettingsPage
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
 import me.ash.reader.ui.page.nav3.key.Route
 import me.ash.reader.ui.page.settings.SettingsPage
@@ -36,6 +39,7 @@ import me.ash.reader.ui.page.settings.color.reading.ReadingStylePage
 import me.ash.reader.ui.page.settings.color.reading.ReadingTextPage
 import me.ash.reader.ui.page.settings.color.reading.ReadingTitlePage
 import me.ash.reader.ui.page.settings.color.reading.ReadingVideoPage
+import me.ash.reader.ui.page.settings.display.EinkDisplayPage
 import me.ash.reader.ui.page.settings.interaction.InteractionPage
 import me.ash.reader.ui.page.settings.languages.LanguagesPage
 import me.ash.reader.ui.page.settings.tips.LicenseListPage
@@ -45,7 +49,9 @@ import me.ash.reader.ui.page.startup.StartupPage
 
 /**
  * Screens switch at once, with no slide or fade (including predictive back). Like Boox's own apps,
- * a switch is an ordinary partial update; ghosting is left to the user's E-ink settings.
+ * a switch is an ordinary partial update with no full refresh; ghosting is left to the user's
+ * E-ink settings and to the opt-in "Full refresh every N screens" ([EinkFullRefreshEveryEffect]),
+ * which counts the screens on the back stack.
  */
 private val NoTransition =
     ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
@@ -58,8 +64,10 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         if (backStack.size == 1) backStack[0] = Route.Feeds else backStack.removeLastOrNull()
     }
 
+    EinkFullRefreshEveryEffect(screenKey = backStack.lastOrNull())
+
     NavDisplay(
-        modifier = Modifier.fillMaxSize().background(InkTheme.colors.background),
+        modifier = Modifier.fillMaxSize().background(InkTheme.colors.paper),
         backStack = backStack,
         entryDecorators =
             listOf(
@@ -82,9 +90,15 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             navigateToAccountDetail = {
                                 backStack.add(Route.AccountDetails(it))
                             },
+                            navigateToFeedSettings = { backStack.add(Route.FeedSettings(it)) },
+                            navigateToGroupSettings = { backStack.add(Route.GroupSettings(it)) },
                         )
                     }
                 }
+                is Route.FeedSettings ->
+                    NavEntry(key) { FeedSettingsPage(feedId = key.feedId, onBack = onBack) }
+                is Route.GroupSettings ->
+                    NavEntry(key) { GroupSettingsPage(groupId = key.groupId, onBack = onBack) }
                 is Route.Reading -> {
                     NavEntry(key) {
                         val key = rememberSaveable(saver = Route.Reading.Saver) { key }
@@ -96,6 +110,8 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             viewModel = viewModel,
                             onBack = onBack,
                             onNavigateToStylePage = { backStack.add(Route.ReadingPageStyle) },
+                            navigateToFeedSettings = { backStack.add(Route.FeedSettings(it)) },
+                            navigateToGroupSettings = { backStack.add(Route.GroupSettings(it)) },
                         )
                     }
                 }
@@ -136,8 +152,10 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                                 backStack.add(Route.Troubleshooting)
                             },
                             navigateToTipsAndSupport = { backStack.add(Route.TipsAndSupport) },
+                            navigateToEinkDisplay = { backStack.add(Route.EinkDisplay) },
                         )
                     }
+                Route.EinkDisplay -> NavEntry(key) { EinkDisplayPage(onBack = onBack) }
                 Route.Accounts ->
                     NavEntry(key) {
                         AccountsPage(

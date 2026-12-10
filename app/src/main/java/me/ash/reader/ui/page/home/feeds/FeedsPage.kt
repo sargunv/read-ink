@@ -91,6 +91,8 @@ fun FeedsPage(
     navigationToFlow: () -> Unit,
     navigateToAccountList: () -> Unit,
     navigateToAccountDetail: (Int) -> Unit,
+    navigateToFeedSettings: (feedId: String) -> Unit = {},
+    navigateToGroupSettings: (groupId: String) -> Unit = {},
 ) {
     var accountTabVisible by remember { mutableStateOf(false) }
 
