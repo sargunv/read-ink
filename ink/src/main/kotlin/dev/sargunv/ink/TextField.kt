@@ -8,8 +8,8 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -70,6 +70,9 @@ import kotlin.math.floor
  *   line, set in 600 [InkColors.ink] after an inline `alert` glyph. Accessibility services announce
  *   it as the field's error.
  * - **Disabled**: the outline and text are [InkColors.ink2]; say why in [help].
+ * - **Read-only** ([readOnly]): drawn as at rest, in [InkColors.ink], but never thickens or shows a
+ *   cursor. With a [trailing] glyph button it makes a picker field (a certificate, a folder): watch
+ *   the field's presses through [interactionSource] to open the picker from the field too.
  *
  * Leave out [label] when the surrounding title already says what the field is for (a dialog titled
  * "Subscribe"); the [placeholder] and [help] carry it. On a form with several fields, give each a
@@ -96,6 +99,8 @@ import kotlin.math.floor
  * @param onKeyboardAction called when the keyboard's action key is pressed.
  * @param lineLimits single line (the default, scrolling sideways) or several lines.
  * @param interactionSource the field's [MutableInteractionSource], to observe its focus.
+ * @param trailing drawn after the field, outside its outline and centred on it, as a password
+ *   field's "Show" is: an [IconButton] or a [TextAction]. Paper puts nothing inside a field.
  */
 @Composable
 public fun TextField(
@@ -113,41 +118,46 @@ public fun TextField(
   onKeyboardAction: KeyboardActionHandler? = null,
   lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
   interactionSource: MutableInteractionSource? = null,
+  trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
   val source = interactionSource ?: remember { MutableInteractionSource() }
   val cursor = remember { StaticCursor() }
   val scrollState = rememberScrollState()
   val singleLine = lineLimits == TextFieldLineLimits.SingleLine
   FieldColumn(modifier, label, help, error) {
-    BasicTextField(
-      state = state,
-      modifier = Modifier.fillMaxWidth().fieldSemantics(label, error),
-      enabled = enabled,
-      readOnly = readOnly,
-      inputTransformation = inputTransformation,
-      textStyle = fieldTextStyle(enabled),
-      keyboardOptions = keyboardOptions,
-      onKeyboardAction = onKeyboardAction,
-      lineLimits = lineLimits,
-      onTextLayout = { getResult -> cursor.layout = getResult },
-      interactionSource = source,
-      // The built-in cursor blinks; it is hidden and a steady one is drawn instead.
-      cursorBrush = SolidColor(Color.Unspecified),
-      outputTransformation = outputTransformation,
-      decorator =
-        fieldDecorator(
-          state = state,
-          enabled = enabled && !readOnly,
-          isError = error != null,
-          placeholder = placeholder,
-          leadingIcon = null,
-          minHeight = TextFieldDefaults.MinHeight,
-          interactionSource = source,
-          cursor = cursor,
-          scroll = { scrollOffset(scrollState, singleLine) },
-        ),
-      scrollState = scrollState,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      BasicTextField(
+        state = state,
+        modifier = Modifier.weight(1f).fieldSemantics(label, error),
+        enabled = enabled,
+        readOnly = readOnly,
+        inputTransformation = inputTransformation,
+        textStyle = fieldTextStyle(enabled),
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        lineLimits = lineLimits,
+        onTextLayout = { getResult -> cursor.layout = getResult },
+        interactionSource = source,
+        // The built-in cursor blinks; it is hidden and a steady one is drawn instead.
+        cursorBrush = SolidColor(Color.Unspecified),
+        outputTransformation = outputTransformation,
+        decorator =
+          fieldDecorator(
+            state = state,
+            enabled = enabled,
+            editable = enabled && !readOnly,
+            isError = error != null,
+            placeholder = placeholder,
+            leadingIcon = null,
+            minHeight = TextFieldDefaults.MinHeight,
+            interactionSource = source,
+            cursor = cursor,
+            scroll = { scrollOffset(scrollState, singleLine) },
+          ),
+        scrollState = scrollState,
+      )
+      trailing?.invoke(this)
+    }
   }
 }
 
@@ -163,6 +173,8 @@ public fun TextField(
  * @param state the text and selection, which the field edits.
  * @param modifier the [Modifier] for the field, its action, label and help.
  * @param enabled whether the field can be edited and focused.
+ * @param readOnly whether the text can be focused but not edited, while a form that holds it is
+ *   being submitted, say; it is drawn as at rest, not as disabled.
  * @param placeholder shown in [InkColors.ink2] while the field is empty.
  * @param label shown above the field, on a form of several fields.
  * @param help one line under the field in [InkColors.ink2].
@@ -177,6 +189,7 @@ public fun SecureTextField(
   state: TextFieldState,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
+  readOnly: Boolean = false,
   placeholder: String? = null,
   label: String? = null,
   help: String? = null,
@@ -195,6 +208,7 @@ public fun SecureTextField(
         state = state,
         modifier = Modifier.weight(1f).fieldSemantics(label, error),
         enabled = enabled,
+        readOnly = readOnly,
         inputTransformation = inputTransformation,
         textStyle = fieldTextStyle(enabled),
         keyboardOptions = keyboardOptions,
@@ -206,6 +220,7 @@ public fun SecureTextField(
           fieldDecorator(
             state = state,
             enabled = enabled,
+            editable = enabled && !readOnly,
             isError = error != null,
             placeholder = placeholder,
             leadingIcon = null,
@@ -271,6 +286,7 @@ public fun SearchField(
       fieldDecorator(
         state = state,
         enabled = enabled,
+        editable = enabled,
         isError = false,
         placeholder = placeholder,
         leadingIcon = InkIcons.Search,
@@ -391,6 +407,7 @@ private fun FieldColumn(
 private fun fieldDecorator(
   state: TextFieldState,
   enabled: Boolean,
+  editable: Boolean,
   isError: Boolean,
   placeholder: String?,
   leadingIcon: ImageVector?,
@@ -402,7 +419,7 @@ private fun fieldDecorator(
   val colors = InkTheme.colors
   val stroke = InkTheme.stroke
   val focused by interactionSource.collectIsFocusedAsState()
-  val outlinePx = if ((focused && enabled) || isError) stroke.rulePx else stroke.hairlinePx
+  val outlinePx = if ((focused && editable) || isError) stroke.rulePx else stroke.hairlinePx
   val outlineColor = if (enabled) colors.ink else colors.ink2
   val cursorColor = colors.ink
   val cursorPx = stroke.rulePx
@@ -437,7 +454,7 @@ private fun fieldDecorator(
           )
           .drawWithContent {
             drawContent()
-            if (!enabled || !focused) return@drawWithContent
+            if (!editable || !focused) return@drawWithContent
             val selection = state.selection
             if (!selection.collapsed) return@drawWithContent
             val layout = cursor.layout?.invoke() ?: return@drawWithContent

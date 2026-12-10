@@ -30,11 +30,26 @@ public sealed interface MenuAnchor {
   public data object BelowTabsAtEnd : MenuAnchor
 
   /**
+   * A masthead's menu (an account menu, say), called from the same layout as [BelowTabsAtEnd]: the
+   * menu's top border sits on the tabs' 2 px rule and its start edge is [InkSize.barEdge] from the
+   * screen's start, mirroring the overflow menu at the other end of the bar.
+   */
+  public data object BelowTabsAtStart : MenuAnchor
+
+  /**
    * A menu of values, called from a settings row that ends in a value and a chevron. The menu's end
    * edge is on the row's rule end ([InkSpace.ruleInset] in from the row's end) and it overlaps the
    * row's bottom by [ValueRowOverlap], so it reads as dropping from the value.
    */
   public data object BelowValueRowAtRuleEnd : MenuAnchor
+
+  /**
+   * A menu of values, called from a [DialogRow] that ends in a value and a chevron. A dialog row
+   * has no rule overhang, so the menu's end edge is on the row's own end edge (the dialog's content
+   * edge, where its fields and primary button end), and it overlaps the row's bottom by
+   * [ValueRowOverlap].
+   */
+  public data object BelowValueRowAtEnd : MenuAnchor
 
   /**
    * A long-press menu, called from the row that was long-pressed, which stays inverted while the
@@ -91,9 +106,11 @@ public class AnchoredMenuPosition(
     val above: Int?
     with(density) {
       when (anchor) {
-        MenuAnchor.BelowTabsAtEnd -> {
+        MenuAnchor.BelowTabsAtEnd,
+        MenuAnchor.BelowTabsAtStart -> {
           val edge = 4 * gridUnitPx(this@AnchoredMenuPosition.density)
-          x = if (ltr) windowSize.width - edge - width else edge
+          val atEnd = (anchor == MenuAnchor.BelowTabsAtEnd) == ltr
+          x = if (atEnd) windowSize.width - edge - width else edge
           below = anchorBounds.bottom - stroke.rulePx
           above = null
         }
@@ -101,6 +118,12 @@ public class AnchoredMenuPosition(
           val inset = InkSpaceDefaults.ruleInset.roundToPx()
           val overlap = MenuAnchor.ValueRowOverlap.roundToPx()
           x = if (ltr) anchorBounds.right - inset - width else anchorBounds.left + inset
+          below = anchorBounds.bottom - overlap
+          above = anchorBounds.top + overlap - height
+        }
+        MenuAnchor.BelowValueRowAtEnd -> {
+          val overlap = MenuAnchor.ValueRowOverlap.roundToPx()
+          x = if (ltr) anchorBounds.right - width else anchorBounds.left
           below = anchorBounds.bottom - overlap
           above = anchorBounds.top + overlap - height
         }

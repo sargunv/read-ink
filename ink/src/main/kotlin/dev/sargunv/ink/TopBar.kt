@@ -196,7 +196,9 @@ public fun TopBarLabel(text: String, modifier: Modifier = Modifier) {
  * under it in Sans 14 [InkColors.ink2] ("Synced 10:40", "Syncing 4 of 12 feeds").
  *
  * The whole masthead is one target that opens a menu (an account menu, say), and inverts while
- * pressed. Use it in a bar without a navigation icon: it starts on the gutter.
+ * pressed. Keep it [inverted] while its menu is open, as a long-pressed row stays inverted while
+ * its menu is, and hang the menu from the tabs with [MenuAnchor.BelowTabsAtStart]. Use it in a bar
+ * without a navigation icon: it starts on the gutter.
  *
  * The status line is laid out as given. Change it at most once a second (count progress in words,
  * and keep the sync icon still), so the panel redraws that one line rather than blinking.
@@ -206,6 +208,7 @@ public fun TopBarLabel(text: String, modifier: Modifier = Modifier) {
  * @param modifier the [Modifier] for this masthead; anchor the menu to it.
  * @param status the status line, or null for none.
  * @param onClickLabel what tapping does, for accessibility services ("Accounts").
+ * @param inverted keeps the masthead inverted while not pressed, while its menu is open.
  */
 @Composable
 public fun TopBarMasthead(
@@ -214,15 +217,32 @@ public fun TopBarMasthead(
   modifier: Modifier = Modifier,
   status: String? = null,
   onClickLabel: String? = null,
+  inverted: Boolean = false,
 ) {
-  val type = InkTheme.type
+  val ink = InkTheme.colors.ink
   Column(
     modifier
       .fillMaxHeight()
-      .clickable(onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+      .then(if (inverted) Modifier.background(ink) else Modifier)
+      .clickable(
+        interactionSource = null,
+        // While inverted the press feedback would invert it back; the held block says enough.
+        indication = if (inverted) null else LocalIndication.current,
+        onClickLabel = onClickLabel,
+        role = Role.Button,
+        onClick = onClick,
+      )
       .padding(start = titleStart(TopBarDefaults.TitleGap), end = MastheadEndPadding),
     verticalArrangement = Arrangement.Center,
   ) {
+    InvertedScope(inverted) { MastheadContent(text, status) }
+  }
+}
+
+@Composable
+private fun MastheadContent(text: String, status: String?) {
+  val type = InkTheme.type
+  Column {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text(
         text = text,

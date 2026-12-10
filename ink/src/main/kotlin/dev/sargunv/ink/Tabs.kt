@@ -4,6 +4,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -68,12 +69,7 @@ public fun Tabs(modifier: Modifier = Modifier, content: @Composable RowScope.() 
   val space = InkTheme.space
   Row(
     modifier
-      .fillMaxWidth()
-      .background(colors.paper)
-      .rowBoundary()
-      .pixelSnap(InkTheme.size.tabs)
-      .drawRule(BarRule.Bottom, stroke.rulePx, colors.rule)
-      .padding(bottom = stroke.rule)
+      .tabsFrame(colors, stroke, InkTheme.size.tabs, stroke.rule)
       .height(IntrinsicSize.Min)
       .padding(horizontal = space.gutter - space.tabGap / 2)
       .selectableGroup(),
@@ -81,6 +77,45 @@ public fun Tabs(modifier: Modifier = Modifier, content: @Composable RowScope.() 
     content = content,
   )
 }
+
+/**
+ * Something other than [Tabs] in the tabs' place, such as a [SearchField] while searching: the same
+ * box as the tabs (48 dp rounded up to whole device pixels, on the same 2 px rule, registered as a
+ * row boundary), with [content] centred vertically on the 24 dp gutter.
+ *
+ * Swapping the tabs for this slot, or back, moves nothing else on the page: the panel redraws only
+ * the slot's rectangle.
+ *
+ * @param modifier the [Modifier] for the slot.
+ * @param content what takes the tabs' place.
+ */
+@Composable
+public fun TabsSlot(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+  Box(
+    modifier
+      .tabsFrame(InkTheme.colors, InkTheme.stroke, InkTheme.size.tabs, InkTheme.stroke.rule)
+      .padding(horizontal = InkTheme.space.gutter),
+    contentAlignment = Alignment.CenterStart,
+    content = content,
+  )
+}
+
+/**
+ * The tabs' box: paper, a row boundary, pixel-snapped [height], and the rule along the bottom,
+ * [ruleWidth] (the rule as [Dp]) kept clear of the content.
+ */
+private fun Modifier.tabsFrame(
+  colors: InkColors,
+  stroke: InkStroke,
+  height: Dp,
+  ruleWidth: Dp,
+): Modifier =
+  fillMaxWidth()
+    .background(colors.paper)
+    .rowBoundary()
+    .pixelSnap(height)
+    .drawRule(BarRule.Bottom, stroke.rulePx, colors.rule)
+    .padding(bottom = ruleWidth)
 
 /**
  * One word in [Tabs]: [label] in Sans 16 ([InkType.label]), at 600 and underlined when [selected].

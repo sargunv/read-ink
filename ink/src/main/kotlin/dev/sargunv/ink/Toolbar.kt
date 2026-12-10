@@ -2,7 +2,7 @@ package dev.sargunv.ink
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,6 +96,9 @@ public fun Toolbar(
  * @param label the word under the glyph; it also describes the item to accessibility services.
  * @param modifier the [Modifier] for this item.
  * @param enabled whether the item responds to taps.
+ * @param onLongClick called when the item is long-pressed, for a shortcut to the action's own
+ *   settings (read aloud's voice settings, say); or null for none. Nothing shows that an item has
+ *   one, so keep the shortcut reachable another way too.
  * @param interactionSource the source of its press interactions, or null for its own.
  */
 @Composable
@@ -105,6 +108,7 @@ public fun RowScope.ToolbarItem(
   label: String,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
+  onLongClick: (() -> Unit)? = null,
   interactionSource: MutableInteractionSource? = null,
 ) {
   ToolbarItemLayout(
@@ -112,11 +116,12 @@ public fun RowScope.ToolbarItem(
     label = label,
     enabled = enabled,
     modifier =
-      modifier.clickable(
+      modifier.combinedClickable(
         interactionSource = interactionSource,
         indication = LocalIndication.current,
         enabled = enabled,
         role = Role.Button,
+        onLongClick = onLongClick,
         onClick = onClick,
       ),
   )

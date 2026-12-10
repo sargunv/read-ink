@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Paper's three menu anchors, at the BOOX Palma's density (1.875: 2 px per glyph unit). */
+/** Paper's menu anchors, at the BOOX Palma's density (1.875: 2 px per glyph unit). */
 class AnchoredMenuPositionTest {
   private val density = Density(1.875f)
   private val window = IntSize(824, 1648)
@@ -32,6 +32,27 @@ class AnchoredMenuPositionTest {
     assertEquals(
       IntOffset(8, 238),
       place(MenuAnchor.BelowTabsAtEnd, chrome, LayoutDirection.Rtl),
+    )
+  }
+
+  @Test
+  fun mastheadMenuHangsFromTheTabsRuleAtTheScreenStart() {
+    val chrome = IntRect(0, 45, 600, 240)
+    assertEquals(IntOffset(8, 238), place(MenuAnchor.BelowTabsAtStart, chrome))
+    assertEquals(
+      IntOffset(824 - 8 - 480, 238),
+      place(MenuAnchor.BelowTabsAtStart, chrome, LayoutDirection.Rtl),
+    )
+  }
+
+  @Test
+  fun dialogValueRowMenuEndsOnTheRowEnd() {
+    // A dialog row spans the dialog's content (16 + 24 dp in from each screen edge: 75 px).
+    val row = IntRect(75, 700, 749, 798)
+    assertEquals(IntOffset(749 - 480, 798 - 11), place(MenuAnchor.BelowValueRowAtEnd, row))
+    assertEquals(
+      IntOffset(75, 798 - 11),
+      place(MenuAnchor.BelowValueRowAtEnd, row, LayoutDirection.Rtl),
     )
   }
 

@@ -34,9 +34,10 @@ import dev.sargunv.ink.icons.InkIcons
  * page a top margin (about 72 dp below the status bar) where the top bar lands, so nothing
  * important hides under it.
  *
- * The chrome does not decide when to show: toggle [visible] from a tap in the middle of the page,
- * and keep it on when the reader's "hide toolbars" setting is off. While the bars show they take
- * every touch on their own area, so a tap between two icons does not reach the page below.
+ * The chrome does not decide when to show: toggle [visible] from a tap in the middle of the page
+ * ([ReaderChromeDefaults.isSummonTap]), and keep it on when the reader's "hide toolbars" setting is
+ * off. While the bars show they take every touch on their own area, so a tap between two icons does
+ * not reach the page below.
  *
  * At rest, show a [ReaderFooter] in [content] instead; the toolbar covers it when summoned.
  *
@@ -61,6 +62,23 @@ public fun ReaderChrome(
       Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().blockTouches()) { toolbar() }
     }
   }
+}
+
+/** Defaults for [ReaderChrome]. */
+public object ReaderChromeDefaults {
+  /**
+   * Where across the page a tap summons the chrome, as fractions of the page's width: the middle
+   * third, as on Kindle. The outer thirds are left for the page itself (a page turn, a selection),
+   * and taps on links and images go to them, not to the chrome.
+   */
+  public val SummonZone: ClosedFloatingPointRange<Float> = (1f / 3f)..(2f / 3f)
+
+  /**
+   * Whether a tap [xFraction] of the way across the page (0 at the left edge, 1 at the right)
+   * summons the chrome; see [SummonZone]. The zone is symmetric, so it reads the same in
+   * right-to-left layouts.
+   */
+  public fun isSummonTap(xFraction: Float): Boolean = xFraction in SummonZone
 }
 
 /** Defaults for [ReaderFooter]. */

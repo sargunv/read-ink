@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -35,7 +34,9 @@ import dev.sargunv.ink.internal.RowFrame
  * summary, and an optional thumbnail at the end.
  *
  * - The [source] line ("The Verge · 2h") is interface 14 in [InkColors.ink2], followed by a small
- *   filled star when [starred].
+ *   filled star when [starred]. An app may let people turn on the feed's icon before it
+ *   ([sourceIcon]), a [ArticleRowDefaults.SourceIconSize] square with no frame, drawn in grayscale;
+ *   Paper leaves it off by default.
  * - The [headline] is the reading face at 18/23.5, up to three lines: 600 while [unread], 400 once
  *   read ([InkType.head] and [InkType.headRead]). Weight is the only unread mark; there is no dot.
  * - The [summary] is interface 15/21 in [InkColors.ink2], two lines at most, the page's lighter
@@ -56,6 +57,9 @@ import dev.sargunv.ink.internal.RowFrame
  * @param onClick called when the row is tapped, to open the article.
  * @param modifier the [Modifier] for the row.
  * @param source the source and age, one line, ellipsized; null for none.
+ * @param sourceIcon the source's icon before the [source] line, filling a
+ *   [ArticleRowDefaults.SourceIconSize] square; null for none. Like the thumbnail, it keeps its
+ *   look while the row is pressed.
  * @param summary the article's first lines; null for none.
  * @param unread whether the article is unread, which sets the headline's weight.
  * @param starred whether to show the filled star after the source line.
@@ -73,6 +77,7 @@ public fun ArticleRow(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   source: String? = null,
+  sourceIcon: (@Composable () -> Unit)? = null,
   summary: String? = null,
   unread: Boolean = true,
   starred: Boolean = false,
@@ -104,6 +109,15 @@ public fun ArticleRow(
     Column(Modifier.padding(ArticleRowDefaults.ContentPadding)) {
       if (source != null || starred) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+          if (sourceIcon != null && source != null) {
+            Box(
+              Modifier.size(ArticleRowDefaults.SourceIconSize).clipToBounds(),
+              propagateMinConstraints = true,
+            ) {
+              UninvertedScope(sourceIcon)
+            }
+            Spacer(Modifier.width(ArticleRowDefaults.SourceIconGap))
+          }
           if (source != null) {
             Text(
               source,
@@ -174,6 +188,12 @@ public object ArticleRowDefaults {
   /** 5 dp between the source line and the star. */
   public val StarGap: Dp = 5.dp
 
+  /** 16 dp, the side of the source line's icon, about the height of its capitals and descenders. */
+  public val SourceIconSize: Dp = 16.dp
+
+  /** 6 dp between the source line's icon and its text. */
+  public val SourceIconGap: Dp = 6.dp
+
   /** 21 sp, the summary's line height. */
   public val SummaryLineHeight: TextUnit = 21.sp
 
@@ -188,46 +208,11 @@ public object ArticleRowDefaults {
 
   /**
    * A color filter that draws a thumbnail as Paper shows images: grayscale, with contrast raised by
-   * 8% so photos hold up on the panel's 16 levels, and dimmed to 82% on a dark theme so they do not
-   * glare.
+   * 8% so small photos hold up on the panel's 16 levels, and dimmed on a dark theme; see
+   * [ImageDefaults.colorFilter].
    */
   public fun thumbnailColorFilter(colors: InkColors): ColorFilter =
-    ColorFilter.colorMatrix(
-      imageMatrix(contrast = 1.08f, brightness = if (colors.isLight) 1f else 0.82f),
-    )
-}
-
-/** Grayscale, then [contrast] about mid-gray, then a [brightness] scale. Offsets are in 0..255. */
-internal fun imageMatrix(contrast: Float, brightness: Float): ColorMatrix {
-  val matrix = ColorMatrix().apply { setToSaturation(0f) }
-  val scale = contrast * brightness
-  val offset = 128f * (1f - contrast) * brightness
-  matrix *=
-    ColorMatrix(
-      floatArrayOf(
-        scale,
-        0f,
-        0f,
-        0f,
-        offset,
-        0f,
-        scale,
-        0f,
-        0f,
-        offset,
-        0f,
-        0f,
-        scale,
-        0f,
-        offset,
-        0f,
-        0f,
-        0f,
-        1f,
-        0f,
-      ),
-    )
-  return matrix
+    ImageDefaults.colorFilter(colors, contrast = ImageDefaults.ThumbnailContrast)
 }
 
 @Preview(widthDp = 440)

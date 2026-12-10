@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -91,10 +92,51 @@ public fun ErrorState(
   explanation: String? = null,
   contentPadding: PaddingValues = StateDefaults.ContentPadding,
 ) {
+  val explanationText: (@Composable () -> Unit)? = explanation?.let { text ->
+    @Composable { Text(text, textAlign = TextAlign.Center) }
+  }
+  ErrorState(
+    summary = summary,
+    retryLabel = retryLabel,
+    onRetry = onRetry,
+    modifier = modifier,
+    horizontalAlignment = Alignment.CenterHorizontally,
+    contentPadding = contentPadding,
+    explanation = explanationText,
+  )
+}
+
+/**
+ * An [ErrorState] whose [explanation] is content of its own, such as a sentence with an
+ * [InlineLink] to a bug tracker, and which can sit at the start of the page instead of in its
+ * middle: above a long report (a crash's stack trace), say, where a centred block would float.
+ *
+ * The explanation is drawn in [InkType.meta] in [InkColors.ink2] (both provided to it as the
+ * defaults for [Text]).
+ *
+ * @param summary what went wrong, in one line ("Read Ink stopped").
+ * @param retryLabel the button's label ("Try again", "Copy error report").
+ * @param onRetry called when the button is tapped.
+ * @param modifier the [Modifier] for the state.
+ * @param horizontalAlignment where the glyph, summary, explanation and button sit across the width:
+ *   centred by default, or [Alignment.Start] above other content.
+ * @param contentPadding the padding around the state.
+ * @param explanation why, and what to do; or null.
+ */
+@Composable
+public fun ErrorState(
+  summary: String,
+  retryLabel: String,
+  onRetry: () -> Unit,
+  modifier: Modifier = Modifier,
+  horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
+  contentPadding: PaddingValues = StateDefaults.ContentPadding,
+  explanation: (@Composable () -> Unit)?,
+) {
   val type = InkTheme.type
   Column(
     modifier.fillMaxWidth().padding(contentPadding),
-    horizontalAlignment = Alignment.CenterHorizontally,
+    horizontalAlignment = horizontalAlignment,
   ) {
     Row(
       horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -105,11 +147,10 @@ public fun ErrorState(
     }
     if (explanation != null) {
       Spacer(Modifier.height(4.dp))
-      Text(
-        explanation,
-        color = InkTheme.colors.ink2,
-        style = type.meta,
-        textAlign = TextAlign.Center,
+      CompositionLocalProvider(
+        LocalContentColor provides InkTheme.colors.ink2,
+        LocalTextStyle provides type.meta,
+        content = explanation,
       )
     }
     Spacer(Modifier.height(StateDefaults.ButtonSpacing))
