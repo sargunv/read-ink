@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,9 @@ import dev.sargunv.ink.Text
 import dev.sargunv.ink.TopAppBar
 import dev.sargunv.ink.rememberModalBottomSheetState
 import kotlin.collections.set
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalFeedsFilterBarPadding
 import me.ash.reader.infrastructure.preference.LocalFeedsFilterBarStyle
@@ -166,8 +169,15 @@ fun FeedsPage(
     }
 
     // A new filter replaces the whole list once its feeds load: flash then, as FlowPage does, to
-    // clear what the old list leaves behind. The filter shown changes only with the list.
-    val shownFilter = remember(groupWithFeedList) { filterState.filter }
+    // clear what the old list leaves behind. A list equal to the old one is not emitted again, so
+    // stop waiting after a moment and flash anyway.
+    var shownFilter by remember { mutableStateOf(filterState.filter) }
+    LaunchedEffect(filterState.filter) {
+        val filter = filterState.filter
+        val oldList = groupWithFeedList
+        withTimeoutOrNull(1_000) { feedsViewModel.groupWithFeedsListFlow.first { it !== oldList } }
+        shownFilter = filter
+    }
     FullRefreshEffect(shownFilter)
 
     val groupDrawerState = rememberModalBottomSheetState()
