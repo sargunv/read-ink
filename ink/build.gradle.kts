@@ -8,6 +8,7 @@ plugins {
 
 android {
   namespace = "dev.sargunv.ink"
+  resourcePrefix = "ink_"
   compileSdk = 36
 
   defaultConfig {

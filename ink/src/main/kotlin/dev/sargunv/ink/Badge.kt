@@ -44,7 +44,7 @@ public fun Badge(
   if (content == null) {
     Box(
       modifier
-        .size(10.dp)
+        .size(BadgeDotSize)
         .clip(CircleShape)
         .background(containerColor)
         .border(1.dp, ring, CircleShape),
@@ -69,8 +69,8 @@ public fun Badge(
 }
 
 /**
- * Places [badge] over the top-end corner of [content], usually an [Icon]. The badge overflows the
- * content's bounds and does not change its size.
+ * Places [badge] over the top-end corner of [content], usually an [Icon], without changing its
+ * size. A dot [Badge] sits inside the corner; a badge with text overflows the content's bounds.
  *
  * @param badge the badge, usually a [Badge].
  * @param modifier the [Modifier] for this box.
@@ -91,10 +91,16 @@ public fun BadgedBox(
   ) { measurables, constraints ->
     val contentPlaceable = measurables[0].measure(constraints)
     val badgePlaceable = measurables[1].measure(constraints.copy(minWidth = 0, minHeight = 0))
-    val half = badgePlaceable.height / 2
+    // A dot sits just inside the content's top-end corner, so a clipping parent such as an
+    // IconButton does not cut it off. A larger badge with text straddles the corner.
+    val isDot = badgePlaceable.height <= BadgeDotSize.roundToPx()
+    val x =
+      if (isDot) contentPlaceable.width - badgePlaceable.width
+      else contentPlaceable.width - badgePlaceable.height / 2
+    val y = if (isDot) 0 else -badgePlaceable.height / 2
     layout(contentPlaceable.width, contentPlaceable.height) {
       contentPlaceable.placeRelative(0, 0)
-      badgePlaceable.placeRelative(contentPlaceable.width - half, -half)
+      badgePlaceable.placeRelative(x, y)
     }
   }
 }
@@ -113,3 +119,5 @@ private fun BadgePreview() {
     }
   }
 }
+
+private val BadgeDotSize = 10.dp

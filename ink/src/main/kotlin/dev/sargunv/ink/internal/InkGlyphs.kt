@@ -32,6 +32,18 @@ internal object InkGlyphs {
     }
   }
 
+  /** An error mark: an exclamation point in a ring. */
+  val Error: ImageVector by lazy {
+    strokeGlyph("Error") {
+      moveTo(12f, 3.5f)
+      arcTo(8.5f, 8.5f, 0f, true, true, 11.99f, 3.5f)
+      moveTo(12f, 7.5f)
+      lineTo(12f, 13f)
+      moveTo(12f, 16.5f)
+      lineTo(12f, 16.6f)
+    }
+  }
+
   /** A static "busy" glyph, used where Material would spin. */
   val Hourglass: ImageVector by lazy {
     ImageVector.Builder("Hourglass", 24.dp, 24.dp, 24f, 24f)

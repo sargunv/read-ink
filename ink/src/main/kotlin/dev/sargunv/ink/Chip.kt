@@ -1,6 +1,7 @@
 package dev.sargunv.ink
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,12 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,7 +42,7 @@ public object FilterChipDefaults {
  * text. The change is instant, and the chip inverts while pressed.
  *
  * @param selected whether the chip is selected.
- * @param onClick called when the chip is clicked.
+ * @param onClick called when the chip is clicked, usually to toggle [selected].
  * @param label the chip label, styled with `labelLarge`.
  * @param modifier the [Modifier] for this chip.
  * @param enabled whether the chip responds to input; disabled chips are gray.
@@ -79,18 +81,21 @@ public fun FilterChip(
       selected && enabled -> null
       else -> BorderStroke(1.dp, if (enabled) colors.outline else colors.disabled)
     }
-  Surface(
-    onClick = onClick,
-    modifier = modifier.minimumTouchTargetSize().semantics { this.selected = selected },
-    enabled = enabled,
-    shape = shape,
-    color = container,
-    contentColor = content,
-    border = border,
-    interactionSource = interactionSource,
-  ) {
+  CompositionLocalProvider(LocalContentColor provides content) {
     Row(
-      Modifier.defaultMinSize(minHeight = FilterChipDefaults.Height)
+      modifier
+        .minimumTouchTargetSize()
+        .surface(shape, container, border)
+        // A filter is a toggle: accessibility services announce it as checked or not checked.
+        .toggleable(
+          value = selected,
+          onValueChange = { onClick() },
+          enabled = enabled,
+          role = Role.Checkbox,
+          interactionSource = interactionSource,
+          indication = LocalIndication.current,
+        )
+        .defaultMinSize(minHeight = FilterChipDefaults.Height)
         .padding(
           start = if (leadingIcon != null) 8.dp else 16.dp,
           end = if (trailingIcon != null) 8.dp else 16.dp,

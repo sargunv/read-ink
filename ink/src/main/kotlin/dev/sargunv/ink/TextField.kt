@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.KeyboardActionHandler
@@ -24,7 +25,9 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -34,12 +37,18 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.internal.InkGlyphs
 
 /** Defaults for the text fields. */
 public object TextFieldDefaults {
@@ -67,8 +76,10 @@ public object TextFieldDefaults {
  * - The label sits above the field and stays there; it never floats or animates.
  * - The cursor is a solid bar that does not blink. A blinking cursor would refresh the panel twice
  *   a second for as long as the field has focus.
- * - Focus and errors are shown with a thicker line and a [supportingText] message rather than
- *   color, which a monochrome panel cannot show.
+ * - Focus and errors are shown with a thicker line, an error mark and a [supportingText] message
+ *   rather than color, which a monochrome panel cannot show.
+ *
+ * A second overload takes a `String` [value] and an `onValueChange` callback instead of a state.
  *
  * @param state the editable text and selection.
  * @param modifier the [Modifier] for this field.
@@ -80,7 +91,10 @@ public object TextFieldDefaults {
  * @param leadingIcon an icon at the start of the field.
  * @param trailingIcon an icon or button at the end of the field.
  * @param supportingText help or error text shown below the field.
- * @param isError whether the input is invalid.
+ * @param isError whether the input is invalid. The field shows a thicker line and an error mark
+ *   (unless it has a [trailingIcon]), and accessibility services announce the error.
+ * @param showIndicator whether to draw the underline. Turn it off for a field embedded in a
+ *   container that already outlines it, such as a search bar.
  * @param inputTransformation filters or changes the user's edits before they reach [state].
  * @param keyboardOptions software keyboard options.
  * @param onKeyboardAction handles the keyboard's action button (such as Done or Search).
@@ -101,6 +115,7 @@ public fun TextField(
   trailingIcon: (@Composable () -> Unit)? = null,
   supportingText: (@Composable () -> Unit)? = null,
   isError: Boolean = false,
+  showIndicator: Boolean = true,
   inputTransformation: InputTransformation? = null,
   keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
   onKeyboardAction: KeyboardActionHandler? = null,
@@ -116,7 +131,7 @@ public fun TextField(
     textStyle = textStyle,
     decoration =
       FieldDecoration(
-        FieldStyle.Underlined,
+        if (showIndicator) FieldStyle.Underlined else FieldStyle.Plain,
         label,
         placeholder,
         leadingIcon,
@@ -178,6 +193,119 @@ public fun OutlinedTextField(
     onKeyboardAction = onKeyboardAction,
     lineLimits = lineLimits,
     scrollState = scrollState,
+    interactionSource = interactionSource,
+  )
+}
+
+/**
+ * A [TextField] whose text is a [value] that the caller updates from [onValueChange]. See the
+ * state-based overload for the shared e-ink behavior and the other parameters.
+ *
+ * Text wider than a single-line field scrolls inside it, and the static cursor then stays pinned to
+ * the visible edge. Prefer the state-based overload for long input.
+ *
+ * @param value the text to show.
+ * @param onValueChange called with the new text when the user edits it.
+ * @param keyboardActions handlers for the keyboard's action button.
+ * @param singleLine whether the field is a single horizontally scrolling line.
+ * @param maxLines the most lines the field grows to before scrolling.
+ * @param minLines the fewest lines of height the field takes.
+ */
+@Composable
+public fun TextField(
+  value: String,
+  onValueChange: (String) -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  readOnly: Boolean = false,
+  textStyle: TextStyle = LocalTextStyle.current,
+  label: (@Composable () -> Unit)? = null,
+  placeholder: (@Composable () -> Unit)? = null,
+  leadingIcon: (@Composable () -> Unit)? = null,
+  trailingIcon: (@Composable () -> Unit)? = null,
+  supportingText: (@Composable () -> Unit)? = null,
+  isError: Boolean = false,
+  showIndicator: Boolean = true,
+  keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: KeyboardActions = KeyboardActions.Default,
+  singleLine: Boolean = false,
+  maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: Int = 1,
+  interactionSource: MutableInteractionSource? = null,
+) {
+  InkValueTextField(
+    value = value,
+    onValueChange = onValueChange,
+    modifier = modifier,
+    enabled = enabled,
+    readOnly = readOnly,
+    textStyle = textStyle,
+    decoration =
+      FieldDecoration(
+        if (showIndicator) FieldStyle.Underlined else FieldStyle.Plain,
+        label,
+        placeholder,
+        leadingIcon,
+        trailingIcon,
+        supportingText,
+        isError,
+      ),
+    keyboardOptions = keyboardOptions,
+    keyboardActions = keyboardActions,
+    singleLine = singleLine,
+    maxLines = maxLines,
+    minLines = minLines,
+    interactionSource = interactionSource,
+  )
+}
+
+/**
+ * An [OutlinedTextField] whose text is a [value] that the caller updates from [onValueChange]. See
+ * the value-based [TextField] for the parameters.
+ */
+@Composable
+public fun OutlinedTextField(
+  value: String,
+  onValueChange: (String) -> Unit,
+  modifier: Modifier = Modifier,
+  enabled: Boolean = true,
+  readOnly: Boolean = false,
+  textStyle: TextStyle = LocalTextStyle.current,
+  label: (@Composable () -> Unit)? = null,
+  placeholder: (@Composable () -> Unit)? = null,
+  leadingIcon: (@Composable () -> Unit)? = null,
+  trailingIcon: (@Composable () -> Unit)? = null,
+  supportingText: (@Composable () -> Unit)? = null,
+  isError: Boolean = false,
+  keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+  keyboardActions: KeyboardActions = KeyboardActions.Default,
+  singleLine: Boolean = false,
+  maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+  minLines: Int = 1,
+  interactionSource: MutableInteractionSource? = null,
+) {
+  InkValueTextField(
+    value = value,
+    onValueChange = onValueChange,
+    modifier = modifier,
+    enabled = enabled,
+    readOnly = readOnly,
+    textStyle = textStyle,
+    decoration =
+      FieldDecoration(
+        FieldStyle.Outlined,
+        label,
+        placeholder,
+        leadingIcon,
+        trailingIcon,
+        supportingText,
+        isError,
+      ),
+    keyboardOptions = keyboardOptions,
+    keyboardActions = keyboardActions,
+    singleLine = singleLine,
+    maxLines = maxLines,
+    minLines = minLines,
     interactionSource = interactionSource,
   )
 }
@@ -282,6 +410,7 @@ private const val DefaultObfuscationCharacter = '•'
 private enum class FieldStyle {
   Underlined,
   Outlined,
+  Plain,
 }
 
 private class FieldDecoration(
@@ -316,10 +445,9 @@ private fun InkTextField(
 ) {
   val source = interactionSource ?: remember { MutableInteractionSource() }
   val tracker = remember { CursorTracker() }
-  val colors = InkTheme.colors
   BasicTextField(
     state = state,
-    modifier = modifier,
+    modifier = modifier.errorSemantics(decoration.isError),
     enabled = enabled,
     readOnly = readOnly,
     inputTransformation = inputTransformation,
@@ -333,19 +461,23 @@ private fun InkTextField(
     cursorBrush = SolidColor(Color.Unspecified),
     scrollState = scrollState,
     decorator =
-      fieldDecorator(
-        state = state,
-        decoration = decoration,
-        enabled = enabled,
-        showCursor = enabled && !readOnly,
-        interactionSource = source,
-        tracker = tracker,
-        cursorColor = if (decoration.isError) colors.error else colors.primary,
-        scrollOffset = {
-          if (lineLimits == TextFieldLineLimits.SingleLine) Offset(scrollState.value.toFloat(), 0f)
-          else Offset(0f, scrollState.value.toFloat())
-        },
-      ),
+      TextFieldDecorator { innerTextField ->
+        FieldDecorationBox(
+          text = { state.text },
+          selection = { state.selection },
+          decoration = decoration,
+          enabled = enabled,
+          showCursor = enabled && !readOnly,
+          interactionSource = source,
+          tracker = tracker,
+          scrollOffset = {
+            if (lineLimits == TextFieldLineLimits.SingleLine)
+              Offset(scrollState.value.toFloat(), 0f)
+            else Offset(0f, scrollState.value.toFloat())
+          },
+          innerTextField = innerTextField,
+        )
+      },
   )
 }
 
@@ -365,10 +497,9 @@ private fun InkSecureTextField(
 ) {
   val source = interactionSource ?: remember { MutableInteractionSource() }
   val tracker = remember { CursorTracker() }
-  val colors = InkTheme.colors
   BasicSecureTextField(
     state = state,
-    modifier = modifier,
+    modifier = modifier.errorSemantics(decoration.isError),
     enabled = enabled,
     inputTransformation = inputTransformation,
     textStyle = resolveTextStyle(textStyle, enabled),
@@ -378,20 +509,86 @@ private fun InkSecureTextField(
     interactionSource = source,
     cursorBrush = SolidColor(Color.Unspecified),
     decorator =
-      fieldDecorator(
-        state = state,
-        decoration = decoration,
-        enabled = enabled,
-        showCursor = enabled,
-        interactionSource = source,
-        tracker = tracker,
-        cursorColor = if (decoration.isError) colors.error else colors.primary,
-        // Secure fields scroll internally; the cursor is clamped to the visible area instead.
-        scrollOffset = { Offset.Zero },
-      ),
+      TextFieldDecorator { innerTextField ->
+        FieldDecorationBox(
+          text = { state.text },
+          selection = { state.selection },
+          decoration = decoration,
+          enabled = enabled,
+          showCursor = enabled,
+          interactionSource = source,
+          tracker = tracker,
+          // Secure fields scroll internally; the cursor is clamped to the visible area instead.
+          scrollOffset = { Offset.Zero },
+          innerTextField = innerTextField,
+        )
+      },
     textObfuscationMode = textObfuscationMode,
     textObfuscationCharacter = textObfuscationCharacter,
   )
+}
+
+@Composable
+private fun InkValueTextField(
+  value: String,
+  onValueChange: (String) -> Unit,
+  modifier: Modifier,
+  enabled: Boolean,
+  readOnly: Boolean,
+  textStyle: TextStyle,
+  decoration: FieldDecoration,
+  keyboardOptions: KeyboardOptions,
+  keyboardActions: KeyboardActions,
+  singleLine: Boolean,
+  maxLines: Int,
+  minLines: Int,
+  interactionSource: MutableInteractionSource?,
+) {
+  val source = interactionSource ?: remember { MutableInteractionSource() }
+  val tracker = remember { CursorTracker() }
+  // Keep the selection between edits; the text always comes from the caller's value.
+  var editing by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+  val current = if (editing.text == value) editing else editing.copy(text = value)
+  BasicTextField(
+    value = current,
+    onValueChange = { next ->
+      editing = next
+      if (next.text != value) onValueChange(next.text)
+    },
+    modifier = modifier.errorSemantics(decoration.isError),
+    enabled = enabled,
+    readOnly = readOnly,
+    textStyle = resolveTextStyle(textStyle, enabled),
+    keyboardOptions = keyboardOptions,
+    keyboardActions = keyboardActions,
+    singleLine = singleLine,
+    maxLines = maxLines,
+    minLines = minLines,
+    onTextLayout = { result -> tracker.layout = { result } },
+    interactionSource = source,
+    cursorBrush = SolidColor(Color.Unspecified),
+    decorationBox = { innerTextField ->
+      FieldDecorationBox(
+        text = { current.text },
+        selection = { current.selection },
+        decoration = decoration,
+        enabled = enabled,
+        showCursor = enabled && !readOnly,
+        interactionSource = source,
+        tracker = tracker,
+        // The field scrolls internally; the cursor is clamped to the visible area instead.
+        scrollOffset = { Offset.Zero },
+        innerTextField = innerTextField,
+      )
+    },
+  )
+}
+
+@Composable
+private fun Modifier.errorSemantics(isError: Boolean): Modifier {
+  if (!isError) return this
+  val message = stringResource(R.string.ink_invalid_input)
+  return semantics { error(message) }
 }
 
 @Composable
@@ -402,16 +599,17 @@ private fun resolveTextStyle(textStyle: TextStyle, enabled: Boolean): TextStyle 
 }
 
 @Composable
-private fun fieldDecorator(
-  state: TextFieldState,
+private fun FieldDecorationBox(
+  text: () -> CharSequence,
+  selection: () -> TextRange,
   decoration: FieldDecoration,
   enabled: Boolean,
   showCursor: Boolean,
   interactionSource: MutableInteractionSource,
   tracker: CursorTracker,
-  cursorColor: Color,
   scrollOffset: () -> Offset,
-): TextFieldDecorator {
+  innerTextField: @Composable () -> Unit,
+) {
   val colors = InkTheme.colors
   val typography = InkTheme.typography
   val focused by interactionSource.collectIsFocusedAsState()
@@ -430,64 +628,68 @@ private fun fieldDecorator(
       decoration.isError -> colors.error
       else -> colors.onSurfaceVariant
     }
+  val cursorColor = if (decoration.isError) colors.error else colors.primary
   val shape = InkTheme.shapes.extraSmall
-  return TextFieldDecorator { innerTextField ->
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-      if (decoration.label != null) {
-        CompositionLocalProvider(LocalContentColor provides secondaryColor) {
-          ProvideTextStyle(typography.labelLarge, decoration.label)
-        }
+  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (decoration.label != null) {
+      CompositionLocalProvider(LocalContentColor provides secondaryColor) {
+        ProvideTextStyle(typography.labelLarge, decoration.label)
       }
-      val container =
-        when (decoration.style) {
-          FieldStyle.Outlined -> Modifier.border(lineWidth, lineColor, shape)
-          FieldStyle.Underlined ->
-            Modifier.drawBehind {
-              val stroke = lineWidth.toPx()
-              drawRect(lineColor, Offset(0f, size.height - stroke), Size(size.width, stroke))
-            }
-        }
-      Row(
-        container
-          .defaultMinSize(minHeight = TextFieldDefaults.MinHeight)
-          .padding(horizontal = if (decoration.style == FieldStyle.Outlined) 12.dp else 0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    }
+    val container =
+      when (decoration.style) {
+        FieldStyle.Outlined -> Modifier.border(lineWidth, lineColor, shape)
+        FieldStyle.Underlined ->
+          Modifier.drawBehind {
+            val stroke = lineWidth.toPx()
+            drawRect(lineColor, Offset(0f, size.height - stroke), Size(size.width, stroke))
+          }
+        FieldStyle.Plain -> Modifier
+      }
+    Row(
+      container
+        .defaultMinSize(minHeight = TextFieldDefaults.MinHeight)
+        .padding(horizontal = if (decoration.style == FieldStyle.Outlined) 12.dp else 0.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      CompositionLocalProvider(
+        LocalContentColor provides if (enabled) colors.onSurface else colors.disabled,
       ) {
-        CompositionLocalProvider(
-          LocalContentColor provides if (enabled) colors.onSurface else colors.disabled,
-        ) {
-          decoration.leadingIcon?.invoke()
-          Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
-            if (decoration.placeholder != null && state.text.isEmpty()) {
-              CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
-                ProvideTextStyle(typography.bodyLarge, decoration.placeholder)
-              }
-            }
-            Box(
-              Modifier.drawWithContent {
-                drawContent()
-                if (!showCursor || !focused) return@drawWithContent
-                val selection = state.selection
-                if (!selection.collapsed) return@drawWithContent
-                val layout = tracker.layout?.invoke() ?: return@drawWithContent
-                val offset = selection.start.coerceIn(0, layout.layoutInput.text.length)
-                val rect = layout.getCursorRect(offset).translate(-scrollOffset())
-                val width = TextFieldDefaults.CursorWidth.toPx()
-                val x = rect.left.coerceIn(0f, maxOf(0f, size.width - width))
-                drawRect(cursorColor, Offset(x, rect.top), Size(width, rect.height))
-              },
-            ) {
-              innerTextField()
+        decoration.leadingIcon?.invoke()
+        Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+          if (decoration.placeholder != null && text().isEmpty()) {
+            CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) {
+              ProvideTextStyle(typography.bodyLarge, decoration.placeholder)
             }
           }
-          decoration.trailingIcon?.invoke()
+          Box(
+            Modifier.drawWithContent {
+              drawContent()
+              if (!showCursor || !focused) return@drawWithContent
+              val range = selection()
+              if (!range.collapsed) return@drawWithContent
+              val layout = tracker.layout?.invoke() ?: return@drawWithContent
+              val offset = range.start.coerceIn(0, layout.layoutInput.text.length)
+              val rect = layout.getCursorRect(offset).translate(-scrollOffset())
+              val width = TextFieldDefaults.CursorWidth.toPx()
+              val x = rect.left.coerceIn(0f, maxOf(0f, size.width - width))
+              drawRect(cursorColor, Offset(x, rect.top), Size(width, rect.height))
+            },
+          ) {
+            innerTextField()
+          }
+        }
+        when {
+          decoration.trailingIcon != null -> decoration.trailingIcon.invoke()
+          decoration.isError ->
+            Icon(InkGlyphs.Error, contentDescription = null, tint = secondaryColor)
         }
       }
-      if (decoration.supportingText != null) {
-        CompositionLocalProvider(LocalContentColor provides secondaryColor) {
-          ProvideTextStyle(typography.bodySmall, decoration.supportingText)
-        }
+    }
+    if (decoration.supportingText != null) {
+      CompositionLocalProvider(LocalContentColor provides secondaryColor) {
+        ProvideTextStyle(typography.bodySmall, decoration.supportingText)
       }
     }
   }

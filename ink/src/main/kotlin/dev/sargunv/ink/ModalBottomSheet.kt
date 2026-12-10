@@ -1,11 +1,11 @@
 package dev.sargunv.ink
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,6 +29,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -93,9 +98,9 @@ public object BottomSheetDefaults {
 /**
  * A sheet of content anchored to the bottom of the screen, in its own window above the app.
  *
- * The sheet appears at full height instantly, with no slide, drag or dimmed backdrop, and the panel
- * uses the low-ghosting REGAL waveform while it is showing. Tapping above the sheet or pressing
- * back hides [sheetState] and then calls [onDismissRequest].
+ * The sheet appears at full height instantly, with no slide, drag or dimmed backdrop, and REGAL is
+ * off while it is showing, as with Onyx's own dialogs. Tapping outside the sheet or pressing back
+ * hides [sheetState] and then calls [onDismissRequest]; taps on the sheet itself never close it.
  *
  * Show it either by composing it conditionally (the default [sheetState] starts visible) or by
  * hoisting a [SheetState] from [rememberSheetState] and calling [SheetState.show].
@@ -128,25 +133,36 @@ public fun ModalBottomSheet(
     sheetState.hide()
     onDismissRequest()
   }
+  val currentDismiss by rememberUpdatedState(dismiss)
   Dialog(
     onDismissRequest = dismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
   ) {
     StaticDialogWindow()
     InkWindow(transientKind = "sheet") {
-      Box(
-        Modifier.fillMaxSize()
-          .clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = dismiss,
-          )
-          .windowInsetsPadding(WindowInsets.statusBars)
-          .padding(top = BottomSheetDefaults.TopMargin),
-        contentAlignment = Alignment.BottomCenter,
-      ) {
+      val closeLabel = stringResource(R.string.ink_close_sheet)
+      Box(Modifier.fillMaxSize()) {
+        // The tap-to-close area is a sibling under the sheet, not its parent, so taps on the sheet
+        // itself (even on plain text) never reach it.
+        Spacer(
+          Modifier.fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { currentDismiss() } }
+            .semantics {
+              contentDescription = closeLabel
+              onClick {
+                currentDismiss()
+                true
+              }
+            },
+        )
         Surface(
-          modifier = modifier.widthIn(max = BottomSheetDefaults.SheetMaxWidth).fillMaxWidth(),
+          modifier =
+            modifier
+              .align(Alignment.BottomCenter)
+              .windowInsetsPadding(WindowInsets.statusBars)
+              .padding(top = BottomSheetDefaults.TopMargin)
+              .widthIn(max = BottomSheetDefaults.SheetMaxWidth)
+              .fillMaxWidth(),
           shape = shape,
           color = containerColor,
           contentColor = contentColor,

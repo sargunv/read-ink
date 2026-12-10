@@ -7,9 +7,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.isSupported
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
+import dev.sargunv.ink.LocalContentColor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -20,6 +24,14 @@ import kotlinx.coroutines.launch
  * Inversion is a pure black and white change, which the panel can show with its fastest waveform,
  * and it reads clearly on both light and dark content. A press stays visible for at least
  * [MinPressMillis] so that quick taps still show feedback on a slow panel.
+ *
+ * Inversion uses the difference blend mode, which Android supports from API 29. On older versions
+ * the pressed element is instead covered with a translucent layer of the content color, which reads
+ * as gray on the panel.
+ *
+ * Inverting twice restores the original, so two indications that share one interaction source and
+ * overlap (a pressable row and a control inside it) cancel out where they overlap. Give the inner
+ * control no indication of its own.
  */
 internal object InkIndication : IndicationNodeFactory {
   const val MinPressMillis: Long = 80
@@ -32,8 +44,10 @@ internal object InkIndication : IndicationNodeFactory {
   override fun hashCode(): Int = System.identityHashCode(this)
 }
 
+private val invertSupported = BlendMode.Difference.isSupported()
+
 private class InkIndicationNode(private val interactionSource: InteractionSource) :
-  Modifier.Node(), DrawModifierNode {
+  Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
 
   private var pressed = false
   private var pressedAtNanos = 0L
@@ -72,6 +86,14 @@ private class InkIndicationNode(private val interactionSource: InteractionSource
 
   override fun ContentDrawScope.draw() {
     drawContent()
-    if (pressed) drawRect(Color.White, blendMode = BlendMode.Difference)
+    if (!pressed) return
+    if (invertSupported) {
+      drawRect(Color.White, blendMode = BlendMode.Difference)
+    } else {
+      drawRect(currentValueOf(LocalContentColor), alpha = FallbackPressAlpha)
+    }
   }
 }
+
+/** Opacity of the press overlay where inversion is not supported; lands on a mid panel gray. */
+private const val FallbackPressAlpha = 0.3f

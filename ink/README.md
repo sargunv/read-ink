@@ -56,29 +56,37 @@ setContent {
 
 ## Components
 
-| Component                                                                      | E-ink behavior                                                                           |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `Text`, `Icon`                                                                 | Default to `LocalContentColor`; no alpha de-emphasis.                                    |
-| `Surface` (plain and clickable)                                                | Optional `border` replaces elevation.                                                    |
-| `Button`, `OutlinedButton`, `TextButton`                                       | Gray disabled states instead of alpha; no shape change on press.                         |
-| `IconButton`                                                                   | Pressed state is a solid inverted disc.                                                  |
-| `FloatingActionButton`, `ExtendedFloatingActionButton`                         | 2 dp border instead of a shadow.                                                         |
-| `Scaffold`, `FabPosition`                                                      | Bars and the button appear instantly.                                                    |
-| `TopAppBar`, `LargeTopAppBar`                                                  | Flat, hairline bottom divider, never collapse or recolor on scroll.                      |
-| `HorizontalDivider`, `VerticalDivider`                                         | One physical pixel by default.                                                           |
-| `AlertDialog`, `BasicAlertDialog`                                              | No window animation or dim; REGAL while showing.                                         |
-| `DropdownMenu`, `DropdownMenuItem`                                             | Bordered card in a popup; no scale or fade; REGAL while open.                            |
-| `ModalBottomSheet`, `SheetState`, `rememberSheetState`                         | Appears at full height instantly; no slide, drag or dim; REGAL while showing.            |
-| `Switch`, `RadioButton`, `FilterChip`                                          | Thumb, dot and check appear instantly in their final state.                              |
-| `TextField`, `OutlinedTextField`, `SecureTextField`, `OutlinedSecureTextField` | `TextFieldState`-based; static label above; non-blinking cursor; errors shown by weight. |
-| `NavigationBar`, `NavigationBarItem`                                           | Selection is an inverted pill and a bold label; hairline top divider.                    |
-| `Badge`, `BadgedBox`                                                           | Black dot or pill with a surface-colored ring; no red.                                   |
-| `LinearProgressIndicator`, `CircularProgressIndicator`                         | Determinate only, moving in 10 coarse steps with no animation.                           |
-| `LoadingIndicator`                                                             | A static hourglass glyph where other systems spin.                                       |
-| `PullToRefreshBox`                                                             | Content does not follow the finger; a static indicator appears once past the threshold.  |
+| Component                                                                      | E-ink behavior                                                                                                                                                             |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Text`, `Icon`                                                                 | Default to `LocalContentColor`; no alpha de-emphasis.                                                                                                                      |
+| `Surface` (plain and clickable)                                                | Optional `border` replaces elevation.                                                                                                                                      |
+| `Button`, `OutlinedButton`, `TextButton`                                       | Gray disabled states instead of alpha; no shape change on press.                                                                                                           |
+| `IconButton`                                                                   | Pressed state is a solid inverted disc.                                                                                                                                    |
+| `FloatingActionButton`, `ExtendedFloatingActionButton`                         | 2 dp border instead of a shadow.                                                                                                                                           |
+| `Scaffold`, `FabPosition`                                                      | Bars and the button appear instantly.                                                                                                                                      |
+| `TopAppBar`, `LargeTopAppBar`                                                  | Flat, hairline bottom divider, never collapse or recolor on scroll.                                                                                                        |
+| `HorizontalDivider`, `VerticalDivider`                                         | One physical pixel by default.                                                                                                                                             |
+| `AlertDialog`, `BasicAlertDialog`                                              | No window animation or dim; REGAL off while showing.                                                                                                                       |
+| `DropdownMenu`, `DropdownMenuItem`                                             | Bordered card in a popup; no scale or fade; REGAL off while open.                                                                                                          |
+| `ModalBottomSheet`, `SheetState`, `rememberSheetState`                         | Appears at full height instantly; no slide, drag or dim; REGAL off while showing.                                                                                          |
+| `Switch`, `RadioButton`, `FilterChip`                                          | Thumb, dot and check appear instantly in their final state.                                                                                                                |
+| `TextField`, `OutlinedTextField`, `SecureTextField`, `OutlinedSecureTextField` | `TextFieldState` or `value`/`onValueChange`; static label; non-blinking cursor; errors shown by weight and a mark. `TextField(showIndicator = false)` drops the underline. |
+| `NavigationBar`, `NavigationBarItem`                                           | Selection is an inverted pill and a bold label; hairline top divider.                                                                                                      |
+| `Badge`, `BadgedBox`                                                           | Black dot or pill with a surface-colored ring; no red.                                                                                                                     |
+| `CircularProgressIndicator`                                                    | Determinate only, moving in 10 coarse steps with no animation.                                                                                                             |
+| `LoadingIndicator`                                                             | A static hourglass glyph where other systems spin.                                                                                                                         |
+| `PullToRefreshBox`                                                             | Content does not follow the finger; a static indicator appears once past the threshold.                                                                                    |
 
 Only components an app built on `ink` has needed are included. Add new ones in
-the same style rather than reaching for Material.
+the same style rather than reaching for Material. Likewise, only `Button`,
+`IconButton` and `DropdownMenu` take color parameters; other components use the
+theme's roles until an app needs more.
+
+Press feedback inverts the pressed element, so clip a custom clickable to its
+shape before `Modifier.clickable` (otherwise its square corners invert too). Two
+indications that share one interaction source cancel out where they overlap: a
+switch or radio button inside a pressable row should be display-only
+(`onCheckedChange = null`) rather than share the row's source.
 
 ## E-ink behavior
 
@@ -86,21 +94,25 @@ Most behavior is automatic.
 
 - **Static press feedback.** `InkTheme` replaces the ripple with an indication
   that draws the pressed element inverted, instantly, for at least 80 ms. Pure
-  black and white changes are what the panel draws fastest.
+  black and white changes are what the panel draws fastest. Below API 29, which
+  lacks the difference blend mode, the pressed element is shaded gray instead.
 - **No overscroll stretch.** `InkTheme` disables the overscroll effect.
 - **Fast mode while scrolling.** The outermost `InkTheme` in a window installs a
   nested scroll connection that sees every scrollable inside it (lazy lists,
   scrolling columns, pagers). Once content moves 5 px it calls
   `applyTransientUpdate(ANIMATION_QUALITY)`; when the gesture and fling end and
   1 s passes without motion it calls `clearTransientUpdate(false)` and
-  `applyGCOnce()` to clear the ghosting. If the user or system already runs a
+  `applyGCOnce()` to clear the ghosting. After a move shorter than 200 dp it
+  calls `clearTransientUpdate(true)` without the flash. Motion that stops
+  without a reported end (a fling cancelled by a programmatic scroll, a list
+  removed mid-fling) settles after 3 s. If the user or system already runs a
   fast mode (`isInFastMode`, `isInAppFastMode`, `isInSystemFastMode`) it backs
   off for that gesture. Dialogs, menus and sheets install the same connection
   for their own windows. Programmatic scrolls (`scrollToItem`) are not observed;
   pair them with a full refresh.
-- **REGAL for transient windows.** Dialogs, menus and sheets call
-  `enableRegal()` when shown and `disableRegal()` shortly after they close,
-  reference-counted across windows.
+- **REGAL off for transient windows.** REGAL is on by default. Like Onyx's own
+  dialogs, ink's dialogs, menus and sheets call `disableRegal()` when the first
+  one shows and `enableRegal()` shortly after the last one closes.
 - **Coalesced full refreshes.** Full refresh requests within 300 ms of each
   other produce one flash.
 
@@ -120,7 +132,22 @@ scope.launch {
 }
 ```
 
+Motion that Compose scrolling does not see (a `WebView`, drags, swipe actions,
+pinch zoom) can drive the same fast mode and settle refresh:
+
+```kotlin
+val display = LocalInkDisplay.current
+webView.setOnScrollChangeListener { _, _, y, _, oldY ->
+  display.reportMotion((y - oldY).toFloat())
+}
+// On ACTION_UP / ACTION_CANCEL, or when a drag ends:
+display.reportMotionEnded()
+```
+
 `LocalInkDisplay.current.isEink` tells whether a Boox panel is present.
+
+A plain `Dialog` or `Popup` gets this behavior only if its content is wrapped in
+its own `InkTheme`; ink's own dialogs, menus and sheets set it up themselves.
 
 ## Observability
 
@@ -129,14 +156,20 @@ debug level under the tag `InkEpd`, with the reason it was made:
 
 ```sh
 adb logcat -s InkEpd
-# InkEpd: applyTransientUpdate(ANIMATION_QUALITY) reason=scroll
-# InkEpd: clearTransientUpdate(false) reason=scroll settled
-# InkEpd: applyGCOnce reason=scroll settled
-# InkEpd: enableRegal reason=dialog shown
+# InkEpd: device manufacturer=ONYX brand=... onyx=true board=... backend=SDMDevice viewUpdateHelper=true eink=true
+# InkEpd: applyTransientUpdate(ANIMATION_QUALITY) -> ok reason=motion
+# InkEpd: clearTransientUpdate(false) -> ok reason=motion settled
+# InkEpd: applyGCOnce reason=motion settled
+# InkEpd: disableRegal reason=dialog shown
+# InkEpd: enableRegal reason=dialog dismissed
 ```
 
 On devices without an Onyx panel the same lines appear with
-`skipped (no Onyx panel)`, so the idioms can be checked on an emulator too.
+`skipped (no Onyx panel)`, so the idioms can be checked on an emulator too. The
+SDK swallows its own reflection failures, so ink logs the result of the calls
+that report one (`-> ok` or `-> FAILED`), and treats a Boox whose board the SDK
+does not recognize (backend `BaseDevice`, where every call does nothing) as
+having no panel.
 
 ## Module rules
 
@@ -158,4 +191,6 @@ mise x -- ./gradlew :ink:assembleDebug :ink:testDebugUnitTest
 
 The unit tests run on Robolectric with a fake panel and check the idioms end to
 end: a swipe on a `LazyColumn` enters fast mode and flashes once after settling,
-dialogs hold REGAL, and `FullRefreshEffect` flashes only on change.
+small or abandoned motion still settles, dialogs turn REGAL off, taps inside a
+bottom sheet do not close it, and `FullRefreshEffect` flashes only on change.
+One test runs on API 28 for the press feedback fallback.

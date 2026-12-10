@@ -38,6 +38,15 @@ public class ButtonColors(
   public val disabledContainerColor: Color,
   public val disabledContentColor: Color,
 ) {
+  /** Returns a copy of these colors with the given ones replaced. */
+  public fun copy(
+    containerColor: Color = this.containerColor,
+    contentColor: Color = this.contentColor,
+    disabledContainerColor: Color = this.disabledContainerColor,
+    disabledContentColor: Color = this.disabledContentColor,
+  ): ButtonColors =
+    ButtonColors(containerColor, contentColor, disabledContainerColor, disabledContentColor)
+
   internal fun containerColor(enabled: Boolean) =
     if (enabled) containerColor else disabledContainerColor
 

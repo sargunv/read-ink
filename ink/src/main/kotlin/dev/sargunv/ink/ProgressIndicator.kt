@@ -4,8 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -14,15 +12,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,56 +42,13 @@ public object ProgressIndicatorDefaults {
 
   /** The stroke width of a [CircularProgressIndicator]. */
   public val CircularStrokeWidth: Dp = 4.dp
-
-  /** The height of a [LinearProgressIndicator]. */
-  public val LinearHeight: Dp = 8.dp
 }
 
 /**
- * A bar showing how far a task has progressed.
+ * A ring showing how far a task has progressed.
  *
- * Progress is rounded down to [steps] even steps and the bar redraws only when it crosses one, with
- * no animation in between: every redraw costs a panel refresh.
- *
- * @param progress the progress from 0 to 1, read as state so updates skip recomposition.
- * @param modifier the [Modifier] for this indicator; it fills the available width by default.
- * @param color the filled portion.
- * @param trackColor the outline of the track.
- * @param steps how many steps to show between empty and full.
- */
-@Composable
-public fun LinearProgressIndicator(
-  progress: () -> Float,
-  modifier: Modifier = Modifier,
-  color: Color = InkTheme.colors.primary,
-  trackColor: Color = InkTheme.colors.outline,
-  steps: Int = ProgressIndicatorDefaults.Steps,
-) {
-  val stepped by rememberSteppedProgress(progress, steps)
-  Canvas(
-    modifier
-      .progressSemantics(stepped)
-      .fillMaxWidth()
-      .height(ProgressIndicatorDefaults.LinearHeight),
-  ) {
-    val stroke = 1.dp.toPx()
-    val radius = CornerRadius(size.height / 2)
-    drawRoundRect(
-      trackColor,
-      topLeft = Offset(stroke / 2, stroke / 2),
-      size = Size(size.width - stroke, size.height - stroke),
-      cornerRadius = radius,
-      style = Stroke(stroke),
-    )
-    if (stepped > 0f) {
-      drawRoundRect(color, size = Size(size.width * stepped, size.height), cornerRadius = radius)
-    }
-  }
-}
-
-/**
- * A ring showing how far a task has progressed. Like [LinearProgressIndicator] it moves in [steps]
- * even steps and never animates.
+ * Progress is rounded down to [steps] even steps and the ring redraws only when it crosses one,
+ * with no animation in between: every redraw costs a panel refresh.
  *
  * @param progress the progress from 0 to 1, read as state so updates skip recomposition.
  * @param modifier the [Modifier] for this indicator.
@@ -151,12 +107,16 @@ public fun LoadingIndicator(
   modifier: Modifier = Modifier,
   color: Color = LocalContentColor.current,
 ) {
+  val loading = stringResource(R.string.ink_loading)
   Icon(
     InkGlyphs.Hourglass,
     contentDescription = null,
     modifier =
       modifier
-        .semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }
+        .semantics {
+          progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+          stateDescription = loading
+        }
         .size(ProgressIndicatorDefaults.CircularSize)
         .padding(4.dp),
     tint = color,
@@ -184,7 +144,6 @@ private fun ProgressIndicatorPreview() {
   InkTheme {
     Surface {
       Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        LinearProgressIndicator(progress = { 0.46f })
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
           CircularProgressIndicator(progress = { 0.7f })
           LoadingIndicator()

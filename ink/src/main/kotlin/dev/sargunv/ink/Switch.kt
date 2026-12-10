@@ -38,8 +38,9 @@ private val UncheckedThumbSize = 16.dp
  *   make the switch display-only (for example when a parent row handles clicks).
  * @param modifier the [Modifier] for this switch.
  * @param enabled whether the switch responds to input; disabled switches are gray.
- * @param interactionSource an optional source of the switch's interactions, for observing them or
- *   sharing press feedback with a parent row.
+ * @param interactionSource an optional source of the switch's interactions, for observing them.
+ *   Inside a pressable row, pass a null [onCheckedChange] instead of sharing the row's source: the
+ *   row and the switch would both invert while pressed, and inverting twice cancels out.
  */
 @Composable
 public fun Switch(

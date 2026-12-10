@@ -34,6 +34,8 @@ private val RadioStateLayerSize = 40.dp
  * @param modifier the [Modifier] for this button.
  * @param enabled whether the button responds to input; disabled buttons are gray.
  * @param interactionSource an optional source of the button's interactions, for observing them.
+ *   Inside a pressable row, pass a null [onClick] instead of sharing the row's source: both would
+ *   invert while pressed, and inverting twice cancels out.
  */
 @Composable
 public fun RadioButton(

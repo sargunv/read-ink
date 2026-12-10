@@ -39,8 +39,8 @@ public object AlertDialogDefaults {
 
 /**
  * A dialog window for custom content, with ink's e-ink window behavior: it appears and disappears
- * without animation and without dimming the screen behind it, the panel uses the low-ghosting REGAL
- * waveform while it is showing, and scrolling inside it uses fast mode like the main window.
+ * without animation and without dimming the screen behind it, REGAL is off while it is showing (as
+ * with Onyx's own dialogs), and scrolling inside it uses fast mode like the main window.
  *
  * [content] is placed as is; give it a background and border, for example with a [Surface].
  *
@@ -67,7 +67,8 @@ public fun BasicAlertDialog(
  * A dialog that asks the user to confirm or choose something: a white card with a 2 dp border
  * holding an optional [icon], [title] and [text], and buttons along the bottom.
  *
- * It behaves like [BasicAlertDialog]: no animation, no dimmed backdrop, and REGAL while showing.
+ * It behaves like [BasicAlertDialog]: no animation, no dimmed backdrop, and REGAL off while
+ * showing.
  *
  * @param onDismissRequest called when the user asks to close the dialog.
  * @param confirmButton the button that confirms, usually a [TextButton].

@@ -16,6 +16,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -93,7 +95,9 @@ public fun LargeTopAppBar(
     Column(Modifier.windowInsetsPadding(windowInsets)) {
       TopAppBarRow(navigationIcon = navigationIcon, actions = actions, title = {})
       Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-        ProvideTextStyle(InkTheme.typography.headlineMedium) { title() }
+        Box(Modifier.semantics { heading() }) {
+          ProvideTextStyle(InkTheme.typography.headlineMedium) { title() }
+        }
       }
       if (showDivider) HorizontalDivider(color = InkTheme.colors.outline)
     }
@@ -111,7 +115,7 @@ private fun TopAppBarRow(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     navigationIcon()
-    Box(Modifier.weight(1f).padding(horizontal = 8.dp)) { title() }
+    Box(Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() }) { title() }
     Row(verticalAlignment = Alignment.CenterVertically, content = actions)
   }
 }
