@@ -1,6 +1,16 @@
 package dev.sargunv.ink
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.window.DialogProperties
 import dev.sargunv.ink.internal.InkWindow
 import dev.sargunv.ink.internal.StaticDialogWindow
@@ -31,8 +41,63 @@ public fun Dialog(
   transient: Boolean = true,
   content: @Composable () -> Unit,
 ) {
+  InkDialogWindow(
+    onDismissRequest = onDismissRequest,
+    properties = properties,
+    transientKind = if (transient) "dialog" else null,
+    content = content,
+  )
+}
+
+/**
+ * The platform dialog window behind [Dialog], [BasicAlertDialog] and [ModalBottomSheet], set up
+ * with [StaticDialogWindow] and [InkWindow].
+ *
+ * @param transientKind for transient windows, a name for logs (see [InkWindow]); null otherwise.
+ */
+@Composable
+internal fun InkDialogWindow(
+  onDismissRequest: () -> Unit,
+  properties: DialogProperties,
+  transientKind: String?,
+  content: @Composable () -> Unit,
+) {
   androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest, properties = properties) {
     StaticDialogWindow()
-    InkWindow(transientKind = if (transient) "dialog" else null, content = content)
+    InkWindow(transientKind = transientKind, content = content)
   }
+}
+
+/**
+ * [properties] for a window that covers the whole screen and lays out its content itself, around
+ * the system bars and the keyboard.
+ */
+internal fun fullScreenDialogProperties(properties: DialogProperties): DialogProperties =
+  DialogProperties(
+    dismissOnBackPress = properties.dismissOnBackPress,
+    dismissOnClickOutside = properties.dismissOnClickOutside,
+    securePolicy = properties.securePolicy,
+    usePlatformDefaultWidth = false,
+    decorFitsSystemWindows = false,
+  )
+
+/**
+ * Fills its parent and calls [onDismiss] when tapped: the area around a dialog card or above a
+ * sheet in a full-screen window. Place it under the card as a sibling, not as its parent, so taps
+ * on the card itself (even on plain text) never reach it.
+ */
+@Composable
+internal fun DismissArea(label: String, onDismiss: () -> Unit) {
+  val currentDismiss by rememberUpdatedState(onDismiss)
+  Spacer(
+    Modifier.fillMaxSize()
+      .pointerInput(Unit) { detectTapGestures { currentDismiss() } }
+      .semantics {
+        contentDescription = label
+        onClick {
+          currentDismiss()
+          true
+        }
+      },
+  )
 }

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,12 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -31,6 +35,7 @@ import androidx.compose.ui.window.Dialog
 import dev.sargunv.ink.internal.LocalEpdSession
 import dev.sargunv.ink.internal.MotionRefreshController
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -123,6 +128,62 @@ class InkThemeBehaviorTest {
     rule.waitForIdle()
     test.advanceBy(1_000)
     assertEquals(listOf("disableRegal", "enableRegal"), test.epd.calls)
+  }
+
+  @Test
+  fun aNonTransientDialogLeavesRegalOn() {
+    var showing by mutableStateOf(true)
+    setInkContent {
+      if (showing) {
+        dev.sargunv.ink.Dialog(onDismissRequest = { showing = false }, transient = false) {
+          Text("Image")
+        }
+      }
+    }
+    rule.onNodeWithText("Image").assertExists()
+    showing = false
+    rule.waitForIdle()
+    test.advanceBy(1_000)
+    assertEquals(emptyList<String>(), test.epd.calls)
+  }
+
+  @Test
+  fun aTallAlertDialogKeepsItsButtonsInTheWindow() {
+    setInkContent {
+      AlertDialog(
+        onDismissRequest = {},
+        confirmButton = { TextButton(onClick = {}) { Text("Add") } },
+        title = { Text("Account") },
+        text = {
+          Column(Modifier.verticalScroll(rememberScrollState())) {
+            repeat(100) { Text("Field $it") }
+          }
+        },
+      )
+    }
+    rule.onNodeWithText("Account").assertIsDisplayed()
+    rule.onNodeWithText("Add").assertIsDisplayed()
+  }
+
+  @Test
+  fun tappingOutsideAnAlertDialogDismissesIt() {
+    var showing by mutableStateOf(true)
+    setInkContent {
+      if (showing) {
+        AlertDialog(
+          onDismissRequest = { showing = false },
+          confirmButton = { TextButton(onClick = {}) { Text("OK") } },
+          text = { Text("Hello") },
+        )
+      }
+    }
+    // A tap on the card itself does not dismiss.
+    rule.onNodeWithText("Hello").performClick()
+    assertTrue(showing)
+    // A tap in the corner of the window, outside the card, does.
+    rule.onNodeWithContentDescription("Close dialog").performTouchInput { click(Offset(2f, 2f)) }
+    rule.waitForIdle()
+    assertFalse(showing)
   }
 
   @Test

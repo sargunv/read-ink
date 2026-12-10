@@ -1,11 +1,9 @@
 package dev.sargunv.ink
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,18 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import dev.sargunv.ink.internal.InkWindow
-import dev.sargunv.ink.internal.StaticDialogWindow
 
 /**
  * Whether a [ModalBottomSheet] is showing. Hoist it to open and close a sheet from elsewhere, for
@@ -137,43 +127,27 @@ public fun ModalBottomSheet(
     sheetState.hide()
     onDismissRequest()
   }
-  val currentDismiss by rememberUpdatedState(dismiss)
-  Dialog(
+  InkDialogWindow(
     onDismissRequest = dismiss,
-    properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    properties = fullScreenDialogProperties(DialogProperties()),
+    transientKind = "sheet",
   ) {
-    StaticDialogWindow()
-    InkWindow(transientKind = "sheet") {
-      val closeLabel = stringResource(R.string.ink_close_sheet)
-      Box(Modifier.fillMaxSize()) {
-        // The tap-to-close area is a sibling under the sheet, not its parent, so taps on the sheet
-        // itself (even on plain text) never reach it.
-        Spacer(
-          Modifier.fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures { currentDismiss() } }
-            .semantics {
-              contentDescription = closeLabel
-              onClick {
-                currentDismiss()
-                true
-              }
-            },
-        )
-        Surface(
-          modifier =
-            modifier
-              .align(Alignment.BottomCenter)
-              .windowInsetsPadding(WindowInsets.statusBars)
-              .padding(top = BottomSheetDefaults.TopMargin)
-              .widthIn(max = BottomSheetDefaults.SheetMaxWidth)
-              .fillMaxWidth(),
-          shape = shape,
-          color = containerColor,
-          contentColor = contentColor,
-          border = border,
-        ) {
-          Column(Modifier.windowInsetsPadding(contentWindowInsets), content = content)
-        }
+    Box(Modifier.fillMaxSize()) {
+      DismissArea(label = stringResource(R.string.ink_close_sheet), onDismiss = dismiss)
+      Surface(
+        modifier =
+          modifier
+            .align(Alignment.BottomCenter)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(top = BottomSheetDefaults.TopMargin)
+            .widthIn(max = BottomSheetDefaults.SheetMaxWidth)
+            .fillMaxWidth(),
+        shape = shape,
+        color = containerColor,
+        contentColor = contentColor,
+        border = border,
+      ) {
+        Column(Modifier.windowInsetsPadding(contentWindowInsets), content = content)
       }
     }
   }

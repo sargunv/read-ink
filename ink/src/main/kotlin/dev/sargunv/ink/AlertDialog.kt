@@ -5,14 +5,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -26,6 +32,9 @@ public object AlertDialogDefaults {
   /** The maximum width of the dialog card. */
   public val MaxWidth: Dp = 560.dp
 
+  /** The least space between the dialog card and the window edges, system bars or keyboard. */
+  public val WindowMargin: Dp = 24.dp
+
   /** The default shape. */
   public val shape: Shape
     @Composable get() = InkTheme.shapes.extraLarge
@@ -38,14 +47,20 @@ public object AlertDialogDefaults {
  * A transient [Dialog] for custom dialog content: no animation or dimmed backdrop, and REGAL off
  * while it is showing, as with Onyx's own dialogs.
  *
- * [content] is placed as is; give it a background and border, for example with a [Surface]. For a
- * full-screen window that is not a prompt, such as an image viewer, use [Dialog] with `transient =
- * false`.
+ * Every dialog has the same width: the window width less [AlertDialogDefaults.WindowMargin] on each
+ * side, up to [AlertDialogDefaults.MaxWidth]. Its height is limited to the space left by the system
+ * bars and the keyboard, less the same margin, so a dialog with a text field stays fully visible
+ * while typing; give tall content a scrollable part that can shrink.
+ *
+ * [content] is placed as is, centered in that space; give it a background and border, for example
+ * with a [Surface]. For a full-screen window that is not a prompt, such as an image viewer, use
+ * [Dialog] with `transient = false`.
  *
  * @param onDismissRequest called when the user asks to close the dialog, by pressing back or
  *   tapping outside of it (see [properties]).
  * @param modifier the [Modifier] for the dialog content.
- * @param properties platform dialog options.
+ * @param properties dialog options. `usePlatformDefaultWidth` and `decorFitsSystemWindows` are
+ *   ignored: the dialog sizes itself as described above.
  * @param content the dialog content.
  */
 @Composable
@@ -55,8 +70,29 @@ public fun BasicAlertDialog(
   properties: DialogProperties = DialogProperties(),
   content: @Composable () -> Unit,
 ) {
-  Dialog(onDismissRequest = onDismissRequest, properties = properties) {
-    Box(modifier) { content() }
+  // The window covers the screen so the dialog can keep clear of the bars and the keyboard itself;
+  // a platform-sized window does not shrink its content to fit when the keyboard opens.
+  InkDialogWindow(
+    onDismissRequest = onDismissRequest,
+    properties = fullScreenDialogProperties(properties),
+    transientKind = "dialog",
+  ) {
+    Box(Modifier.fillMaxSize()) {
+      if (properties.dismissOnClickOutside) {
+        DismissArea(label = stringResource(R.string.ink_close_dialog), onDismiss = onDismissRequest)
+      }
+      Box(
+        Modifier.align(Alignment.Center)
+          .windowInsetsPadding(WindowInsets.safeDrawing)
+          .padding(AlertDialogDefaults.WindowMargin)
+          .widthIn(max = AlertDialogDefaults.MaxWidth)
+          .fillMaxWidth()
+          .then(modifier),
+        propagateMinConstraints = true,
+      ) {
+        content()
+      }
+    }
   }
 }
 
@@ -64,8 +100,9 @@ public fun BasicAlertDialog(
  * A dialog that asks the user to confirm or choose something: a white card with a 2 dp border
  * holding an optional [icon], [title] and [text], and buttons along the bottom.
  *
- * It behaves like [BasicAlertDialog]: no animation, no dimmed backdrop, and REGAL off while
- * showing.
+ * It behaves and is sized like [BasicAlertDialog]: no animation, no dimmed backdrop, REGAL off
+ * while showing, one width for every dialog, and a height that keeps clear of the keyboard, with
+ * [text] shrinking first.
  *
  * @param onDismissRequest called when the user asks to close the dialog.
  * @param confirmButton the button that confirms, usually a [TextButton].
@@ -78,7 +115,7 @@ public fun BasicAlertDialog(
  * @param containerColor the card background.
  * @param contentColor the color for content on the card.
  * @param border the card border.
- * @param properties platform dialog options.
+ * @param properties dialog options; see [BasicAlertDialog].
  */
 @Composable
 public fun AlertDialog(

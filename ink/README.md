@@ -125,6 +125,10 @@ Most behavior is automatic.
   `PullToRefreshBox` pull is not counted as motion. Dialogs, menus and sheets
   install the same connection for their own windows. Programmatic scrolls
   (`scrollToItem`) are not observed; pair them with a full refresh.
+- **Dialogs fit the screen.** Every `AlertDialog` and `BasicAlertDialog` has the
+  same width (the window less 24 dp on each side, up to 560 dp) and keeps 24 dp
+  clear of the system bars and the keyboard; an `AlertDialog`'s `text` shrinks
+  first, so give a tall body a scrollable container.
 - **REGAL off for transient windows.** REGAL is on by default. Like Onyx's own
   dialogs, ink's dialogs, menus and sheets call `disableRegal()` when the first
   one shows and `enableRegal()` shortly after the last one closes.
