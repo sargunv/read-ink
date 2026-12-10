@@ -90,7 +90,8 @@ android {
             )
             signingConfig = signingConfigs.getByName("release")
         }
-        all { signingConfig = signingConfigs.getByName("release") }
+        // Without keystore properties, non-release builds keep AGP's default debug signing.
+        if (!keyProps.isEmpty) all { signingConfig = signingConfigs.getByName("release") }
     }
     applicationVariants.all {
         outputs.all {
