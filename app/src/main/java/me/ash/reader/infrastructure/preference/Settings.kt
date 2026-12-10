@@ -82,5 +82,12 @@ data class Settings(
 
     // Languages
     val languages: LanguagesPreference = LanguagesPreference.default,
+
+    // Read Ink
+    val einkScrollCleanup: EinkScrollCleanupPreference = EinkScrollCleanupPreference.default,
+    val einkFullRefreshEvery: EinkFullRefreshEveryPreference = EinkFullRefreshEveryPreference.default,
+    val einkFlashPopups: EinkFlashPopupsPreference = EinkFlashPopupsPreference.default,
+    val readingHyphenation: ReadingHyphenationPreference = ReadingHyphenationPreference.default,
+    val feedsFeedIcon: FeedsFeedIconPreference = FeedsFeedIconPreference.default,
 )
 

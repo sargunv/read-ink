@@ -140,6 +140,13 @@ class SettingsProvider @Inject constructor(
 
             // Languages
             LocalLanguages provides settings.languages,
+
+            // Read Ink
+            LocalEinkScrollCleanup provides settings.einkScrollCleanup,
+            LocalEinkFullRefreshEvery provides settings.einkFullRefreshEvery,
+            LocalEinkFlashPopups provides settings.einkFlashPopups,
+            LocalReadingHyphenation provides settings.readingHyphenation,
+            LocalFeedsFeedIcon provides settings.feedsFeedIcon,
         ) {
             content()
         }
