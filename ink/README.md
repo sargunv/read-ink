@@ -65,7 +65,8 @@ setContent {
 | `LocalIconStroke`                                            | The bar-size glyph stroke in px, for icon sets.                                                                                                                                                                                                                                               |
 | `LocalContentColor`, `LocalTextStyle`, `ProvideTextStyle`    | Content color and text style propagation. The default style is `type.item`.                                                                                                                                                                                                                   |
 | `InvertedScope(inverted)`                                    | Draws a pressed element's content in paper on ink, without blending.                                                                                                                                                                                                                          |
-| `Text`, `Icon`                                               | Read the theme. `Icon` draws an `ImageVector` at `size.icon` (24 grid units of whole pixels) unless told otherwise.                                                                                                                                                                           |
+| `Text`, `Icon`                                               | Read the theme. `Icon` draws an `ImageVector` at `size.icon` (24 grid units of whole pixels) unless told otherwise, and redraws `InkIcons` glyphs with whole-pixel strokes for the screen's grid.                                                                                             |
+| `InkIcons` (`dev.sargunv.ink.icons`)                         | Paper's 69 glyphs as `ImageVector`s, 1.5-unit stroke on a 24-unit grid. Generated from `tools/icons/svg/` by `tools/icons/generate.py` (see its docstring to add a glyph); don't edit `InkIcons.kt` by hand.                                                                                  |
 
 ## Layout primitives
 
@@ -296,6 +297,9 @@ mise x -- ./gradlew :ink:recordRoborazziDebug --tests '*FoundationsScreenshotTes
 cp design/paper2/png/01-foundations.png ink/build/outputs/roborazzi/paper-foundations.png
 mise x -- ./gradlew :ink:compareRoborazziDebug --tests '*FoundationsScreenshotTest*'
 ```
+
+`IconsScreenshotTest` renders the icon sheet (`paper-icons.png`), to set beside
+`05-icons.png`.
 
 A plain `testDebugUnitTest` composes the screenshot tests but writes nothing.
 Screenshots render the bundled fonts, not a fallback;

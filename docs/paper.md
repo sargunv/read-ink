@@ -737,6 +737,12 @@ Where the `:ink` code differs from the text above, and why:
   and dialog titles at 500.
 - `InkType` also has `headRead` (the read headline) and `codeText` (Source Code
   Pro 15/22); `label` has a 20 sp line height.
+- The icon set is `dev.sargunv.ink.icons.InkIcons`, generated from
+  `ink/tools/icons/svg/`. `Icon` redraws an `InkIcons` glyph for any size that
+  is a whole multiple of 24 px: `LocalIconStroke` at the screen's grid
+  (`k = max(1, round(density))`), `round(1.5 * unitPx)` px at other multiples
+  such as the inline size, shifted half a pixel when the stroke is odd. On the
+  Palma (k = 2, 3 px) the vectors are drawn as built.
 
 ---
 
