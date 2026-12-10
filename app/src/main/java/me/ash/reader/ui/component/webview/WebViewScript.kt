@@ -77,20 +77,13 @@ function setBold(enabled) {
 
 ${if (boldCharacters) "setBold(true);" else ""}
 
-var images = document.querySelectorAll("img");
-
-images.forEach(function(img) {
-    img.onload = function() {
-        img.classList.add("loaded");
-        console.log("Image width:", img.width, "px");
-        if (img.width < 412) {
-            img.classList.add("thin");
-        }
-    };
-
-    img.onerror = function() {
-        console.error("Failed to load image:", img.src);
-    };
+// Read Ink: a tap on the page that is not on a link, an image or a video summons or dismisses the
+// reader's chrome, as on the native renderer.
+document.addEventListener("click", function(event) {
+    var target = event.target;
+    if (target && target.closest && target.closest("a, img, .ink-video, pre, table")) return;
+    var width = Math.max(1, window.innerWidth);
+    window.${JavaScriptInterface.NAME}.onPageTap(event.clientX / width);
 });
 """
 }
