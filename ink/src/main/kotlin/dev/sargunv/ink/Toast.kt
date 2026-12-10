@@ -1,0 +1,226 @@
+package dev.sargunv.ink
+
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.PopupPositionProvider
+import dev.sargunv.ink.internal.PopupWindow
+import dev.sargunv.ink.internal.ToastWindow
+import dev.sargunv.ink.internal.borderPx
+import kotlinx.coroutines.delay
+
+/** Default values for [Toast] and [ToastHost]. */
+public object ToastDefaults {
+  /** 5 seconds, the shortest a toast stays: long enough to read and reach its action. */
+  public const val MinDurationMillis: Long = 5_000
+
+  /** 56 dp, a toast's smallest height. */
+  public val MinHeight: Dp = 56.dp
+
+  /** A toast's message: the interface face at 16/21, regular. */
+  public val messageStyle: TextStyle
+    @Composable get() = InkTheme.type.label.copy(lineHeight = 21.sp)
+}
+
+/**
+ * One message for a [ToastHost], from [ToastHostState.show].
+ *
+ * @property message what happened ("Marked 48 articles as read").
+ * @property actionLabel the text action at the toast's end ("Undo"), or null.
+ * @property onAction called when the action is tapped; the toast then closes.
+ * @property durationMillis how long the toast stays, at least [ToastDefaults.MinDurationMillis].
+ */
+public class ToastData
+internal constructor(
+  public val message: String,
+  public val actionLabel: String?,
+  public val onAction: (() -> Unit)?,
+  public val durationMillis: Long,
+)
+
+/**
+ * The state of a [ToastHost]: which toast it shows, if any. A plain class, so code outside
+ * composition (a view model, a callback) can show a toast: keep one where both can reach it.
+ *
+ * One toast shows at a time. A new toast replaces the current one in place, in one update, rather
+ * than waiting for it to time out. Methods may be called from any thread.
+ */
+@Stable
+public class ToastHostState {
+  /** The toast showing now, or null. */
+  public var current: ToastData? by mutableStateOf(null)
+    private set
+
+  /**
+   * Shows a toast with [message] and, optionally, a text action, replacing any toast showing now.
+   *
+   * @param message what happened.
+   * @param actionLabel the action's label ("Undo"), or null for none.
+   * @param durationMillis how long the toast stays; never less than
+   *   [ToastDefaults.MinDurationMillis].
+   * @param onAction called on the main thread when the action is tapped; the toast then closes.
+   */
+  public fun show(
+    message: String,
+    actionLabel: String? = null,
+    durationMillis: Long = ToastDefaults.MinDurationMillis,
+    onAction: (() -> Unit)? = null,
+  ) {
+    val data =
+      ToastData(
+        message,
+        actionLabel,
+        onAction,
+        durationMillis.coerceAtLeast(ToastDefaults.MinDurationMillis),
+      )
+    onMain { current = data }
+  }
+
+  /** Closes the toast showing now, if any. */
+  public fun dismiss() {
+    onMain { current = null }
+  }
+
+  /** Closes [data] if it is still the toast showing, and leaves a newer one alone. */
+  internal fun dismiss(data: ToastData) {
+    onMain { if (current === data) current = null }
+  }
+
+  private fun onMain(action: () -> Unit) {
+    if (Looper.myLooper() == Looper.getMainLooper()) action() else mainHandler.post(action)
+  }
+
+  private companion object {
+    val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+  }
+}
+
+/**
+ * Shows the toasts of [hostState]: each in its own window exactly the size of the toast,
+ * [InkSpace.popupMargin] from the bottom and sides of the space the system bars and keyboard leave.
+ * A toast appears in one update and leaves in one, after its duration, when its action is tapped,
+ * or when [ToastHostState.dismiss] is called. It never takes focus or blocks the page: touches
+ * around it reach the page as usual.
+ *
+ * Place one `ToastHost` per screen, anywhere in its composition; it takes no space.
+ *
+ * @param hostState the toasts to show.
+ * @param modifier the [Modifier] for each toast's border box.
+ */
+@Composable
+public fun ToastHost(hostState: ToastHostState, modifier: Modifier = Modifier) {
+  val data = hostState.current ?: return
+  LaunchedEffect(data) {
+    delay(data.durationMillis)
+    hostState.dismiss(data)
+  }
+  val density = LocalDensity.current
+  val margin = InkTheme.space.popupMargin
+  val position = remember(density, margin) { BottomToastPosition(density, margin) }
+  PopupWindow(
+    positionProvider = position,
+    properties = ToastWindow,
+    onDismissRequest = null,
+    flashOnShow = LocalPopupPolicy.current.flashOnShow,
+  ) {
+    Toast(
+      message = data.message,
+      modifier = modifier,
+      actionLabel = data.actionLabel,
+      onAction = {
+        data.onAction?.invoke()
+        hostState.dismiss(data)
+      },
+    )
+  }
+}
+
+/**
+ * A toast drawn in place: a bordered strip with a [message] in [ToastDefaults.messageStyle] and an
+ * optional text action at its end. It is as wide as its space less [InkSpace.popupMargin] on each
+ * side, and at least [ToastDefaults.MinHeight] tall. [ToastHost] shows these in their own windows;
+ * use this directly only for a custom host.
+ *
+ * @param message what happened.
+ * @param modifier the [Modifier] for the toast's border box.
+ * @param actionLabel the action's label ("Undo"), or null for none.
+ * @param onAction called when the action is tapped.
+ */
+@Composable
+public fun Toast(
+  message: String,
+  modifier: Modifier = Modifier,
+  actionLabel: String? = null,
+  onAction: () -> Unit = {},
+) {
+  val colors = InkTheme.colors
+  val stroke = InkTheme.stroke
+  Row(
+    modifier
+      .popupWidth(InkTheme.space.popupMargin, DialogDefaults.MaxWidth)
+      .borderPx(stroke.rulePx, colors.ink, colors.paper)
+      .padding(stroke.rule)
+      .pixelSnap(ToastDefaults.MinHeight - stroke.rule * 2)
+      .padding(start = 20.dp, top = 4.dp, end = 8.dp, bottom = 4.dp)
+      .semantics { liveRegion = LiveRegionMode.Polite },
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(message, Modifier.weight(1f), style = ToastDefaults.messageStyle)
+    if (actionLabel != null) {
+      TextAction(onClick = onAction) { Text(actionLabel) }
+    }
+  }
+}
+
+/** Places a toast [margin] above the bottom of the visible space, centred between its sides. */
+internal class BottomToastPosition(private val density: Density, private val margin: Dp) :
+  PopupPositionProvider {
+  override fun calculatePosition(
+    anchorBounds: IntRect,
+    windowSize: IntSize,
+    layoutDirection: LayoutDirection,
+    popupContentSize: IntSize,
+  ): IntOffset {
+    val marginPx = with(density) { margin.roundToPx() }
+    return IntOffset(
+      maxOf(0, (windowSize.width - popupContentSize.width) / 2),
+      maxOf(0, windowSize.height - marginPx - popupContentSize.height),
+    )
+  }
+}
+
+@Preview(widthDp = 440)
+@Composable
+private fun ToastPreview() {
+  InkTheme {
+    Box(Modifier.background(InkTheme.colors.paper).padding(vertical = 16.dp)) {
+      Toast("Marked 48 articles as read", actionLabel = "Undo")
+    }
+  }
+}
