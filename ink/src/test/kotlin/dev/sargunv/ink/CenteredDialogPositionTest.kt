@@ -1,0 +1,67 @@
+package dev.sargunv.ink
+
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** A dialog is centred on the page, then moved up to the nearest row boundary. */
+class CenteredDialogPositionTest {
+  private val window = IntSize(824, 1648)
+  private val dialog = IntSize(764, 600)
+  private val anchor = IntRect(0, 0, 0, 0)
+
+  private fun rows(vararg tops: Int, bottom: Int): RowBoundaries =
+    RowBoundaries().apply {
+      val edges = tops.toList() + bottom
+      edges.zipWithNext().forEachIndexed { i, (top, end) -> update("row$i", top, end) }
+    }
+
+  private fun place(rows: RowBoundaries?, size: IntSize = dialog, window: IntSize = this.window) =
+    CenteredDialogPosition(rows).calculatePosition(anchor, window, LayoutDirection.Ltr, size)
+
+  @Test
+  fun withoutRowsTheDialogIsCentred() {
+    // (1648 - 600) / 2 = 524; (824 - 764) / 2 = 30, the 16 dp margin.
+    assertEquals(IntOffset(30, 524), place(null))
+    assertEquals(IntOffset(30, 524), place(RowBoundaries()))
+  }
+
+  @Test
+  fun theTopMovesUpToTheRowItWouldCut() {
+    // Rows at 240..345, 345..450, 450..555, ...: the centre (524) cuts the third row.
+    val page = rows(240, 345, 450, 555, 660, bottom = 765)
+    assertEquals(IntOffset(30, 450), place(page))
+  }
+
+  @Test
+  fun aTopOnABoundaryStays() {
+    val page = rows(240, 524, bottom = 700)
+    assertEquals(524, place(page).y)
+  }
+
+  @Test
+  fun aTopBetweenRowsStays() {
+    // Rows that leave a gap at the centre (a section heading's space above it, for instance).
+    val page =
+      RowBoundaries().apply {
+        update("a", 300, 500)
+        update("b", 540, 700)
+      }
+    assertEquals(524, place(page).y)
+  }
+
+  @Test
+  fun withTheKeyboardUpTheSameRuleAppliesAboveIt() {
+    // The keyboard leaves 900 px: centre (900 - 600) / 2 = 150, inside the row 105..210.
+    val page = rows(0, 105, 210, 315, bottom = 420)
+    assertEquals(IntOffset(30, 105), place(page, window = IntSize(824, 900)))
+  }
+
+  @Test
+  fun aDialogTallerThanTheSpaceStartsAtItsTop() {
+    assertEquals(0, place(null, size = IntSize(764, 1700)).y)
+  }
+}
