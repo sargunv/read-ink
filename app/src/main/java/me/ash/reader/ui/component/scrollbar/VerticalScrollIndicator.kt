@@ -20,14 +20,14 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.InkTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 private val ThumbColor
-    @Composable get() = InkTheme.colors.outlineVariant
+    @Composable get() = InkTheme.colors.line
 
 @Composable
 fun Modifier.drawVerticalScrollIndicator(scrollState: ScrollState): Modifier {

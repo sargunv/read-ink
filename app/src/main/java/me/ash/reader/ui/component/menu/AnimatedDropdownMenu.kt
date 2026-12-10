@@ -10,11 +10,12 @@ import androidx.compose.ui.window.PopupProperties
 import dev.sargunv.ink.legacy.DropdownMenu
 
 /**
- * A dropdown menu centered horizontally on [offset] within its anchor, below the anchor when it
- * fits and above it otherwise.
+ * A legacy dropdown menu centered horizontally on [offset] within its anchor, below the anchor when
+ * it fits and above it otherwise. It does not animate.
  *
- * Despite the upstream name, the menu does not animate: on e-ink it appears and disappears
- * instantly, as ink's [DropdownMenu] does.
+ * Paper's long-press menu hangs from the pressed row's inverted block instead: use
+ * [LongPressMenuBox] (with ink's `MenuItem`s) in ported screens. This goes with the legacy
+ * components.
  *
  * @param expanded whether the menu is expanded or not
  * @param onDismissRequest called when the user requests to dismiss the menu, such as by tapping

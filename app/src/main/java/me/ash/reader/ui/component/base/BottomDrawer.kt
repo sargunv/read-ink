@@ -13,9 +13,12 @@ import dev.sargunv.ink.legacy.SheetState
 import dev.sargunv.ink.legacy.rememberModalBottomSheetState
 
 /**
- * A bottom sheet shown while [drawerState] is visible, above [content]. Open and close it with
- * [SheetState.show] and [SheetState.hide]. It appears at full height instantly and closes when the
- * user taps outside of it or presses back.
+ * A legacy bottom sheet shown while [drawerState] is visible, above [content].
+ *
+ * Paper has no sheets: options for one thing are a long-press menu
+ * ([me.ash.reader.ui.component.menu.LongPressMenuBox]) and, for anything with switches, a page
+ * (the feed and group settings pages). Do not use it in ported screens; it goes with the legacy
+ * components.
  */
 @Composable
 fun BottomDrawer(

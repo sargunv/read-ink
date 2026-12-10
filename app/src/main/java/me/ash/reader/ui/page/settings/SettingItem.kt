@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -29,23 +27,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import dev.sargunv.ink.legacy.Icon
-import dev.sargunv.ink.legacy.InkTheme
-import dev.sargunv.ink.legacy.RadioButton
-import dev.sargunv.ink.legacy.Surface
-import dev.sargunv.ink.legacy.Text
-import dev.sargunv.ink.legacy.VerticalDivider
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Radio
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.pixelSnap
 
 /**
  * The press source of the enclosing [SettingItem] when its action is not separated, so the action
@@ -80,22 +79,37 @@ fun ReportSettingItemState(role: Role, checked: Boolean) {
     DisposableEffect(state) { onDispose { state.role = null } }
 }
 
-/** A radio button that only displays [selected], for a [SettingItem] whose row selects it. */
+/** A radio that only displays [selected], for a [SettingItem] whose row selects it. */
 @Composable
 fun SettingItemRadioButton(selected: Boolean, modifier: Modifier = Modifier) {
     ReportSettingItemState(Role.RadioButton, selected)
-    RadioButton(selected = selected, onClick = null, modifier = modifier)
+    Radio(selected = selected, onClick = null, modifier = modifier)
 }
 
+/**
+ * A settings row in Paper's style with any [action] at its end: the title in Source Sans 17/600, the
+ * [desc] under it in `ink2`, and a hairline under the row (12 dp past the gutter on both sides);
+ * the whole row (within the rule extent) inverts while pressed. [icon] and [iconPainter] are
+ * ignored: Paper's rows have no leading icons.
+ *
+ * Prefer ink's `SettingsRow(title, onClick, description = ..., end = SettingsRowEnd.Switch(on))`
+ * in ported pages: it has the exact heights and ends (chevron, value, switch, check, radio) and a
+ * disabled reason. For a value with a menu, use [me.ash.reader.ui.component.base.ChoiceMenuRow].
+ * This row stays for actions SettingsRow has no end for.
+ *
+ * @param showHairline whether to draw the hairline under the row; pass false for the last row of a
+ *   section and between the options of one choice.
+ */
 @Composable
 fun SettingItem(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     title: String,
     desc: String? = null,
-    icon: ImageVector? = null,
-    iconPainter: Painter? = null,
+    @Suppress("UNUSED_PARAMETER") icon: ImageVector? = null,
+    @Suppress("UNUSED_PARAMETER") iconPainter: Painter? = null,
     separatedActions: Boolean = false,
+    showHairline: Boolean = true,
     onClick: () -> Unit,
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -104,12 +118,29 @@ fun SettingItem(
     val actionRole = actionState.role
     val actionChecked = actionState.checked
     val colors = InkTheme.colors
-    // E-ink: a disabled row is drawn in the disabled gray rather than faded with alpha.
-    val titleColor = if (enabled) colors.onSurface else colors.disabled
-    val secondaryColor = if (enabled) colors.onSurfaceVariant else colors.disabled
+    val sizes = InkTheme.size
+    val space = InkTheme.space
+    // The text sits on the gutter: the gutter less the rule overhang, in whole pixels, so the two
+    // roundings don't add up to a pixel more than other rows.
+    val inset = with(LocalDensity.current) {
+        (space.gutter.roundToPx() - space.ruleOverhang.roundToPx()).toDp()
+    }
 
-    Surface(
+    val line = colors.line
+    val hairlinePx = InkTheme.stroke.hairlinePx
+    Row(
         modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = space.ruleOverhang)
+            .drawBehind {
+                if (showHairline) {
+                    drawRect(
+                        color = line,
+                        topLeft = Offset(0f, size.height - hairlinePx),
+                        size = Size(size.width, hairlinePx.toFloat()),
+                    )
+                }
+            }
             .clickable(enabled = enabled, interactionSource = interactionSource) { onClick() }
             .semantics {
                 when (actionRole) {
@@ -123,65 +154,37 @@ fun SettingItem(
                     }
                     else -> {}
                 }
-            },
-        color = Color.Transparent,
+            }
+            .pixelSnap(if (desc == null) sizes.settingsRow else sizes.settingsRowTwoLine)
+            .padding(start = inset, end = inset, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp, 16.dp, 16.dp, 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (icon != null) {
-                Icon(
-                    modifier = Modifier.padding(end = 24.dp),
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = secondaryColor,
-                )
-            } else {
-                iconPainter?.let {
-                    Icon(
-                        modifier = Modifier
-                            .padding(end = 24.dp)
-                            .size(24.dp),
-                        painter = it,
-                        contentDescription = title,
-                        tint = secondaryColor,
-                    )
-                }
-            }
-            Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                maxLines = if (desc == null) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+                color = if (enabled) colors.ink else colors.ink2,
+                style = InkTheme.type.rowTitle,
+            )
+            desc?.let {
                 Text(
-                    text = title,
-                    maxLines = if (desc == null) 2 else 1,
-                    color = titleColor,
-                    style = InkTheme.typography.titleLarge.copy(fontSize = 20.sp)
+                    text = it,
+                    modifier = Modifier.padding(top = 2.dp),
+                    color = colors.ink2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    style = InkTheme.type.meta,
                 )
-                desc?.let {
-                    Text(
-                        text = it,
-                        color = secondaryColor,
-                        maxLines = 1,
-                        style = InkTheme.typography.bodyMedium,
-                    )
-                }
             }
-            action?.let {
-                if (separatedActions) {
-                    VerticalDivider(
-                        modifier = Modifier
-                            .padding(start = 16.dp)
-                            .height(32.dp),
-                    )
-                }
-                CompositionLocalProvider(
-                    LocalInteractionSources provides if (separatedActions) null else interactionSource,
-                    LocalSettingItemActionState provides if (separatedActions) null else actionState,
-                ) {
-                    Box(Modifier.padding(start = 16.dp)) {
-                        it()
-                    }
+        }
+        action?.let {
+            CompositionLocalProvider(
+                LocalInteractionSources provides if (separatedActions) null else interactionSource,
+                LocalSettingItemActionState provides if (separatedActions) null else actionState,
+            ) {
+                Box(Modifier.padding(start = 16.dp)) {
+                    it()
                 }
             }
         }

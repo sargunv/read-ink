@@ -10,7 +10,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
 import coil.compose.rememberAsyncImagePainter
 import com.caverock.androidsvg.SVG
-import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.InkTheme
 import me.ash.reader.ui.svg.parseDynamicColor
 
 /** An SVG illustration recolored to the gray levels of the current theme. */
@@ -20,7 +20,7 @@ fun DynamicSVGImage(
     svgImageString: String,
     contentDescription: String,
 ) {
-    val useDarkTheme = InkTheme.colors.isDark
+    val useDarkTheme = !InkTheme.colors.isLight
     var size by remember { mutableStateOf(IntSize.Zero) }
     val pic by
         remember(useDarkTheme, size) {

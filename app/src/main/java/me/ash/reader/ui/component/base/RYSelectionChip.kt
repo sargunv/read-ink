@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,8 +19,13 @@ import dev.sargunv.ink.legacy.FilterChip
 import dev.sargunv.ink.legacy.FilterChipDefaults
 import dev.sargunv.ink.legacy.Icon
 import dev.sargunv.ink.legacy.Text
+import dev.sargunv.ink.icons.InkIcons
 
-/** A filter chip; [selectedIcon] appears instantly while [selected]. */
+/**
+ * A legacy filter chip. Paper has no chips: a choice among groups is a value row's menu
+ * ([ChoiceMenuRow] or [ValueMenuRow]), and an on/off option is a switch row. Do not use it in
+ * ported screens; it goes with the legacy components.
+ */
 @Composable
 fun RYSelectionChip(
     content: String,
@@ -34,7 +37,7 @@ fun RYSelectionChip(
     selectedIcon: @Composable (() -> Unit)? = {
         Icon(
             modifier = Modifier.size(FilterChipDefaults.IconSize),
-            imageVector = Icons.Rounded.Check,
+            imageVector = InkIcons.Check,
             contentDescription = null,
         )
     },

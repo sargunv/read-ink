@@ -17,11 +17,16 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import coil.size.Scale
 import coil.size.Size
-import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.InkTheme
 import me.ash.reader.ui.ext.extractDomain
 
 val SIZE_1000 = Size(1000, 1000)
 
+/**
+ * An image loaded from [data] that appears at once (no crossfade), on Paper's `wash` until it
+ * loads, so its slot is reserved. Pass [colorFilter] to draw it as Paper draws photos, for example
+ * `ArticleRowDefaults.thumbnailColorFilter(InkTheme.colors)` (grayscale contrast, dimmed in dark).
+ */
 @Composable
 fun RYAsyncImage(
     modifier: Modifier = Modifier,
@@ -33,6 +38,7 @@ fun RYAsyncImage(
     contentDescription: String? = null,
     @DrawableRes placeholder: Int? = null,
     @DrawableRes error: Int? = null,
+    colorFilter: ColorFilter? = null,
 ) {
     val painter =
         rememberAsyncImagePainter(
@@ -60,7 +66,8 @@ fun RYAsyncImage(
         painter = painter,
         contentDescription = contentDescription,
         contentScale = contentScale,
-        modifier = modifier.background(InkTheme.colors.surfaceVariant),
+        colorFilter = colorFilter,
+        modifier = modifier.background(InkTheme.colors.wash),
     )
 
     //    coil.compose.AsyncImage(
