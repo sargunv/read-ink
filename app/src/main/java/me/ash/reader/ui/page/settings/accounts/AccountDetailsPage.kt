@@ -5,8 +5,6 @@ import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -17,20 +15,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.PersonOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +36,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.RadioButton
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextButton
 import java.util.Date
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.KeepArchivedPreference
@@ -71,9 +67,7 @@ import me.ash.reader.ui.ext.showToastLong
 import me.ash.reader.ui.ext.toString
 import me.ash.reader.ui.page.settings.SettingItem
 import me.ash.reader.ui.page.settings.accounts.connection.AccountConnection
-import me.ash.reader.ui.theme.palette.onLight
 
-@OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AccountDetailsPage(
     viewModel: AccountViewModel,
@@ -112,13 +106,12 @@ fun AccountDetailsPage(
         }
 
     RYScaffold(
-        containerColor =
-            MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = InkTheme.colors.background,
         navigationIcon = {
             FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = InkTheme.colors.onSurface,
                 onClick = onBack,
             )
         },
@@ -130,12 +123,6 @@ fun AccountDetailsPage(
                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                     navigateToFeeds()
                 },
-                shapes = ButtonDefaults.shapes(),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryFixedDim,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryFixedVariant,
-                    ),
             ) {
                 Text(stringResource(R.string.done))
             }
@@ -409,7 +396,7 @@ fun AccountDetailsPage(
                 text = stringResource(R.string.export_as_opml),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleLarge,
+                style = InkTheme.typography.titleLarge,
             )
         },
         text = {
@@ -436,20 +423,25 @@ fun AccountDetailsPage(
                 ) { option ->
                     Row(
                         modifier =
-                            Modifier.fillMaxWidth().clip(CircleShape).clickable {
-                                option.onClick()
-                            },
+                            Modifier.fillMaxWidth()
+                                .clip(InkTheme.shapes.small)
+                                .selectable(selected = option.selected) { option.onClick() }
+                                .padding(vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = option.selected, onClick = { option.onClick() })
+                        RadioButton(
+                            selected = option.selected,
+                            onClick = null,
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                        )
                         Text(
                             modifier = Modifier.padding(start = 6.dp),
                             text = option.text,
                             style =
-                                MaterialTheme.typography.bodyLarge
+                                InkTheme.typography.bodyLarge
                                     .copy(baselineShift = BaselineShift.None)
                                     .merge(other = option.style),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = InkTheme.colors.onSurface,
                         )
                     }
                 }

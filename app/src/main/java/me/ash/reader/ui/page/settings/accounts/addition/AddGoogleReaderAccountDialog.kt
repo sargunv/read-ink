@@ -11,14 +11,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.RssFeed
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,6 +27,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.LoadingIndicator
+import dev.sargunv.ink.LocalInkDisplay
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextButton
+import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.domain.model.account.Account
 import me.ash.reader.domain.model.account.AccountType
@@ -54,6 +56,8 @@ fun AddGoogleReaderAccountDialog(
     val focusManager = LocalFocusManager.current
     val uiState = viewModel.additionUiState.collectAsStateValue()
     val accountUiState = accountViewModel.accountUiState.collectAsStateValue()
+    val scope = rememberCoroutineScope()
+    val inkDisplay = LocalInkDisplay.current
 
     var googleReaderServerUrl by rememberSaveable { mutableStateOf("") }
     var googleReaderUsername by rememberSaveable { mutableStateOf("") }
@@ -71,10 +75,7 @@ fun AddGoogleReaderAccountDialog(
         },
         icon = {
             if (accountUiState.isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                LoadingIndicator(modifier = Modifier.size(24.dp))
             } else {
                 Icon(
                     modifier = Modifier.size(24.dp),
@@ -165,14 +166,20 @@ fun AddGoogleReaderAccountDialog(
                         if (account == null) {
                             context.showToast(exception?.message ?: "Not valid credentials")
                         } else {
-                            viewModel.hideAddGoogleReaderAccountDialog()
-                            onBack()
-                            onNavigateToAccountDetails(account.id!!)
+                            // E-ink: let the panel finish drawing before the dialog goes away.
+                            scope.launch {
+                                inkDisplay.awaitUpdateFinished()
+                                viewModel.hideAddGoogleReaderAccountDialog()
+                                onBack()
+                                onNavigateToAccountDetails(account.id!!)
+                            }
                         }
                     }
                 },
             ) {
-                Text(stringResource(R.string.add))
+                Text(
+                    stringResource(if (accountUiState.isLoading) R.string.loading else R.string.add)
+                )
             }
         },
         dismissButton = {

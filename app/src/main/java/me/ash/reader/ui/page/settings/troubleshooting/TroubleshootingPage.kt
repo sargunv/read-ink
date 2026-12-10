@@ -22,13 +22,6 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ReportGmailerrorred
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +41,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.work.WorkInfo
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextButton
 import java.util.Date
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -68,9 +66,7 @@ import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.ext.toString
 import me.ash.reader.ui.page.settings.SettingItem
-import me.ash.reader.ui.theme.palette.onLight
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel = hiltViewModel()) {
     val context = LocalContext.current
@@ -116,13 +112,12 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
             .collectAsStateValue(emptyList())
 
     RYScaffold(
-        containerColor =
-            MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = InkTheme.colors.background,
         navigationIcon = {
             FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = InkTheme.colors.onSurface,
                 onClick = onBack,
             )
         },
@@ -197,7 +192,6 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                                 syncLogList.clear()
                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
                             },
-                            shapes = ButtonDefaults.shapes(),
                         ) {
                             Text(stringResource(R.string.clear))
                         }
@@ -254,7 +248,6 @@ private fun preferenceFileLauncher(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WorkInfo(
     tags: Set<String>,
@@ -264,10 +257,10 @@ fun WorkInfo(
 ) {
     val date = remember(nextScheduledMillis) { Date(nextScheduledMillis) }
     Column(modifier = modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Text(tags.toString(), style = MaterialTheme.typography.bodyLarge)
-        Text(state.toString(), style = MaterialTheme.typography.bodySmall)
+        Text(tags.toString(), style = InkTheme.typography.bodyLarge)
+        Text(state.toString(), style = InkTheme.typography.bodySmall)
         if (tags.contains(PERIODIC_WORK_TAG) && state != WorkInfo.State.FAILED) {
-            Text("Next scheduled time: $date", style = MaterialTheme.typography.bodySmall)
+            Text("Next scheduled time: $date", style = InkTheme.typography.bodySmall)
         }
     }
 }
@@ -289,10 +282,10 @@ fun SyncLogItem(log: Log, modifier: Modifier = Modifier) {
                 }
                 .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
-        Text(log.fileName, style = MaterialTheme.typography.titleMedium)
+        Text(log.fileName, style = InkTheme.typography.titleMedium)
         Text(
             log.content,
-            style = MaterialTheme.typography.bodySmall,
+            style = InkTheme.typography.bodySmall,
             maxLines = 5,
             overflow = TextOverflow.Ellipsis,
         )

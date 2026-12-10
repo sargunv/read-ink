@@ -12,12 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.LoadingIndicator
+import dev.sargunv.ink.LocalInkDisplay
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextButton
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.domain.model.account.Account
@@ -61,6 +60,7 @@ fun AddFreshRSSAccountDialog(
     val uiState = viewModel.additionUiState.collectAsStateValue()
     val accountUiState = accountViewModel.accountUiState.collectAsStateValue()
     val scope = rememberCoroutineScope()
+    val inkDisplay = LocalInkDisplay.current
 
     var freshRSSServerUrl by rememberSaveable { mutableStateOf("") }
     var freshRSSUsername by rememberSaveable { mutableStateOf("") }
@@ -78,11 +78,7 @@ fun AddFreshRSSAccountDialog(
         },
         icon = {
             if (accountUiState.isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .size(24.dp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                LoadingIndicator(modifier = Modifier.size(24.dp))
             } else {
                 Icon(
                     modifier = Modifier.size(24.dp),
@@ -171,14 +167,20 @@ fun AddFreshRSSAccountDialog(
                         if (account == null) {
                             context.showToast(exception?.message ?: "Not valid credentials")
                         } else {
-                            viewModel.hideAddFreshRSSAccountDialog()
-                            onBack()
-                            onNavigateToAccountDetails(account.id!!)
+                            // E-ink: let the panel finish drawing before the dialog goes away.
+                            scope.launch {
+                                inkDisplay.awaitUpdateFinished()
+                                viewModel.hideAddFreshRSSAccountDialog()
+                                onBack()
+                                onNavigateToAccountDetails(account.id!!)
+                            }
                         }
                     }
                 }
             ) {
-                Text(stringResource(R.string.add))
+                Text(
+                    stringResource(if (accountUiState.isLoading) R.string.loading else R.string.add)
+                )
             }
         },
         dismissButton = {
