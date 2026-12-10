@@ -284,22 +284,32 @@ Composables can be rendered to PNG on the JVM at the BOOX Palma's exact size and
 density (824x1648 px, density 1.875), with
 [Roborazzi](https://github.com/takahirom/roborazzi) on Robolectric's native
 graphics, and compared with Paper's mockups (`design/paper2/png`, rendered at
-the same size). Write a test like `screenshot/FoundationsScreenshotTest.kt`,
-which uses `capturePalma(name) { ... }` from `screenshot/Palma.kt`, then:
+the same size). Write a test like `screenshot/GalleryScreenshotTest.kt`, which
+uses `capturePalma(name) { ... }` from `screenshot/Palma.kt` and the sheet
+scaffolding in `screenshot/Sheet.kt`, then:
 
 ```sh
 # Render every screenshot test to ink/build/outputs/roborazzi/<name>.png
 mise x -- ./gradlew :ink:recordRoborazziDebug
 # One test class
-mise x -- ./gradlew :ink:recordRoborazziDebug --tests '*FoundationsScreenshotTest*'
+mise x -- ./gradlew :ink:recordRoborazziDebug --tests '*GalleryScreenshotTest*'
 # Diff against a mockup: put it where the screenshot goes, then compare.
 # Writes <name>_compare.png (reference | new | diff) next to it.
-cp design/paper2/png/01-foundations.png ink/build/outputs/roborazzi/paper-foundations.png
-mise x -- ./gradlew :ink:compareRoborazziDebug --tests '*FoundationsScreenshotTest*'
+cp design/paper2/png/01-foundations.png ink/build/outputs/roborazzi/paper-gallery-01-foundations.png
+mise x -- ./gradlew :ink:compareRoborazziDebug --tests '*GalleryScreenshotTest*'
 ```
 
-`IconsScreenshotTest` renders the icon sheet (`paper-icons.png`), to set beside
-`05-icons.png`.
+The gallery (`GalleryScreenshotTest`) renders Paper's four component sheets from
+the real components, `paper-gallery-01-foundations.png` to
+`paper-gallery-04-popups.png` (each with a `-dark` variant), beside
+`01-foundations.png` to `04-popups.png`, and the feeds home in light and dark
+(`paper-gallery-06-feeds.png`, `paper-gallery-15-feeds-dark.png`) beside
+`06-feeds.png` and `15-feeds-dark.png`. `IconsScreenshotTest` renders the icon
+sheet (`paper-icons.png`), to set beside `05-icons.png`.
+`PopupScreensScreenshotTest` captures popups in their own windows over a page
+(`paper-screen-*.png`, beside 09, 10, 11 and 14); the bars, rows and states
+tests render their families' other screens. App-like compositions shared by
+these tests are in `screenshot/Screens.kt`.
 
 A plain `testDebugUnitTest` composes the screenshot tests but writes nothing.
 Screenshots render the bundled fonts, not a fallback;

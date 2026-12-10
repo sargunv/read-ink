@@ -1,23 +1,19 @@
 package dev.sargunv.ink.screenshot
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,28 +21,27 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import dev.sargunv.ink.Icon
+import dev.sargunv.ink.IconButton
 import dev.sargunv.ink.InkColors
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.InlineLink
-import dev.sargunv.ink.InvertedScope
 import dev.sargunv.ink.Menu
 import dev.sargunv.ink.MenuAnchor
 import dev.sargunv.ink.MenuDivider
 import dev.sargunv.ink.MenuItem
 import dev.sargunv.ink.MenuItemEnd
 import dev.sargunv.ink.MenuLabel
-import dev.sargunv.ink.Text
+import dev.sargunv.ink.SectionHeading
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.TextDialog
+import dev.sargunv.ink.TextField
+import dev.sargunv.ink.TopBar
 import dev.sargunv.ink.icons.InkIcons
-import dev.sargunv.ink.invertedBlock
 import dev.sargunv.ink.lightInk
-import dev.sargunv.ink.pixelSnap
-import dev.sargunv.ink.rowBoundary
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,8 +52,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Popups in their own windows over a page, captured as the whole screen (every window), like
  * `design/paper2/png/09-menu.png`, `10-dialog-subscribe.png`, `11-choice-menu.png` and
- * `14-feed-actions.png`. The pages are stand-ins drawn here, since the rows and bars are other
- * components; the popups and their placement are the real thing.
+ * `14-feed-actions.png`. The pages behind are built from the real bars and rows too (only Boox's
+ * status bar is a stand-in).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -87,8 +82,8 @@ class PopupScreensScreenshotTest {
   fun choiceMenu() =
     rule.captureScreen("paper-screen-choice-menu") {
       Column {
-        StatusBar()
-        PageBar("Sync")
+        StatusBarStandIn()
+        TopBar(title = "Sync", navigationIcon = { Back() }, windowInsets = NoInsets)
         val intervals =
           listOf(
             "Manually",
@@ -98,8 +93,19 @@ class PopupScreensScreenshotTest {
             "Every 6 hours",
             "Once a day",
           )
-        SettingsRow("Sync interval", value = "Every hour", height = 56.dp) {
-          Menu(expanded = true, onDismissRequest = {}, anchor = MenuAnchor.BelowValueRowAtRuleEnd) {
+        Box {
+          SettingsRow(
+            "Sync interval",
+            onClick = {},
+            end = SettingsRowEnd.Value("Every hour"),
+            minHeight = 56.dp,
+          )
+          Menu(
+            expanded = true,
+            onDismissRequest = {},
+            anchor = MenuAnchor.BelowValueRowAtRuleEnd,
+            modifier = Modifier.width(240.dp),
+          ) {
             intervals.forEach {
               MenuItem(it, onClick = {}, end = if (it == "Every hour") MenuItemEnd.Check else null)
             }
@@ -107,13 +113,43 @@ class PopupScreensScreenshotTest {
         }
         SettingsRow(
           "Sync on start",
+          onClick = {},
           description = "Check feeds each time the app opens",
-          height = 74.dp,
+          minHeight = 74.dp,
+          end = SettingsRowEnd.Switch(true),
         )
-        SettingsRow("Only on Wi-Fi", height = 56.dp)
-        SettingsRow("Only while charging", height = 56.dp)
-        SettingsRow("Keep read articles", value = "1 month", height = 56.dp)
-        SettingsRow("Download images", value = "On Wi-Fi", height = 56.dp)
+        SettingsRow(
+          "Only on Wi-Fi",
+          onClick = {},
+          end = SettingsRowEnd.Switch(true),
+          minHeight = 56.dp,
+        )
+        SettingsRow(
+          "Only while charging",
+          onClick = {},
+          end = SettingsRowEnd.Switch(false),
+          minHeight = 56.dp,
+        )
+        SectionHeading("Storage")
+        SettingsRow(
+          "Keep read articles",
+          onClick = {},
+          end = SettingsRowEnd.Value("1 month"),
+          minHeight = 56.dp,
+        )
+        SettingsRow(
+          "Download images",
+          onClick = {},
+          end = SettingsRowEnd.Value("On Wi-Fi"),
+          minHeight = 56.dp,
+        )
+        SettingsRow(
+          "Clear cached pages",
+          onClick = {},
+          description = "48 MB of full-text pages and images",
+          end = SettingsRowEnd.Chevron,
+          showHairline = false,
+        )
       }
     }
 
@@ -121,14 +157,35 @@ class PopupScreensScreenshotTest {
   fun overflowMenu() =
     rule.captureScreen("paper-screen-overflow-menu") {
       Column {
-        StatusBar()
+        StatusBarStandIn()
+        // The menu hangs from the tabs' rule: it is called from the column that ends there.
         Column {
-          PageBar("Technology", rule = false)
-          Tabs()
-          Menu(expanded = true, onDismissRequest = {}, anchor = MenuAnchor.BelowTabsAtEnd) {
+          TopBar(
+            title = "Technology",
+            navigationIcon = { Back() },
+            actions = {
+              IconButton(onClick = {}, icon = InkIcons.Search, contentDescription = "Search")
+              IconButton(onClick = {}, icon = InkIcons.More, contentDescription = "More options")
+            },
+            rule = false,
+            windowInsets = NoInsets,
+          )
+          ListTabs()
+          // The mockup sets this menu 256 dp wide by hand; by default it fits its longest item.
+          Menu(
+            expanded = true,
+            onDismissRequest = {},
+            anchor = MenuAnchor.BelowTabsAtEnd,
+            modifier = Modifier.width(256.dp),
+          ) {
             MenuLabel("Mark as read")
             MenuItem("All", onClick = {}, end = MenuItemEnd.Count(61))
-            MenuItem("Older than a day", onClick = {}, end = MenuItemEnd.Count(48))
+            MenuItem(
+              "Older than a day",
+              onClick = {},
+              end = MenuItemEnd.Count(48),
+              interactionSource = pressed(),
+            )
             MenuItem("Older than a week", onClick = {}, end = MenuItemEnd.Count(12))
             MenuDivider()
             MenuItem("Newest first", onClick = {}, end = MenuItemEnd.Check)
@@ -138,26 +195,23 @@ class PopupScreensScreenshotTest {
             MenuItem("Refresh screen", onClick = {})
           }
         }
-        repeat(6) { ArticleStandIn(it) }
+        ArticleList()
       }
     }
 
   @Test
   fun feedActions() =
     rule.captureScreen("paper-screen-feed-actions") {
-      Column {
-        StatusBar()
-        Feeds(pressed = "The Verge") {
-          Menu(
-            expanded = true,
-            onDismissRequest = {},
-            anchor = MenuAnchor.BelowRowAtBlockStart(blockStart = 44.dp),
-          ) {
-            listOf("Rename…", "Move to group…", "Edit address…", "Clear articles…", "Unsubscribe…")
-              .forEach { MenuItem(it, onClick = {}) }
-            MenuDivider()
-            MenuItem("Feed settings", onClick = {})
-          }
+      FeedsHome(pressed = "The Verge") {
+        Menu(
+          expanded = true,
+          onDismissRequest = {},
+          anchor = MenuAnchor.BelowRowAtBlockStart(blockStart = 44.dp),
+        ) {
+          listOf("Rename…", "Move to group…", "Edit address…", "Clear articles…", "Unsubscribe…")
+            .forEach { MenuItem(it, onClick = {}) }
+          MenuDivider()
+          MenuItem("Feed settings", onClick = {})
         }
       }
     }
@@ -165,10 +219,7 @@ class PopupScreensScreenshotTest {
   @Test
   fun subscribeDialog() =
     rule.captureScreen("paper-screen-subscribe") {
-      Column {
-        StatusBar()
-        Feeds(pressed = null)
-      }
+      FeedsHome()
       TextDialog(
         onDismissRequest = {},
         title = "Subscribe",
@@ -185,213 +236,17 @@ class PopupScreensScreenshotTest {
           )
         },
       ) {
-        FieldStandIn("theverge.com")
-      }
-    }
-}
-
-// Stand-ins for the page behind the popups. Rows register their boundaries, as Paper's rows do.
-
-@Composable
-private fun StatusBar() {
-  Box(Modifier.fillMaxWidth().height(24.dp))
-}
-
-@Composable
-private fun PageBar(title: String, rule: Boolean = true) {
-  val colors = InkTheme.colors
-  val rulePx = InkTheme.stroke.rulePx
-  Row(
-    Modifier.fillMaxWidth()
-      .height(56.dp)
-      .rowBoundary()
-      .drawBehind {
-        if (rule) {
-          drawRect(
-            colors.rule,
-            Offset(0f, size.height - rulePx),
-            Size(size.width, rulePx.toFloat()),
-          )
-        }
-      }
-      .padding(start = InkTheme.size.barEdge),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Box(Modifier.padding(12.dp)) { Icon(InkIcons.Back, null) }
-    Text(title, Modifier.padding(start = 6.dp), style = InkTheme.type.title)
-  }
-}
-
-@Composable
-private fun Tabs() {
-  val colors = InkTheme.colors
-  val rulePx = InkTheme.stroke.rulePx
-  Row(
-    Modifier.fillMaxWidth()
-      .height(48.dp)
-      .rowBoundary()
-      .drawBehind {
-        drawRect(colors.rule, Offset(0f, size.height - rulePx), Size(size.width, rulePx.toFloat()))
-      }
-      .padding(horizontal = 24.dp),
-    horizontalArrangement = Arrangement.spacedBy(28.dp),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    Text(
-      "Unread",
-      style =
-        InkTheme.type.label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-    )
-    Text("Starred", style = InkTheme.type.label)
-    Text("All", style = InkTheme.type.label)
-  }
-}
-
-@Composable
-private fun SettingsRow(
-  title: String,
-  height: Dp,
-  value: String? = null,
-  description: String? = null,
-  popup: @Composable () -> Unit = {},
-) {
-  Box {
-    Row(
-      Modifier.fillMaxWidth()
-        .pixelSnap(height)
-        .rowBoundary()
-        .hairline()
-        .padding(horizontal = 24.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Column(Modifier.weight(1f)) {
-        Text(title, style = InkTheme.type.rowTitle)
-        if (description != null) {
-          Text(description, color = InkTheme.colors.ink2, style = InkTheme.type.meta)
-        }
-      }
-      if (value != null) {
-        Text(value, style = InkTheme.type.label)
-        Icon(InkIcons.ChevronDown, null, Modifier.padding(start = 12.dp))
-      }
-    }
-    popup()
-  }
-}
-
-@Composable
-private fun Feeds(pressed: String?, popup: @Composable () -> Unit = {}) {
-  Column {
-    Row(Modifier.fillMaxWidth().height(80.dp).rowBoundary().padding(horizontal = 24.dp)) {
-      Text("Read Ink", Modifier.padding(top = 8.dp), style = InkTheme.type.title)
-    }
-    Tabs()
-    FeedRow("All unread", "142", indent = 24.dp, height = 56.dp, group = true, hairline = true)
-    FeedRow("Technology", "61", indent = 56.dp, height = 56.dp, group = true)
-    listOf("The Verge" to "24", "Ars Technica" to "18", "Hacker News" to "12", "404 Media" to "4")
-      .forEach { (name, count) ->
-        FeedRow(name, count, indent = 56.dp, height = 44.dp, pressed = name == pressed) {
-          if (name == pressed) popup()
-        }
-      }
-    FeedRow("Stratechery", "3", indent = 56.dp, height = 52.dp, hairline = true)
-    FeedRow("Long reads", "47", indent = 56.dp, height = 56.dp, group = true)
-    listOf("Aeon Essays" to "9", "The Marginalian" to "11", "Longreads" to "6").forEach {
-      (name, count) ->
-      FeedRow(name, count, indent = 56.dp, height = 44.dp)
-    }
-  }
-}
-
-@Composable
-private fun FeedRow(
-  name: String,
-  count: String,
-  indent: Dp,
-  height: Dp,
-  group: Boolean = false,
-  hairline: Boolean = false,
-  pressed: Boolean = false,
-  popup: @Composable () -> Unit = {},
-) {
-  Box {
-    Row(
-      Modifier.fillMaxWidth()
-        .pixelSnap(height)
-        .rowBoundary()
-        .then(if (hairline) Modifier.hairline() else Modifier)
-        .invertedBlock(pressed, start = indent - 12.dp)
-        .padding(start = indent, end = 24.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      InvertedScope(pressed) {
-        Text(
-          name,
-          Modifier.weight(1f),
-          style = if (group) InkTheme.type.group else InkTheme.type.entry,
+        val focus = remember { FocusRequester() }
+        TextField(
+          remember { TextFieldState("theverge.com").apply { edit { placeCursorAtEnd() } } },
+          Modifier.focusRequester(focus),
         )
-        Text(count, color = InkTheme.colors.ink2, style = InkTheme.type.meta)
+        LaunchedEffect(Unit) { focus.requestFocus() }
       }
     }
-    popup()
-  }
-}
 
-@Composable
-private fun ArticleStandIn(index: Int) {
-  Column(
-    Modifier.fillMaxWidth().rowBoundary().hairline().padding(horizontal = 24.dp, vertical = 16.dp),
-  ) {
-    Text("The Verge · ${index + 2}h", color = InkTheme.colors.ink2, style = InkTheme.type.source)
-    Text(
-      "Boox's Palma 2 Pro puts a color E Ink screen in your pocket",
-      Modifier.padding(vertical = 4.dp),
-      style = InkTheme.type.head,
-    )
-    Text(
-      "The phone-shaped e-reader gets a Kaleido 3 panel and a faster chip, but the battery…",
-      color = InkTheme.colors.ink2,
-      style = InkTheme.type.meta,
-      maxLines = 2,
-    )
-  }
-}
-
-@Composable
-private fun FieldStandIn(text: String) {
-  val colors = InkTheme.colors
-  val edge = InkTheme.stroke.rulePx.toFloat()
-  BasicTextField(
-    value = text,
-    onValueChange = {},
-    textStyle = InkTheme.type.item.copy(color = colors.ink),
-    cursorBrush = SolidColor(colors.ink),
-    singleLine = true,
-    decorationBox = { inner ->
-      Box(
-        Modifier.fillMaxWidth()
-          .pixelSnap(50.dp)
-          .drawBehind {
-            drawRect(colors.ink, Offset.Zero, Size(size.width, edge))
-            drawRect(colors.ink, Offset(0f, size.height - edge), Size(size.width, edge))
-            drawRect(colors.ink, Offset.Zero, Size(edge, size.height))
-            drawRect(colors.ink, Offset(size.width - edge, 0f), Size(edge, size.height))
-          }
-          .padding(horizontal = 14.dp),
-        contentAlignment = Alignment.CenterStart,
-      ) {
-        inner()
-      }
-    },
-  )
-}
-
-@Composable
-private fun Modifier.hairline(): Modifier {
-  val line = InkTheme.colors.line
-  val px = InkTheme.stroke.hairlinePx
-  val inset = with(LocalDensity.current) { 12.dp.roundToPx().toFloat() }
-  return drawBehind {
-    drawRect(line, Offset(inset, size.height - px), Size(size.width - 2 * inset, px.toFloat()))
+  @Composable
+  private fun Back() {
+    IconButton(onClick = {}, icon = InkIcons.Back, contentDescription = "Back")
   }
 }

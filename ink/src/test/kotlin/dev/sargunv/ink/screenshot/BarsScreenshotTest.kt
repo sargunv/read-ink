@@ -1,8 +1,6 @@
 package dev.sargunv.ink.screenshot
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -12,11 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,46 +49,6 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = Palma.QUALIFIERS)
 class BarsScreenshotTest {
   @get:Rule val rule = createComposeRule()
-
-  @Test
-  fun feeds() =
-    rule.capturePalma("paper-bars-feeds") {
-      Page(
-        topBar = {
-          TopBar(
-            title = { TopBarMasthead("Read Ink", onClick = {}, status = "Synced 10:40") },
-            actions = {
-              IconButton(onClick = {}, icon = InkIcons.Sync, contentDescription = "Sync")
-              IconButton(onClick = {}, icon = InkIcons.Add, contentDescription = "Add")
-              IconButton(onClick = {}, icon = InkIcons.Settings, contentDescription = "Settings")
-            },
-            windowInsets = StatusBar,
-          )
-        },
-        tabs = { ListTabs() },
-        contentWindowInsets = NoInsets,
-      ) {}
-    }
-
-  @Test
-  fun feedsDark() =
-    rule.capturePalma("paper-bars-feeds-dark", darkInk()) {
-      Page(
-        topBar = {
-          TopBar(
-            title = { TopBarMasthead("Read Ink", onClick = {}, status = "Syncing 4 of 12 feeds") },
-            actions = {
-              IconButton(onClick = {}, icon = InkIcons.Sync, contentDescription = "Sync")
-              IconButton(onClick = {}, icon = InkIcons.Add, contentDescription = "Add")
-              IconButton(onClick = {}, icon = InkIcons.Settings, contentDescription = "Settings")
-            },
-            windowInsets = StatusBar,
-          )
-        },
-        tabs = { ListTabs() },
-        contentWindowInsets = NoInsets,
-      ) {}
-    }
 
   @Test
   fun articles() =
@@ -258,23 +213,6 @@ class BarsScreenshotTest {
       }
     }
 
-  /** An interaction source that stays pressed. */
-  @Composable
-  private fun pressed(): MutableInteractionSource {
-    val source = remember { MutableInteractionSource() }
-    LaunchedEffect(source) { source.emit(PressInteraction.Press(Offset.Zero)) }
-    return source
-  }
-
-  @Composable
-  private fun ListTabs() {
-    Tabs {
-      Tab(selected = true, onClick = {}, label = "Unread")
-      Tab(selected = false, onClick = {}, label = "Starred")
-      Tab(selected = false, onClick = {}, label = "All")
-    }
-  }
-
   @Composable
   private fun Back() {
     IconButton(onClick = {}, icon = InkIcons.Back, contentDescription = "Back")
@@ -343,6 +281,5 @@ class BarsScreenshotTest {
 
   private companion object {
     val StatusBar = WindowInsets(top = 24.dp)
-    val NoInsets = WindowInsets(0)
   }
 }

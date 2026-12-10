@@ -1,7 +1,6 @@
 package dev.sargunv.ink.screenshot
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,19 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,8 +24,6 @@ import dev.sargunv.ink.ArticleRow
 import dev.sargunv.ink.CheckMark
 import dev.sargunv.ink.ContentsGroup
 import dev.sargunv.ink.ContentsRow
-import dev.sargunv.ink.DateDivider
-import dev.sargunv.ink.DateDividerDefaults
 import dev.sargunv.ink.InkFonts
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.Radio
@@ -44,7 +34,6 @@ import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.SliderRow
 import dev.sargunv.ink.Switch
-import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextField
 import dev.sargunv.ink.darkInk
 import org.junit.Rule
@@ -55,22 +44,16 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The rows and controls family laid out like the Paper mockups in `design/paper2/png` (03, 06, 07,
- * 12, 13, 14, 15 and 18), at the BOOX Palma's size and density. Bars come from another family, so
- * these renders leave their space blank and start the rows where the mockups do.
+ * The rows and controls family laid out like the Paper mockups in `design/paper2/png` (07, 12, 13,
+ * 14 and 18), at the BOOX Palma's size and density; 03, 06 and 15 are [GalleryScreenshotTest].
+ * These renders leave the bars' space blank and start the rows where the mockups do;
+ * [GalleryScreenshotTest] composes whole screens.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = Palma.QUALIFIERS)
 class RowsScreenshotTest {
   @get:Rule val rule = createComposeRule()
-
-  @Test fun rowsAndFields() = rule.capturePalma("paper-rows-fields") { RowsAndFieldsSheet() }
-
-  @Test fun feeds() = rule.capturePalma("paper-rows-feeds") { Feeds(pressed = null) }
-
-  @Test
-  fun feedsDark() = rule.capturePalma("paper-rows-feeds-dark", darkInk()) { Feeds(pressed = null) }
 
   @Test fun feedActions() = rule.capturePalma("paper-rows-feed-actions") { Feeds("The Verge") }
 
@@ -158,89 +141,10 @@ private fun Chrome(height: Dp, rule: Boolean = true) {
   }
 }
 
-@Composable
-private fun SheetTitle(text: String) {
-  Text(
-    text,
-    Modifier.padding(start = 24.dp, top = 14.dp, end = 24.dp, bottom = 8.dp),
-    style = InkTheme.type.title.copy(fontSize = 26.sp, lineHeight = 32.sp),
-  )
-}
-
+/** A section heading on the gutter, for a column of full-width rows. */
 @Composable
 private fun SheetSection(text: String) {
-  Text(
-    text,
-    Modifier.padding(start = 24.dp, top = 14.dp, end = 24.dp, bottom = 6.dp),
-    style = InkTheme.type.entry.copy(fontWeight = FontWeight.Medium),
-  )
-}
-
-@Composable
-private fun SheetNote(text: String) {
-  Text(
-    text,
-    Modifier.padding(start = 24.dp, top = 4.dp, end = 24.dp),
-    style = InkTheme.type.meta.copy(fontSize = 13.5.sp, lineHeight = 18.sp),
-    color = InkTheme.colors.ink2,
-  )
-}
-
-@Composable
-private fun RowsAndFieldsSheet() {
-  Column(Modifier.fillMaxSize()) {
-    SheetTitle("Rows and fields")
-    Chrome(2.dp)
-    SheetSection("Contents: rules between groups only")
-    ContentsGroup("Technology", expanded = true, {}, onClick = {}, count = 61)
-    ContentsRow("The Verge", onClick = {}, count = 24, nested = true)
-    ContentsRow("Ars Technica", onClick = {}, count = 18, nested = true, inverted = true)
-    ContentsRow("404 Media", onClick = {}, count = 3, nested = true, last = true)
-    ContentsGroup("Design", expanded = false, {}, onClick = {}, count = 22, showHairline = false)
-    SheetNote(
-      "Pressed or selected inverts within the rule's extent, from the name's indent; no " +
-        "hairline touches it.",
-    )
-    SheetSection("Settings rows: the end says what a tap does")
-    SettingsRow(
-      "Reading view",
-      onClick = {},
-      description = "Literata, 18 pt, left aligned",
-      end = SettingsRowEnd.Chevron,
-    )
-    SettingsRow("Line spacing", onClick = {}, end = SettingsRowEnd.Value("Normal"))
-    SettingsRow("Hyphenation", onClick = {}, end = SettingsRowEnd.Switch(true))
-    SettingsRow(
-      "Match Boox dark mode",
-      onClick = {},
-      end = SettingsRowEnd.Switch(false),
-      enabled = false,
-      disabledReason = "Unavailable while Boox dark mode is off",
-      minHeight = 70.dp,
-      showHairline = false,
-    )
-    SheetNote(
-      "Chevron: opens a page. Value and caret: opens a menu. Switch: changes in place. Check: " +
-        "the current choice.",
-    )
-    SheetSection("Text field: an outline, help below")
-    Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-      val focus = remember { FocusRequester() }
-      val typing = remember { TextFieldState("theverge.com").apply { edit { placeCursorAtEnd() } } }
-      TextField(
-        typing,
-        Modifier.weight(1f).focusRequester(focus),
-        help = "A site or feed address",
-      )
-      TextField(
-        remember { TextFieldState("theverge") },
-        Modifier.weight(1f),
-        error = "No feed found here",
-      )
-      LaunchedEffect(Unit) { focus.requestFocus() }
-    }
-    SheetNote("1 px at rest, 2 px while typing or in error. No cells inside.")
-  }
+  Box(Modifier.padding(horizontal = 24.dp)) { SheetHeading(text, top = 14.dp) }
 }
 
 @Composable
@@ -266,66 +170,11 @@ private fun Feeds(pressed: String?) {
   }
 }
 
-/** A stand-in photo: a grayscale gradient. */
-@Composable
-private fun FakePhoto(dark: Boolean) {
-  val stops =
-    if (dark) listOf(Color(0xFF222222), Color(0xFF999999))
-    else listOf(Color(0xFFDDDDDD), Color(0xFF333333))
-  Box(Modifier.fillMaxSize().background(Brush.verticalGradient(stops)))
-}
-
 @Composable
 private fun Articles() {
   Column(Modifier.fillMaxSize()) {
     Chrome(128.dp)
-    DateDivider("Today", contentPadding = DateDividerDefaults.FirstContentPadding)
-    ArticleRow(
-      headline = "Boox’s Palma 2 Pro puts a color E Ink screen in your pocket",
-      onClick = {},
-      source = "The Verge · 2h",
-      summary =
-        "The phone-shaped e-reader adds a Kaleido 3 panel and a faster chip, but color costs " +
-          "it some of the contrast that made the original so easy to read.",
-      thumbnail = { FakePhoto(dark = false) },
-    )
-    ArticleRow(
-      headline = "The long, strange afterlife of RSS",
-      onClick = {},
-      source = "Ars Technica · 3h",
-      starred = true,
-      summary =
-        "Two decades after it was declared dead, the humble feed quietly powers podcasts, " +
-          "newsletters and a new wave of independent readers.",
-    )
-    ArticleRow(
-      headline = "Show HN: A weather service that fits in a single text message",
-      onClick = {},
-      source = "Hacker News · 5h",
-      unread = false,
-      summary =
-        "412 points, 186 comments. “I wanted a forecast I could read on a feature phone in " +
-          "one glance.”",
-    )
-    ArticleRow(
-      headline = "Inside the volunteer network keeping a decade of old Kindles online",
-      onClick = {},
-      source = "404 Media · 8h",
-      summary =
-        "Hobbyists are patching certificates and running their own sync servers so that " +
-          "2014-era readers can still fetch books.",
-      thumbnail = { FakePhoto(dark = true) },
-      showHairline = false,
-    )
-    DateDivider("Yesterday")
-    ArticleRow(
-      headline = "The aggregator’s dilemma, revisited",
-      onClick = {},
-      source = "Stratechery · Tue",
-      summary =
-        "Why the platforms that won the last decade by owning demand are now paying for " +
-          "supply, and what it means for everyone who writes on the web.",
-    )
+    ArticleList()
   }
 }
 
