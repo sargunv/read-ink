@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.InkTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 private val ThumbColor
@@ -58,15 +59,18 @@ data class VerticalScrollIndicatorFactory(
     ): DelegatableNode {
         return object : Modifier.Node(), DrawModifierNode {
 
-            // E-ink: the thumb appears and disappears at once instead of fading.
+            // E-ink: the thumb appears and disappears at once instead of fading. It shows only
+            // while scrolling (not when a list first appears), and hides before ink's settle
+            // refresh (about a second after scrolling stops), which then clears its trace.
             private var visible by mutableStateOf(false)
 
             override fun onAttach() {
                 coroutineScope.launch {
                     snapshotFlow { state.scrollOffset }
+                        .drop(1)
                         .collectLatest {
                             visible = true
-                            delay(3000)
+                            delay(800)
                             visible = false
                         }
                 }

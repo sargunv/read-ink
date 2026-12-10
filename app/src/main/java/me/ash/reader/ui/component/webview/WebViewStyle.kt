@@ -344,9 +344,10 @@ figcaption {
 
 hr {
     border: 0 !important;
-    height: 2px !important;
+    height: 1px !important;
     background-color: var(--text-color) !important;
-    opacity: 0.08 !important;
+    /* Read Ink: a solid mid gray (#999 on white, #666 on black) that a 16-level panel can show */
+    opacity: 0.4 !important;
     border-radius: 2px;
 }
 

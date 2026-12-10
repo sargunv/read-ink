@@ -1,9 +1,6 @@
 package me.ash.reader.ui.component.webview
 
-import android.annotation.SuppressLint
 import android.util.Log
-import android.view.MotionEvent
-import android.webkit.WebView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,9 +12,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import dev.sargunv.ink.InkDisplay
 import dev.sargunv.ink.InkTheme
-import dev.sargunv.ink.LocalInkDisplay
 import dev.sargunv.ink.lightInkColors
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
@@ -49,7 +44,6 @@ fun RYWebView(
     val openLink = LocalOpenLink.current
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
     val colors = InkTheme.colors
-    val inkDisplay = LocalInkDisplay.current
     // E-ink: no tonal surfaces, and body text in full black rather than gray for contrast.
     val backgroundColor = colors.surface.toArgb()
     val selectionTextColor = Color.Black.toArgb()
@@ -87,7 +81,7 @@ fun RYWebView(
                             },
                         ),
                     onImageClick = onImageClick,
-                ).apply { reportScrollingTo(inkDisplay) }
+                )
             )
         }
 
@@ -144,20 +138,3 @@ fun RYWebView(
     )
 }
 
-/**
- * Reports this view's own scrolling to ink, which cannot see scrolling inside an Android view, so
- * the panel uses its fast mode while the page moves and clears ghosting after it settles.
- */
-@SuppressLint("ClickableViewAccessibility")
-private fun WebView.reportScrollingTo(display: InkDisplay) {
-    setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-        display.reportMotion((scrollY - oldScrollY).toFloat())
-    }
-    setOnTouchListener { _, event ->
-        if (event.actionMasked == MotionEvent.ACTION_UP ||
-            event.actionMasked == MotionEvent.ACTION_CANCEL) {
-            display.reportMotionEnded()
-        }
-        false
-    }
-}

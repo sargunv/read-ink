@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.LocalInkDisplay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -66,12 +67,15 @@ fun SwipeableActionsBox(
     else -> Color.Transparent
   }
   // The row moves under the finger, which ink cannot see as a scroll: report it, so the panel uses
-  // its fast mode during the swipe and clears ghosting once the row is back at rest.
+  // its fast mode during the swipe and repaints once the row is back at rest. Only the outward
+  // drag counts; the instant snap back would double the distance and earn a full-screen flash
+  // for one row's motion.
   val inkDisplay = LocalInkDisplay.current
   LaunchedEffect(state, inkDisplay) {
     var lastOffset = state.offset.value
     snapshotFlow { state.offset.value }.collect { offset ->
-      inkDisplay.reportMotion(offset - lastOffset)
+      val outward = abs(offset) - abs(lastOffset)
+      if (outward > 0f) inkDisplay.reportMotion(outward)
       lastOffset = offset
     }
   }
