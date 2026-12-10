@@ -1,24 +1,30 @@
 package me.ash.reader.ui.page.settings.accounts
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import dev.sargunv.ink.legacy.InkTheme
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.icons.InkIcons
 import me.ash.reader.R
-import me.ash.reader.ui.component.base.*
+import me.ash.reader.ui.component.base.BackIconButton
+import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.Tips
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.ext.collectAsStateValue
-import me.ash.reader.ui.page.settings.SettingItem
 
 @Composable
 fun AccountsPage(
@@ -28,63 +34,52 @@ fun AccountsPage(
     navigateToAccountDetails: (Int) -> Unit,
 ) {
     val context = LocalContext.current
-    val uiState = viewModel.accountUiState.collectAsStateValue()
     val accounts = viewModel.accounts.collectAsStateValue(initial = emptyList())
+    val feedCounts = viewModel.feedCounts.collectAsStateValue(initial = emptyMap())
+    val listState = rememberLazyListState()
 
     RYScaffold(
-        containerColor = InkTheme.colors.background,
-        navigationIcon = {
+        title = stringResource(R.string.accounts),
+        navigationIcon = { BackIconButton(onClick = onBack) },
+        actions = {
             FeedbackIconButton(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.back),
-                tint = InkTheme.colors.onSurface,
-                onClick = onBack
+                imageVector = InkIcons.Add,
+                contentDescription = stringResource(R.string.add_accounts),
+                onClick = navigateToAddAccount,
             )
         },
-        content = {
-            LazyColumn {
-                item {
-                    DisplayText(text = stringResource(R.string.accounts), desc = "")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.list),
-                    )
-                }
-                accounts.forEach {
-                    item {
-                        SettingItem(
-                            title = it.name,
-                            desc = it.type.toDesc(context),
-                            icon = it.type.toIcon().takeIf { it is ImageVector }?.let { it as ImageVector },
-                            iconPainter = it.type.toIcon().takeIf { it is Painter }?.let { it as Painter },
-                            onClick = { navigateToAccountDetails(it.id!!) },
-                        ) {}
-                    }
-                }
-                item {
-                    Tips(text = stringResource(R.string.accounts_tips))
-                    Spacer(modifier = Modifier.height(24.dp))
-                }
-                item {
-                    Subtitle(
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        text = stringResource(R.string.more),
-                    )
-                    SettingItem(
-                        title = stringResource(R.string.add_accounts),
-                        desc = stringResource(R.string.add_accounts_desc),
-                        icon = Icons.Outlined.PersonAdd,
-                        onClick = navigateToAddAccount,
-                    ) {}
-                }
-                item {
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
-                }
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            state = listState,
+        ) {
+            itemsIndexed(accounts, key = { _, account -> account.id ?: 0 }) { index, account ->
+                val feedCount = account.id?.let { feedCounts[it] }
+                SettingsRow(
+                    title = account.name,
+                    onClick = { account.id?.let(navigateToAccountDetails) },
+                    description =
+                        if (feedCount == null) {
+                            account.type.toDesc(context)
+                        } else {
+                            stringResource(
+                                R.string.ink_accounts_account_summary,
+                                account.type.toDesc(context),
+                                pluralStringResource(
+                                    R.plurals.ink_accounts_feed_count,
+                                    feedCount,
+                                    feedCount,
+                                ),
+                            )
+                        },
+                    end = SettingsRowEnd.Chevron,
+                    showHairline = index < accounts.lastIndex,
+                )
             }
+            item { Tips(text = stringResource(R.string.accounts_tips)) }
+            item { Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
         }
-    )
+    }
 }
 
 @Preview
