@@ -3,7 +3,7 @@ package me.ash.reader.domain.model.constant
 /**
  * The tonal elevation tokens.
  *
- * Values mirror Material 3's tonal elevation tokens (in dp).
+ * @see androidx.compose.material3.tokens.ElevationTokens
  */
 object ElevationTokens {
 

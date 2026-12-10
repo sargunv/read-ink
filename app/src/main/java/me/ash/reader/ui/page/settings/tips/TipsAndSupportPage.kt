@@ -134,7 +134,7 @@ fun TipsAndSupportPage(
                             Image(
                                 modifier = Modifier.size(90.dp),
                                 painter = painterResource(R.drawable.ic_launcher_pure),
-                                contentDescription = stringResource(R.string.app_name),
+                                contentDescription = stringResource(R.string.read_you),
                                 colorFilter = ColorFilter.tint(InkTheme.colors.onSurface),
                             )
                         }
@@ -147,7 +147,7 @@ fun TipsAndSupportPage(
                             }
                         ) {
                             Text(
-                                text = stringResource(R.string.app_name),
+                                text = stringResource(R.string.read_you),
                                 style = InkTheme.typography.displaySmall
                             )
                         }
@@ -181,17 +181,7 @@ fun TipsAndSupportPage(
                             })
                         Spacer(modifier = Modifier.width(16.dp))
 
-                        // Telegram
-                        RoundIconButton(
-                            RoundIconButtonType.Telegram {
-                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                view.playSoundEffect(SoundEffectConstants.CLICK)
-                                context.openURL(
-                                    context.getString(R.string.telegram_link),
-                                    OpenLinkPreference.AutoPreferCustomTabs
-                                )
-                            })
-                        Spacer(modifier = Modifier.width(16.dp))
+                        // Read Ink: no Telegram button; upstream's chat is for Read You.
 
                         // Help
                         RoundIconButton(

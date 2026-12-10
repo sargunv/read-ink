@@ -41,7 +41,7 @@ class AndroidImageDownloader @Inject constructor(
                     )
 
                     val relativePath =
-                        Environment.DIRECTORY_PICTURES + "/" + context.getString(R.string.app_name)
+                        Environment.DIRECTORY_PICTURES + "/" + context.getString(R.string.read_you)
 
                     val resolver = context.contentResolver
 
