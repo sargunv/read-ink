@@ -16,10 +16,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Update
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,6 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextButton
 import kotlinx.coroutines.Dispatchers
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.*
@@ -90,8 +90,8 @@ fun UpdateDialog(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = "$newVersionPublishDate $newVersionSize",
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkTheme.colors.onSurfaceVariant,
+                    style = InkTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }

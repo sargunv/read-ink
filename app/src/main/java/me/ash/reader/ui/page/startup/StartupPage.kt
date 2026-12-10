@@ -11,11 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.CheckCircleOutline
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +20,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
-import com.ireward.htmlcompose.HtmlText
+import dev.sargunv.ink.ExtendedFloatingActionButton
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TextButton
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.DisplayText
@@ -76,12 +77,10 @@ fun StartupPage(
                         modifier = Modifier.padding(horizontal = 12.dp),
                         onClick = { tosVisible = true },
                     ) {
-                        HtmlText(
-                            text = stringResource(R.string.browse_tos_tips),
-                            style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                    color = MaterialTheme.colorScheme.outline
-                                ),
+                        Text(
+                            text = AnnotatedString.fromHtml(stringResource(R.string.browse_tos_tips)),
+                            style = InkTheme.typography.bodySmall,
+                            color = InkTheme.colors.onSurfaceVariant,
                         )
                     }
                     Spacer(modifier = Modifier.height(100.dp))
@@ -114,13 +113,11 @@ fun StartupPage(
         title = { Text(text = stringResource(R.string.terms_of_service)) },
         text = {
             SelectionContainer {
-                HtmlText(
+                Text(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
-                    text = stringResource(R.string.tos_content),
-                    style =
-                        MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
+                    text = AnnotatedString.fromHtml(stringResource(R.string.tos_content)),
+                    style = InkTheme.typography.bodySmall,
+                    color = InkTheme.colors.onSurfaceVariant,
                 )
             }
         },

@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,13 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -37,6 +31,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.UrlAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -44,6 +39,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dagger.hilt.android.AndroidEntryPoint
+import dev.sargunv.ink.Button
+import dev.sargunv.ink.ButtonDefaults
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Scaffold
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.LocalOpenLink
@@ -123,7 +125,7 @@ fun CrashReportPage(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = InkTheme.colors.background,
         bottomBar = {}) {
         Column(
             modifier = Modifier
@@ -137,12 +139,12 @@ fun CrashReportPage(
                     .padding(top = 24.dp)
                     .padding(horizontal = 16.dp)
                     .size(64.dp),
-                tint = MaterialTheme.colorScheme.surfaceTint
+                tint = InkTheme.colors.onSurface
             )
 
             Text(
                 text = stringResource(R.string.unexpected_error_title),
-                style = MaterialTheme.typography.headlineLarge,
+                style = InkTheme.typography.headlineLarge,
                 modifier = Modifier
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp)
             )
@@ -157,7 +159,12 @@ fun CrashReportPage(
                 val startIndex = msg.indexOf(hyperLinkText)
                 val endIndex = startIndex + hyperLinkText.length
                 addLink(
-                    LinkAnnotation.Url(stringResource(R.string.issue_tracer_url)),
+                    LinkAnnotation.Url(
+                        url = stringResource(R.string.issue_tracer_url),
+                        styles = TextLinkStyles(
+                            SpanStyle(textDecoration = TextDecoration.Underline)
+                        ),
+                    ),
                     start = startIndex,
                     end = endIndex
                 )
@@ -165,7 +172,7 @@ fun CrashReportPage(
 
             Text(
                 text = annotatedString,
-                style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                style = InkTheme.typography.bodyMedium.copy(color = InkTheme.colors.onSurface),
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
 
@@ -194,17 +201,18 @@ fun CrashReportPage(
 
 
             Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surface,
+                shape = InkTheme.shapes.large,
+                color = InkTheme.colors.surface,
+                border = BorderStroke(1.dp, InkTheme.colors.outline),
                 modifier = Modifier.padding(12.dp)
             ) {
                 Column {
                     Text(
                         text = text,
-                        style = MaterialTheme.typography.bodyMedium.copy(
+                        style = InkTheme.typography.bodyMedium.copy(
                             fontFamily = FontFamily.Monospace
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = InkTheme.colors.onSurface,
                         modifier = Modifier
                             .padding(16.dp)
                             .fillMaxWidth()

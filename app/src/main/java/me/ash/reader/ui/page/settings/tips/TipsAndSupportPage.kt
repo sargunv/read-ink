@@ -2,12 +2,9 @@ package me.ash.reader.ui.page.settings.tips
 
 import android.view.HapticFeedbackConstants
 import android.view.SoundEffectConstants
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,41 +23,31 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.VolunteerActivism
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.graphics.shapes.Morph
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import kotlinx.coroutines.launch
+import dev.sargunv.ink.Badge
+import dev.sargunv.ink.BadgedBox
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.IconButton
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.ui.component.base.FeedbackIconButton
@@ -71,25 +58,7 @@ import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.ext.put
 import me.ash.reader.ui.ext.showToast
-import me.ash.reader.ui.graphics.MorphPolygonShape
-import me.ash.reader.ui.theme.palette.alwaysLight
-import me.ash.reader.ui.theme.palette.onLight
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-private val ShapeGacha by lazy {
-    buildList {
-        MaterialShapes.run {
-            add(Cookie12Sided)
-            add(Cookie4Sided)
-            add(Cookie6Sided)
-            add(Cookie7Sided)
-            add(Cookie9Sided)
-            add(Clover8Leaf)
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TipsAndSupportPage(
     updateViewModel: UpdateViewModel = hiltViewModel(),
@@ -98,53 +67,20 @@ fun TipsAndSupportPage(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val scope = rememberCoroutineScope()
     var currentVersion by remember { mutableStateOf("") }
     var showSponsorDialog by remember { mutableStateOf(false) }
-
-    val morphProgress = remember { Animatable(0f) }
-
-    val polygonShape = remember { ShapeGacha.random() }
-    val circle = MaterialShapes.Circle
-    val morph = Morph(polygonShape, circle)
-
-    val shadowShape by remember {
-        derivedStateOf {
-            MorphPolygonShape(morph, morphProgress.value)
-        }
-    }
-
-    val bgShape by remember {
-        derivedStateOf {
-            MorphPolygonShape(morph, morphProgress.value)
-        }
-    }
-
-    val morphSpec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
-    val colorScheme = MaterialTheme.colorScheme
-
-    val colorGacha = remember {
-        listOf(
-            colorScheme.primaryFixed,
-            colorScheme.secondaryFixed,
-            colorScheme.tertiaryFixed
-        )
-    }
-
-    val logoBGColor = remember { colorGacha.random() }
-
 
     LaunchedEffect(Unit) {
         currentVersion = context.getCurrentVersion().toString()
     }
 
     RYScaffold(
-        containerColor = MaterialTheme.colorScheme.surface onLight MaterialTheme.colorScheme.inverseOnSurface,
+        containerColor = InkTheme.colors.background,
         navigationIcon = {
             FeedbackIconButton(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = InkTheme.colors.onSurface,
                 onClick = onBack
             )
         },
@@ -153,7 +89,7 @@ fun TipsAndSupportPage(
                 modifier = Modifier.size(20.dp),
                 imageVector = Icons.Rounded.Balance,
                 contentDescription = stringResource(R.string.open_source_licenses),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = InkTheme.colors.onSurface,
                 onClick = navigateToLicenseList
             )
         },
@@ -165,17 +101,17 @@ fun TipsAndSupportPage(
             ) {
                 item {
                     Column(
-                        modifier = Modifier.pointerInput(Unit) {
-                            detectTapGestures(
-                                onPress = {
-                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                                    scope.launch { morphProgress.animateTo(1f, morphSpec) }
-                                    tryAwaitRelease()
-                                    scope.launch { morphProgress.animateTo(0f, morphSpec) }
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(240.dp)
+                                .border(1.dp, InkTheme.colors.outline, CircleShape)
+                                .clip(CircleShape)
+                                .clickable {
                                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                     view.playSoundEffect(SoundEffectConstants.CLICK)
-                                },
-                                onTap = {
                                     updateViewModel.checkUpdate(
                                         {
                                             context.showToast(context.getString(R.string.checking_updates))
@@ -192,49 +128,27 @@ fun TipsAndSupportPage(
                                             }
                                         }
                                     )
-                                }
-                            )
-                        },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(240.dp)
-                                .background(color = logoBGColor, shape = bgShape)
-                                .dropShadow(
-                                    shape = shadowShape,
-                                    Shadow(
-                                        radius = 24.dp,
-                                        spread = 16.dp,
-                                        alpha = .1f,
-                                        color = logoBGColor
-                                    )
-                                ),
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(
                                 modifier = Modifier.size(90.dp),
                                 painter = painterResource(R.drawable.ic_launcher_pure),
                                 contentDescription = stringResource(R.string.app_name),
-                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface alwaysLight true),
+                                colorFilter = ColorFilter.tint(InkTheme.colors.onSurface),
                             )
                         }
                         Spacer(modifier = Modifier.height(48.dp))
                         BadgedBox(
                             badge = {
-                                Badge(
-                                    modifier = Modifier.animateContentSize(tween(800)),
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.tertiary,
-                                ) {
+                                Badge {
                                     Text(text = currentVersion)
                                 }
                             }
                         ) {
                             Text(
                                 text = stringResource(R.string.app_name),
-                                style = MaterialTheme.typography.displaySmall
+                                style = InkTheme.typography.displaySmall
                             )
                         }
                     }
@@ -248,9 +162,7 @@ fun TipsAndSupportPage(
                     ) {
                         // Sponsor
                         RoundIconButton(
-                            RoundIconButtonType.Sponsor(
-                                backgroundColor = MaterialTheme.colorScheme.tertiaryContainer alwaysLight true,
-                            ) {
+                            RoundIconButtonType.Sponsor {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                 view.playSoundEffect(SoundEffectConstants.CLICK)
                                 showSponsorDialog = true
@@ -259,9 +171,7 @@ fun TipsAndSupportPage(
 
                         // GitHub
                         RoundIconButton(
-                            RoundIconButtonType.GitHub(
-                                backgroundColor = MaterialTheme.colorScheme.primaryContainer alwaysLight true,
-                            ) {
+                            RoundIconButtonType.GitHub {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                 view.playSoundEffect(SoundEffectConstants.CLICK)
                                 context.openURL(
@@ -273,9 +183,7 @@ fun TipsAndSupportPage(
 
                         // Telegram
                         RoundIconButton(
-                            RoundIconButtonType.Telegram(
-                                backgroundColor = MaterialTheme.colorScheme.primaryContainer alwaysLight true,
-                            ) {
+                            RoundIconButtonType.Telegram {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                 view.playSoundEffect(SoundEffectConstants.CLICK)
                                 context.openURL(
@@ -287,9 +195,7 @@ fun TipsAndSupportPage(
 
                         // Help
                         RoundIconButton(
-                            RoundIconButtonType.Help(
-                                backgroundColor = MaterialTheme.colorScheme.secondaryContainer alwaysLight true,
-                            ) {
+                            RoundIconButtonType.Help {
                                 view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                                 view.playSoundEffect(SoundEffectConstants.CLICK)
                                 context.openURL(
@@ -318,31 +224,26 @@ sealed class RoundIconButtonType(
     val descString: String? = null,
     open val size: Dp = 24.dp,
     open val offset: Modifier = Modifier.offset(),
-    open val backgroundColor: Color = Color.Unspecified,
     open val onClick: () -> Unit = {},
 ) {
 
     @Immutable
     data class Sponsor(
         val desc: Int = R.string.sponsor,
-        override val backgroundColor: Color,
         override val onClick: () -> Unit = {},
     ) : RoundIconButtonType(
         iconVector = Icons.Rounded.VolunteerActivism,
         descResource = desc,
-        backgroundColor = backgroundColor,
         onClick = onClick,
     )
 
     @Immutable
     data class GitHub(
         val desc: String = "GitHub",
-        override val backgroundColor: Color,
         override val onClick: () -> Unit = {},
     ) : RoundIconButtonType(
         iconResource = R.drawable.ic_github,
         descString = desc,
-        backgroundColor = backgroundColor,
         onClick = onClick,
     )
 
@@ -350,12 +251,10 @@ sealed class RoundIconButtonType(
     data class Telegram(
         val desc: String = "Telegram",
         override val offset: Modifier = Modifier.offset(x = (-1).dp),
-        override val backgroundColor: Color,
         override val onClick: () -> Unit = {},
     ) : RoundIconButtonType(
         iconResource = R.drawable.ic_telegram,
         descString = desc,
-        backgroundColor = backgroundColor,
         onClick = onClick,
     )
 
@@ -363,12 +262,10 @@ sealed class RoundIconButtonType(
     data class Help(
         val desc: Int = R.string.help,
         override val offset: Modifier = Modifier.offset(x = (3).dp),
-        override val backgroundColor: Color,
         override val onClick: () -> Unit = {},
     ) : RoundIconButtonType(
         iconVector = Icons.Rounded.TipsAndUpdates,
         descResource = desc,
-        backgroundColor = backgroundColor,
         onClick = onClick,
     )
 }
@@ -378,10 +275,7 @@ private fun RoundIconButton(type: RoundIconButtonType) {
     IconButton(
         modifier = Modifier
             .size(70.dp)
-            .background(
-                color = type.backgroundColor,
-                shape = CircleShape,
-            ),
+            .border(1.dp, InkTheme.colors.outline, CircleShape),
         onClick = { type.onClick() }
     ) {
         when (type) {
@@ -390,7 +284,7 @@ private fun RoundIconButton(type: RoundIconButtonType) {
                     modifier = type.offset.size(type.size),
                     imageVector = type.iconVector!!,
                     contentDescription = stringResource(type.descResource!!),
-                    tint = MaterialTheme.colorScheme.onSurface alwaysLight true,
+                    tint = InkTheme.colors.onSurface,
                 )
             }
 
@@ -399,7 +293,7 @@ private fun RoundIconButton(type: RoundIconButtonType) {
                     modifier = type.offset.size(type.size),
                     painter = painterResource(type.iconResource!!),
                     contentDescription = type.descString,
-                    tint = MaterialTheme.colorScheme.onSurface alwaysLight true,
+                    tint = InkTheme.colors.onSurface,
                 )
             }
         }

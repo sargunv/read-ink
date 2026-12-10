@@ -7,7 +7,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,19 +22,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Done
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFloatingActionButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,12 +40,21 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
 import androidx.work.WorkManager
 import dagger.hilt.android.AndroidEntryPoint
+import dev.sargunv.ink.FabPosition
+import dev.sargunv.ink.FloatingActionButton
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.RadioButton
+import dev.sargunv.ink.Scaffold
+import dev.sargunv.ink.Surface
+import dev.sargunv.ink.Text
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.SettingsProvider
+import me.ash.reader.ui.component.base.BlockButton
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.theme.AppTheme
 
@@ -71,7 +67,6 @@ class WidgetConfigActivity : ComponentActivity() {
     private val glanceManager by lazy { GlanceAppWidgetManager(this) }
     private val appWidgetManager by lazy { AppWidgetManager.getInstance(this) }
 
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -104,14 +99,13 @@ class WidgetConfigActivity : ComponentActivity() {
                         repository.getCurrentDataSources().collectAsStateValue(emptyList())
 
                     Scaffold(
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = InkTheme.colors.background,
                         modifier = Modifier.fillMaxSize(),
                         floatingActionButton = {
-                            MediumFloatingActionButton(
+                            FloatingActionButton(
+                                modifier = Modifier.size(80.dp),
                                 shape = CircleShape,
-                                elevation = FloatingActionButtonDefaults.loweredElevation(),
-                                containerColor = MaterialTheme.colorScheme.primaryFixed,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryFixedVariant,
+                                containerColor = InkTheme.colors.primary,
                                 onClick = { updateWidget(config, glanceId, appWidgetId, isCard) },
                             ) {
                                 Icon(
@@ -136,7 +130,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                             ),
                                         text = stringResource(R.string.widget_settings),
                                         style =
-                                            MaterialTheme.typography.displaySmall.merge(
+                                            InkTheme.typography.displaySmall.merge(
                                                 fontWeight = FontWeight.Bold,
                                                 fontFamily =
                                                     when (config.theme) {
@@ -144,7 +138,7 @@ class WidgetConfigActivity : ComponentActivity() {
                                                         Theme.Serif -> FontFamily.Serif
                                                     },
                                             ),
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                        color = InkTheme.colors.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -210,64 +204,63 @@ class WidgetConfigActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Subtitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         modifier = modifier.padding(top = 20.dp, bottom = 8.dp).padding(horizontal = 24.dp),
-        style = MaterialTheme.typography.labelLargeEmphasized,
-        color = MaterialTheme.colorScheme.primary,
+        style = InkTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+        color = InkTheme.colors.primary,
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ThemePicker(modifier: Modifier = Modifier, selected: Theme?, onClick: (Theme) -> Unit) {
-    val interactionSource1 = remember { MutableInteractionSource() }
-    val interactionSource2 = remember { MutableInteractionSource() }
-
-    ButtonGroup(overflowIndicator = {}, modifier = modifier.padding(horizontal = 12.dp)) {
-        customItem(
-            buttonGroupContent = {
-                ToggleButton(
-                    checked = selected == Theme.SansSerif,
-                    onCheckedChange = { onClick(Theme.SansSerif) },
-                    interactionSource = interactionSource1,
-                    modifier = Modifier.animateWidth(interactionSource1).weight(1f),
-                ) {
-                    Text(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        text = "Sans Serif",
-                        style = LocalTextStyle.current.merge(fontFamily = FontFamily.SansSerif),
-                    )
-                }
-            }
-        ) {}
-        customItem(
-            buttonGroupContent = {
-                ToggleButton(
-                    checked = selected == Theme.Serif,
-                    onCheckedChange = { onClick(Theme.Serif) },
-                    interactionSource = interactionSource2,
-                    modifier = Modifier.animateWidth(interactionSource2).weight(1f),
-                ) {
-                    Text(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        text = "Serif",
-                        style =
-                            LocalTextStyle.current.merge(
-                                fontFamily = FontFamily.Serif,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                    )
-                }
-            }
-        ) {}
+    Row(
+        modifier = modifier.padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ThemeButton(
+            modifier = Modifier.weight(1f),
+            text = "Sans Serif",
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = null,
+            selected = selected == Theme.SansSerif,
+            onClick = { onClick(Theme.SansSerif) },
+        )
+        ThemeButton(
+            modifier = Modifier.weight(1f),
+            text = "Serif",
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.Bold,
+            selected = selected == Theme.Serif,
+            onClick = { onClick(Theme.Serif) },
+        )
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** A [BlockButton] whose label previews [fontFamily]. */
+@Composable
+private fun ThemeButton(
+    text: String,
+    fontFamily: FontFamily,
+    fontWeight: FontWeight?,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val typography = InkTheme.typography
+    InkTheme(
+        typography =
+            typography.copy(
+                labelLarge =
+                    typography.labelLarge.merge(fontFamily = fontFamily, fontWeight = fontWeight)
+            )
+    ) {
+        BlockButton(modifier = modifier, text = text, selected = selected, onClick = onClick)
+    }
+}
+
 @Composable
 fun SingleChoiceItem(
     selected: Boolean,
@@ -276,37 +269,31 @@ fun SingleChoiceItem(
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .selectable(
-                    selected = selected,
-                    onClick = onClick,
-                    interactionSource = interactionSource,
-                )
+                .selectable(selected = selected, onClick = onClick)
                 .padding(vertical = 16.dp, horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 title,
-                style = MaterialTheme.typography.bodyLargeEmphasized,
+                style = InkTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = InkTheme.typography.bodySmall,
+                color = InkTheme.colors.onSurfaceVariant,
             )
         }
-        RadioButton(selected = selected, onClick = null, interactionSource = interactionSource)
+        RadioButton(selected = selected, onClick = null)
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Preview
 @Composable
 private fun Preview() {

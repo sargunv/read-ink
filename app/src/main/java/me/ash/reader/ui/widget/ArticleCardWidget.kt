@@ -71,14 +71,12 @@ class ArticleCardWidget() : GlanceAppWidget() {
                 val bitmap = repository.fetchBitmap(article?.imgUrl)
 
                 provideContent {
-                    GlanceTheme {
-                        GlanceTheme {
-                            ArticleCard(
-                                article = article,
-                                dataSource = config.dataSource,
-                                bitmap = bitmap,
-                            )
-                        }
+                    GlanceTheme(colors = WidgetColors) {
+                        ArticleCard(
+                            article = article,
+                            dataSource = config.dataSource,
+                            bitmap = bitmap,
+                        )
                     }
                 }
             }
@@ -124,7 +122,9 @@ class ArticleCardWidget() : GlanceAppWidget() {
                     .map { repository.fetchBitmap(it?.imgUrl) }
                     .collectAsStateValue(initialBitmap)
 
-            GlanceTheme { ArticleCard(article = article, dataSource = dataSource, bitmap = bitmap) }
+            GlanceTheme(colors = WidgetColors) {
+                ArticleCard(article = article, dataSource = dataSource, bitmap = bitmap)
+            }
         }
     }
 }
