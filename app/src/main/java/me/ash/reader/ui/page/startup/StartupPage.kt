@@ -69,7 +69,7 @@ fun StartupPage(
                 item {
                     Tips(
                         modifier = Modifier.padding(top = 40.dp),
-                        text = stringResource(R.string.tos_tips),
+                        text = stringResource(R.string.read_ink_tos_tips),
                     )
                 }
                 item {
@@ -115,7 +115,7 @@ fun StartupPage(
             SelectionContainer {
                 Text(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
-                    text = AnnotatedString.fromHtml(stringResource(R.string.tos_content)),
+                    text = AnnotatedString.fromHtml(stringResource(R.string.read_ink_tos_content)),
                     style = InkTheme.typography.bodySmall,
                     color = InkTheme.colors.onSurfaceVariant,
                 )
