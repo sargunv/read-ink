@@ -52,6 +52,7 @@ sealed interface Route : NavKey {
 
     @Serializable data object ReadingBoldCharacters : Route
 
+    // Read Ink: no page of its own any more; kept so saved back stacks still restore.
     @Serializable data object ReadingPageTitle : Route
 
     @Serializable data object ReadingPageText : Route

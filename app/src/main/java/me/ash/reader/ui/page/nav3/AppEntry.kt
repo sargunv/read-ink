@@ -253,6 +253,9 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     }
                 Route.ReadingBoldCharacters ->
                     NavEntry(key) { BoldCharactersPage(onBack = onBack) }
+                // Read Ink: the Title page is gone; a back stack saved on it opens the Text page,
+                // which holds what is left of the reading view's type settings.
+                Route.ReadingPageTitle,
                 Route.ReadingPageText -> NavEntry(key) { ReadingTextPage(onBack = onBack) }
                 Route.ReadingPageImage -> NavEntry(key) { ReadingImagePage(onBack = onBack) }
                 Route.ReadingPageVideo -> NavEntry(key) { ReadingVideoPage(onBack = onBack) }
