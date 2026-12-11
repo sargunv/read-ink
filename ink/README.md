@@ -118,7 +118,9 @@ and back on shortly after the last one closes, as Onyx's own dialogs do.
   so the 2 px border covers the ends of every hairline behind them. They are
   centred in the space the status bar and keyboard leave, then moved up to the
   nearest row boundary (`rowBoundary`), so the top border never cuts a row's
-  text. Change what a dialog shows for a second step; never stack dialogs.
+  text. Change what a dialog shows for a second step; never stack dialogs. A
+  taller step grows the box downward, its top edge staying put; a shorter one
+  keeps the box's height.
 - **Toasts** sit 16 dp above the bottom, take no focus and block nothing, and
   stay at least 5 s (longer when accessibility services ask). A bar fixed to the
   bottom of the screen applies `Modifier.toastClearance()` (`Toolbar` and

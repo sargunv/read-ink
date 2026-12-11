@@ -198,6 +198,31 @@ class PopupWindowSizeTest {
   }
 
   @Test
+  fun aTallerStepGrowsTheBoxDownward() {
+    var step by mutableStateOf(1)
+    setInkContent {
+      Dialog(
+        onDismissRequest = {},
+        modifier = Modifier.testTag("box"),
+        title = { Text("Subscribe") },
+        actions = { Button(onClick = {}) { Text("Find feed") } },
+      ) {
+        Box(Modifier.fillMaxWidth().height(if (step == 1) 100.dp else 250.dp))
+      }
+    }
+    val host = popupHost(isDialog())
+    val height = host.params.height
+    val y = host.params.y
+    step = 2
+    rule.waitForIdle()
+    // The same window, 150 dp (281 px) taller, with its top edge where it was.
+    assertEquals(host, popupHost(isDialog()))
+    assertEquals(height + 281, host.params.height)
+    assertEquals(y, host.params.y)
+    assertWindowIsBox(host)
+  }
+
+  @Test
   fun menuInsideADialogIsPlacedOnThePage() {
     setInkContent {
       Dialog(onDismissRequest = {}, title = { Text("Sort") }) {

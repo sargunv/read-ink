@@ -421,9 +421,10 @@ then at most one filled button.
   (`SOFT_INPUT_ADJUST_RESIZE` on the dialog window only).
 - Confirm: "Keep" (text action) and "Unsubscribe" (primary).
 - Text entry: the field, its help, an optional link, the foot.
-- Never stack dialogs: a second step replaces the content in the same box. An
-  action in progress keeps its place ("Find feed" becomes a disabled
-  "Finding…").
+- Never stack dialogs: a second step replaces the content in the same box. A
+  taller step may grow the box once, downward: its top edge stays and its foot
+  moves down. It never shrinks, moves or stacks. An action in progress keeps its
+  place ("Find feed" becomes a disabled "Finding…").
 
 **Toast.** A bordered strip 16 dp from the bottom and sides: a message in Sans
 16, and an optional text action ("Undo"). It stays at least 5 s.
@@ -631,7 +632,7 @@ pixels change, in clean rectangles, between black and white.
 | Navigation                                                                                                | The content area and the bar's title and status                                                        | No `applyGCOnce`, no forced redraw. Remove `FullRefreshEffect` from the back-stack, filter, theme, article-open, top-bar-tap and subscribe paths. Ghosts are left to the system and to the opt-in counter below.                                                                                |
 | Reader chrome                                                                                             | The two bars' rectangles, drawn over the page                                                          | Summon and dismiss are one update each; the page under them does not redraw.                                                                                                                                                                                                                    |
 | Menu                                                                                                      | One window exactly the size of the menu's border box                                                   | No enter or exit animation (drop `AnimatedDropdownMenu`'s ~10 frames), no dim, no GC. Dismiss redraws exactly that rectangle.                                                                                                                                                                   |
-| Dialog                                                                                                    | One window exactly the size of the dialog                                                              | Same as menus. Multi-step dialogs change content inside the same box, never stack, never resize.                                                                                                                                                                                                |
+| Dialog                                                                                                    | One window exactly the size of the dialog                                                              | Same as menus. Multi-step dialogs change content inside the same box: it may grow once downward (one update of the new box); it never shrinks, moves or stacks.                                                                                                                                 |
 | Toast                                                                                                     | One window at the bottom                                                                               | Appears and leaves in one update each.                                                                                                                                                                                                                                                          |
 | Counts, status, sync                                                                                      | The count and the status line                                                                          | At most one update a second.                                                                                                                                                                                                                                                                    |
 | Scrolling                                                                                                 | Content area                                                                                           | In HD the system already draws A2 during the drag and GC16 after. In app-scope Speed (`ViewUpdateHelper.getFastModeIndex() == 2`), "Clean up after long scrolls" defaults on: one full refresh once the panel is idle after a scroll of more than a screen. Off by default in every other mode. |
@@ -677,7 +678,8 @@ The E-ink display page says which mode Read Ink is in, recommends HD and offers
 - `AnchoredMenuPosition`: a `PopupPositionProvider` with three anchors: below
   the tabs at the trigger's end edge, below a value row at the rule end, below a
   long-pressed row at its block start.
-- `CenteredDialogPosition`: centre, then up to the nearest row boundary.
+- `CenteredDialogPosition`: centre, then up to the nearest row boundary; a
+  dialog that grows keeps its top edge.
 
 ### 8.3 Components and migration
 

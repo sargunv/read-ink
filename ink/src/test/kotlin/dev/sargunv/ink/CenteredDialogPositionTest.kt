@@ -7,7 +7,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A dialog is centred on the page, then moved up to the nearest row boundary. */
+/**
+ * A dialog is centred on the page, then moved up to the nearest row boundary; a dialog that grows
+ * keeps its top edge.
+ */
 class CenteredDialogPositionTest {
   private val window = IntSize(824, 1648)
   private val dialog = IntSize(764, 600)
@@ -82,5 +85,37 @@ class CenteredDialogPositionTest {
   @Test
   fun aDialogTallerThanTheSpaceStartsAtItsTop() {
     assertEquals(0, place(null, size = IntSize(764, 1700)).y)
+  }
+
+  @Test
+  fun aTallerStepGrowsDownward() {
+    val page = rows(240, 345, 450, 555, 660, bottom = 765)
+    val position = CenteredDialogPosition(page)
+    assertEquals(450, position.calculatePosition(anchor, window, LayoutDirection.Ltr, dialog).y)
+    // Centred afresh, a 900 px box would go up to 345; it keeps its top instead.
+    val taller = IntSize(764, 900)
+    assertEquals(450, position.calculatePosition(anchor, window, LayoutDirection.Ltr, taller).y)
+  }
+
+  @Test
+  fun aStepThatWouldRunPastTheBottomMovesUpOnlyAsFarAsItMust() {
+    val position = CenteredDialogPosition(null)
+    assertEquals(524, position.calculatePosition(anchor, window, LayoutDirection.Ltr, dialog).y)
+    val taller = IntSize(764, 1400)
+    assertEquals(
+      1648 - 1400,
+      position.calculatePosition(anchor, window, LayoutDirection.Ltr, taller).y,
+    )
+  }
+
+  @Test
+  fun aNewSpaceIsPlacedAfresh() {
+    val position = CenteredDialogPosition(null)
+    // With the keyboard up (900 px left), then down again.
+    assertEquals(
+      150,
+      position.calculatePosition(anchor, IntSize(824, 900), LayoutDirection.Ltr, dialog).y,
+    )
+    assertEquals(524, position.calculatePosition(anchor, window, LayoutDirection.Ltr, dialog).y)
   }
 }

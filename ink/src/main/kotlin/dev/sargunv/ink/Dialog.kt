@@ -112,8 +112,10 @@ public object DialogDefaults {
  *
  * Never stack dialogs: for a second step, change what this dialog shows. It keeps its window, and a
  * step that is shorter than an earlier one keeps the box's height (its foot stays put), so the
- * panel redraws only what changed. An action in progress keeps its place, disabled, with a label
- * that says so ("Find feed" becomes "Finding…").
+ * panel redraws only what changed. A taller step grows the box downward: its top edge stays where
+ * it was (unless the box would then run past the bottom of the space), so the panel redraws only
+ * the new box, in one update. Design steps so that the box grows at most once. An action in
+ * progress keeps its place, disabled, with a label that says so ("Find feed" becomes "Finding…").
  *
  * With [LocalPopupPolicy]'s [PopupPolicy.flashOnShow], the dialog's rectangle gets one full refresh
  * once it has drawn.
