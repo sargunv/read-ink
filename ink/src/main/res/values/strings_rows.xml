@@ -16,4 +16,10 @@
     <string name="ink_secure_field_show">Show</string>
     <!-- Text action after a password field that hides the typed characters again. -->
     <string name="ink_secure_field_hide">Hide</string>
+    <!-- The footer of a paged list: the page shown and how many there are, as "2 of 7". -->
+    <string name="ink_page_position">%1$d of %2$d</string>
+    <!-- Accessibility label for a paged list's footer: the page shown and how many there are. -->
+    <string name="ink_page_position_description">Page %1$d of %2$d</string>
+    <!-- Accessibility label for a paged list's footer while the number of pages is not known. -->
+    <string name="ink_page_position_unknown_description">Page %1$d</string>
 </resources>

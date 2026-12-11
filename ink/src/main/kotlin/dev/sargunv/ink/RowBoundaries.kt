@@ -6,11 +6,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.modifier.ModifierLocalModifierNode
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.InspectorInfo
+import dev.sargunv.ink.internal.ModifierLocalPageRows
+import dev.sargunv.ink.internal.PageRows
 import kotlin.math.roundToInt
 
 /**
@@ -97,21 +100,29 @@ public val LocalRowBoundaries: ProvidableCompositionLocal<RowBoundaries?> =
  * visible, for popup placement. Apply it to each row of a page (list rows, section headings, tabs)
  * whose text a popup's edge should not cut. It changes nothing about how the row looks, and does no
  * work while the page scrolls: the row is measured only when a popup asks.
+ *
+ * Inside a paged list ([paged], [pagedVerticalScroll]) it is also a row a page never cuts: pages
+ * start and end on the edges of these rows. Paper's rows, section headings and date dividers apply
+ * it themselves; apply it to an app's own row-like elements in a paged list.
  */
-public fun Modifier.rowBoundary(): Modifier = this then RowBoundaryElement(0)
+public fun Modifier.rowBoundary(): Modifier = this then RowBoundaryElement(0, keepWithNext = false)
 
 /**
  * [rowBoundary] for a bar whose last [bottomRulePx] pixels are its rule (the top bar, the tabs): a
  * dialog snapped to the boundary below it puts its top border on the rule.
+ *
+ * @param keepWithNext whether a page may not end just after this row while a row follows it, as a
+ *   heading moves to the next page rather than end one alone.
  */
-internal fun Modifier.rowBoundary(bottomRulePx: Int): Modifier =
-  this then RowBoundaryElement(bottomRulePx)
+internal fun Modifier.rowBoundary(bottomRulePx: Int = 0, keepWithNext: Boolean = false): Modifier =
+  this then RowBoundaryElement(bottomRulePx, keepWithNext)
 
-private data class RowBoundaryElement(val bottomRulePx: Int) :
+private data class RowBoundaryElement(val bottomRulePx: Int, val keepWithNext: Boolean) :
   ModifierNodeElement<RowBoundaryNode>() {
-  override fun create() = RowBoundaryNode(bottomRulePx)
+  override fun create() = RowBoundaryNode(bottomRulePx, keepWithNext)
 
   override fun update(node: RowBoundaryNode) {
+    node.keepWithNext = keepWithNext
     if (node.bottomRulePx != bottomRulePx) {
       node.bottomRulePx = bottomRulePx
       node.reregister()
@@ -121,12 +132,19 @@ private data class RowBoundaryElement(val bottomRulePx: Int) :
   override fun InspectorInfo.inspectableProperties() {
     name = "rowBoundary"
     properties["bottomRulePx"] = bottomRulePx
+    properties["keepWithNext"] = keepWithNext
   }
 }
 
-private class RowBoundaryNode(var bottomRulePx: Int) :
-  Modifier.Node(), LayoutAwareModifierNode, CompositionLocalConsumerModifierNode {
+private class RowBoundaryNode(var bottomRulePx: Int, var keepWithNext: Boolean) :
+  Modifier.Node(),
+  LayoutAwareModifierNode,
+  CompositionLocalConsumerModifierNode,
+  ModifierLocalModifierNode {
   private var registry: RowBoundaries? = null
+
+  /** The paged list this row is in, if any. */
+  private var pageRows: PageRows? = null
 
   /** Set once the row has been placed: a measured but unplaced row has no position yet. */
   private var coordinates: LayoutCoordinates? = null
@@ -136,7 +154,14 @@ private class RowBoundaryNode(var bottomRulePx: Int) :
       this.coordinates = coordinates
       registry = currentValueOf(LocalRowBoundaries)
       registry?.register(this, bottomRulePx, ::visibleRange)
+      pageRows = ModifierLocalPageRows.current
+      pageRows?.add(this, keepWithNext, ::placedCoordinates)
     }
+  }
+
+  private fun placedCoordinates(): LayoutCoordinates? {
+    val layout = coordinates ?: return null
+    return if (isAttached && layout.isAttached) layout else null
   }
 
   fun reregister() {
@@ -155,6 +180,8 @@ private class RowBoundaryNode(var bottomRulePx: Int) :
   override fun onDetach() {
     registry?.remove(this)
     registry = null
+    pageRows?.remove(this)
+    pageRows = null
     coordinates = null
   }
 }

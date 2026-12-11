@@ -1,0 +1,295 @@
+package dev.sargunv.ink
+
+import android.view.InputEvent
+import android.view.KeyEvent
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class PagingTest {
+  @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+  private var policy by mutableStateOf(PagingPolicy())
+
+  /** A row of [height] marked as a page row, tagged "row<i>". */
+  @Composable
+  private fun TestRow(i: Int, height: Dp, onClick: () -> Unit = {}, onLongClick: () -> Unit = {}) {
+    Box(
+      Modifier.fillMaxWidth()
+        .height(height)
+        .rowBoundary()
+        .testTag("row$i")
+        .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    )
+  }
+
+  private lateinit var lazy: LazyListPagedState
+
+  /**
+   * A 200 dp list of 30 lazy items, each holding two 30 dp rows (rows 2i and 2i+1), so a page holds
+   * three whole items (180 dp) and the fourth item's first row would also fit (210 > 200: no).
+   */
+  private fun setLazyList(
+    clicks: MutableList<Int> = mutableListOf(),
+    longClicks: MutableList<Int> = mutableListOf(),
+    items: Int = 30,
+  ) {
+    rule.setContent {
+      CompositionLocalProvider(LocalPagingPolicy provides policy) {
+        InkTheme {
+          val listState = rememberLazyListState()
+          lazy = rememberPagedState(listState)
+          Column {
+            Box(Modifier.size(200.dp)) {
+              LazyColumn(Modifier.fillMaxSize().testTag("list").paged(lazy), listState) {
+                items(items) { item ->
+                  Column {
+                    TestRow(2 * item, 30.dp, { clicks += 2 * item }, { longClicks += 2 * item })
+                    TestRow(2 * item + 1, 30.dp, { clicks += 2 * item + 1 })
+                  }
+                }
+              }
+            }
+            PageFooter(lazy, Modifier.testTag("footer"))
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+  }
+
+  /** The top of row [i] relative to the list's top, in dp, as drawn. */
+  private fun rowTop(i: Int): Dp {
+    val list = rule.onNodeWithTag("list").getBoundsInRoot()
+    val row = rule.onNodeWithTag("row$i", useUnmergedTree = true).getBoundsInRoot()
+    return row.top - list.top
+  }
+
+  private fun turn(direction: PageDirection): Boolean {
+    var moved = false
+    rule.runOnIdle { runBlocking { moved = lazy.turnPage(direction) } }
+    rule.waitForIdle()
+    return moved
+  }
+
+  @Test
+  fun lazyPagesSnapToRowsInsideItemsAndCountFromTheTop() {
+    setLazyList()
+    // 60 rows of 30 dp: each page shows 6 rows (180 dp); 10 pages.
+    assertEquals(1, lazy.currentPage)
+    assertEquals(10, lazy.pageCount)
+    assertTrue(turn(PageDirection.Forward))
+    assertEquals(0.dp, rowTop(6))
+    assertEquals(2, lazy.currentPage)
+    assertTrue(turn(PageDirection.Forward))
+    assertEquals(0.dp, rowTop(12))
+    assertTrue(turn(PageDirection.Backward))
+    assertEquals(0.dp, rowTop(6))
+    assertEquals(2, lazy.currentPage)
+  }
+
+  @Test
+  fun lazyLastPageStartsOnARowWithPaperBelow() {
+    // 7 items, 14 rows of 30 dp: pages start at rows 0, 6, 12; the last shows rows 12 and 13 at
+    // the top, beyond the list's scroll range.
+    setLazyList(items = 7)
+    assertEquals(3, lazy.pageCount)
+    turn(PageDirection.Forward)
+    turn(PageDirection.Forward)
+    assertEquals(3, lazy.currentPage)
+    assertEquals(0.dp, rowTop(12))
+    assertFalse(lazy.canTurnForward)
+    assertFalse(turn(PageDirection.Forward))
+    assertTrue(turn(PageDirection.Backward))
+    assertEquals(0.dp, rowTop(6))
+    assertEquals(2, lazy.currentPage)
+  }
+
+  @Test
+  fun aSwipeTurnsOnePageAndTapsAndLongPressesStillWork() {
+    val clicks = mutableListOf<Int>()
+    val longClicks = mutableListOf<Int>()
+    setLazyList(clicks, longClicks)
+    rule.onNodeWithTag("list").performTouchInput {
+      swipe(Offset(centerX, height * 0.9f), Offset(centerX, height * 0.1f), durationMillis = 300)
+    }
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(6))
+    assertEquals(emptyList<Int>(), clicks)
+    rule.onNodeWithTag("row7", useUnmergedTree = true).performClick()
+    rule.onNodeWithTag("row8", useUnmergedTree = true).performTouchInput { longClick() }
+    rule.waitForIdle()
+    assertEquals(listOf(7), clicks)
+    assertEquals(listOf(8), longClicks)
+    // Down turns back.
+    rule.onNodeWithTag("list").performTouchInput {
+      swipe(Offset(centerX, height * 0.1f), Offset(centerX, height * 0.9f), durationMillis = 300)
+    }
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(0))
+    // A horizontal swipe to the left turns forward.
+    rule.onNodeWithTag("list").performTouchInput {
+      swipe(Offset(width * 0.9f, centerY), Offset(width * 0.1f, centerY), durationMillis = 300)
+    }
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(6))
+  }
+
+  @Test
+  fun continuousListsScrollAndHideTheFooter() {
+    policy = PagingPolicy(paged = false)
+    setLazyList()
+    rule.onNodeWithTag("footer").assertDoesNotExist()
+    rule.onNodeWithTag("list").performTouchInput {
+      swipe(Offset(centerX, height * 0.9f), Offset(centerX, height * 0.6f), durationMillis = 300)
+    }
+    rule.waitForIdle()
+    val list = lazy.listState
+    assertTrue(list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 0)
+  }
+
+  /**
+   * Presses and releases [code] through the window's input pipeline, as a hardware key arrives (the
+   * activity's `dispatchKeyEvent` skips the stage that runs unhandled-key listeners).
+   */
+  private fun key(code: Int) {
+    rule.runOnIdle {
+      val root = rule.activity.window.decorView.parent
+      val dispatch = root.javaClass.getMethod("dispatchInputEvent", InputEvent::class.java)
+      dispatch.invoke(root, KeyEvent(KeyEvent.ACTION_DOWN, code))
+      dispatch.invoke(root, KeyEvent(KeyEvent.ACTION_UP, code))
+    }
+    rule.waitForIdle()
+  }
+
+  @Test
+  fun volumeAndPageKeysTurnPages() {
+    setLazyList()
+    key(KeyEvent.KEYCODE_VOLUME_DOWN)
+    assertEquals(0.dp, rowTop(6))
+    key(KeyEvent.KEYCODE_PAGE_DOWN)
+    assertEquals(0.dp, rowTop(12))
+    key(KeyEvent.KEYCODE_VOLUME_UP)
+    assertEquals(0.dp, rowTop(6))
+    key(KeyEvent.KEYCODE_PAGE_UP)
+    assertEquals(0.dp, rowTop(0))
+  }
+
+  @Test
+  fun volumeKeysAreLeftAloneWhenTurnedOff() {
+    policy = PagingPolicy(volumeKeys = false)
+    setLazyList()
+    key(KeyEvent.KEYCODE_VOLUME_DOWN)
+    assertEquals(0.dp, rowTop(0))
+    key(KeyEvent.KEYCODE_PAGE_DOWN)
+    assertEquals(0.dp, rowTop(6))
+  }
+
+  @Test
+  fun everyTurnCountsAsAScreen() {
+    var turns: PageTurns? = null
+    rule.setContent {
+      InkTheme {
+        turns = LocalPageTurns.current
+        val listState = rememberLazyListState()
+        lazy = rememberPagedState(listState)
+        Box(Modifier.size(200.dp)) {
+          LazyColumn(Modifier.fillMaxSize().testTag("list").paged(lazy), listState) {
+            items(20) { TestRow(it, 70.dp) }
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+    turn(PageDirection.Forward)
+    turn(PageDirection.Forward)
+    turn(PageDirection.Backward)
+    assertEquals(3, turns!!.count)
+  }
+
+  @Test
+  fun columnPagesSnapToRowsAndLeaveTextBetweenThemWhole() {
+    lateinit var column: ScrollPagedState
+    rule.setContent {
+      CompositionLocalProvider(LocalPagingPolicy provides policy) {
+        InkTheme {
+          column = rememberPagedState(rememberScrollState())
+          Box(Modifier.size(200.dp)) {
+            Column(Modifier.fillMaxSize().testTag("list").pagedVerticalScroll(column)) {
+              repeat(20) { TestRow(it, 45.dp) }
+            }
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+    // 20 rows of 45 dp: four to a page (180 dp), five pages.
+    assertEquals(5, column.pageCount)
+    rule.runOnIdle { runBlocking { column.turnPage(PageDirection.Forward) } }
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(4))
+    assertEquals(2, column.currentPage)
+    repeat(3) { rule.runOnIdle { runBlocking { column.turnPage(PageDirection.Forward) } } }
+    rule.waitForIdle()
+    // The last page starts on row 16, past the column's scroll range.
+    assertEquals(0.dp, rowTop(16))
+    assertEquals(5, column.currentPage)
+  }
+
+  @Test
+  fun aListThatLoadsAsItGoesCountsOnlyItsPage() {
+    rule.setContent {
+      InkTheme {
+        val listState = rememberLazyListState()
+        lazy = rememberPagedState(listState, countAllPages = false)
+        Box(Modifier.size(200.dp)) {
+          LazyColumn(Modifier.fillMaxSize().testTag("list").paged(lazy), listState) {
+            items(50) { TestRow(it, 60.dp) }
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+    assertEquals(1, lazy.currentPage)
+    assertNull(lazy.pageCount)
+    turn(PageDirection.Forward)
+    assertEquals(0.dp, rowTop(3))
+    assertEquals(2, lazy.currentPage)
+    assertNull(lazy.pageCount)
+  }
+}

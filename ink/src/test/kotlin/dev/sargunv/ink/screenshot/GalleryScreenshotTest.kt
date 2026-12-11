@@ -111,6 +111,8 @@ class GalleryScreenshotTest {
   @Test fun feeds() = capture("06-feeds", lightInk()) { FeedsHome() }
 
   @Test fun feedsDark() = capture("15-feeds-dark", darkInk()) { FeedsHome("Syncing 4 of 12 feeds") }
+
+  @Test fun articlesPaged() = capture("16-articles-paged", lightInk()) { PagedArticleList() }
 }
 
 // ---------------------------------------------------------------------------------------------

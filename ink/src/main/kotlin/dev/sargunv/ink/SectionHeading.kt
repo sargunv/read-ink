@@ -35,7 +35,11 @@ public fun SectionHeading(
   Text(
     text,
     modifier =
-      modifier.fillMaxWidth().rowBoundary().semantics { heading() }.padding(contentPadding),
+      modifier
+        .fillMaxWidth()
+        .rowBoundary(keepWithNext = true)
+        .semantics { heading() }
+        .padding(contentPadding),
     style = InkTheme.type.title,
   )
 }
@@ -73,7 +77,11 @@ public fun DateDivider(
   Text(
     text,
     modifier =
-      modifier.fillMaxWidth().rowBoundary().semantics { heading() }.padding(contentPadding),
+      modifier
+        .fillMaxWidth()
+        .rowBoundary(keepWithNext = true)
+        .semantics { heading() }
+        .padding(contentPadding),
     style = InkTheme.type.divider,
   )
 }

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +31,7 @@ import dev.sargunv.ink.IconButton
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.InkType
 import dev.sargunv.ink.Page
+import dev.sargunv.ink.PageFooter
 import dev.sargunv.ink.Tab
 import dev.sargunv.ink.Tabs
 import dev.sargunv.ink.Text
@@ -36,6 +39,8 @@ import dev.sargunv.ink.TopBar
 import dev.sargunv.ink.TopBarMasthead
 import dev.sargunv.ink.icons.InkIcons
 import dev.sargunv.ink.internal.borderPx
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 
 // App-like compositions of real :ink components, laid out like Paper's screen mockups
 // (`design/paper2/png/06` onwards), for the screenshot tests.
@@ -207,6 +212,47 @@ fun ArticleList() {
         "Why the platforms that won the last decade by owning demand are now paying for " +
           "supply, and what it means for everyone who writes on the web.",
     )
+  }
+}
+
+/**
+ * A paged article list (Paper 4.18) on its first page: whole rows only, paper below the last one,
+ * and the page count in the footer.
+ */
+@Composable
+fun PagedArticleList() {
+  val listState = rememberLazyListState()
+  val paged = rememberPagedState(listState)
+  Column(Modifier.fillMaxSize()) {
+    StatusBarStandIn()
+    Page(
+      topBar = { HomeTopBar() },
+      tabs = { ListTabs() },
+      bottomBar = { PageFooter(paged, windowInsets = NoInsets) },
+      contentWindowInsets = NoInsets,
+    ) { padding ->
+      LazyColumn(Modifier.fillMaxSize().padding(padding).paged(paged), listState) {
+        for (day in listOf("Today", "Yesterday", "Monday")) {
+          item {
+            DateDivider(
+              day,
+              contentPadding =
+                if (day == "Today") DateDividerDefaults.FirstContentPadding
+                else DateDividerDefaults.ContentPadding,
+            )
+          }
+          items(6) { index ->
+            ArticleRow(
+              headline = "$day’s article ${index + 1}: a headline long enough to wrap to two lines",
+              onClick = {},
+              source = "The Verge · ${index + 1}h",
+              summary = "A summary of the article, in a line or two of secondary text.",
+              showHairline = index < 5,
+            )
+          }
+        }
+      }
+    }
   }
 }
 

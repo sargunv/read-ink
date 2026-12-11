@@ -133,6 +133,38 @@ mode: one full refresh limited to a new popup's rectangle once it is on the
 panel and at rest (after it has drawn, moved for the keyboard, and the panel has
 finished drawing it).
 
+## Pages
+
+Lists turn pages instead of scrolling (Paper 4.18): a page is a screen of whole
+rows, a turn is one jump drawn as one partial update, and a footer says where
+you are. Rows are the `rowBoundary` elements (ink's rows, section headings and
+date dividers mark themselves) and, in a lazy list, items with no row inside. A
+heading never ends a page while a row follows it.
+
+```kotlin
+val listState = rememberLazyListState()
+val paged = rememberPagedState(listState)
+Page(bottomBar = { PageFooter(paged) }) { padding ->
+  LazyColumn(Modifier.fillMaxSize().padding(padding).paged(paged), listState) { … }
+}
+
+// A Column: pagedVerticalScroll replaces verticalScroll.
+val pagedColumn = rememberPagedState(rememberScrollState())
+Column(Modifier.fillMaxSize().pagedVerticalScroll(pagedColumn)) { … }
+```
+
+| API                                                       | Notes                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rememberPagedState(listState, countAllPages = true)`     | A `LazyListPagedState`. To count pages it measures every item once, between two frames. Pass `countAllPages = false` for paging data until its last item has loaded; the footer then shows the page alone. `showItem(index)` jumps to the page holding an item (a list reopened on the article just read).                                   |
+| `rememberPagedState(scrollState)`                         | A `ScrollPagedState` for a `Column`; always counted.                                                                                                                                                                                                                                                                                         |
+| `Modifier.paged(state)`, `Modifier.pagedVerticalScroll()` | Apply last in the chain. While paged: a swipe (up or left forward, mirrored in right-to-left) turns one page and nothing scrolls or flings; taps and long presses on rows work as before; the navigation bar's inset is taken from the content. Page Down / Page Up, and the volume keys when the policy allows, turn a page in either mode. |
+| `PagedState`                                              | `isPaged`, `currentPage` and `pageCount` (1-based; null until known, never guessed), `canTurnBackward`, `canTurnForward`, `turnPage(direction)`.                                                                                                                                                                                             |
+| `PageFooter(state)`                                       | "2 of 7" (or "2") in `tool` and `ink2`, centred on a 36 dp strip above the navigation bar. Nothing when the list is not paged.                                                                                                                                                                                                               |
+| `LocalPagingPolicy`, `PagingPolicy(paged, volumeKeys)`    | Pages or continuous scrolling, and whether the volume keys turn pages. Both default on; provide the user's settings.                                                                                                                                                                                                                         |
+| `Modifier.pageTurnKeys(enabled, onTurn)`                  | Page keys for content that pages itself (a reader). The keys go to the paged element attached or touched last in the window.                                                                                                                                                                                                                 |
+| `Modifier.pageSwipes(enabled, onTurn)`                    | The same swipes, for content that pages itself.                                                                                                                                                                                                                                                                                              |
+| `LocalPageTurns`                                          | The window's count of page turns. `FullRefreshEveryEffect` counts each turn as a screen.                                                                                                                                                                                                                                                     |
+
 ## E-ink behavior
 
 Most behavior is automatic inside `InkTheme`.

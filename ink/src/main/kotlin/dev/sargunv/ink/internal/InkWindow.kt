@@ -21,12 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.ViewCompat.OnUnhandledKeyEventListenerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.sargunv.ink.LocalInkColors
 import dev.sargunv.ink.LocalRowBoundaries
 import dev.sargunv.ink.LocalWindowInkDisplay
+import dev.sargunv.ink.LocalWindowPageTurns
+import dev.sargunv.ink.PageTurns
 import dev.sargunv.ink.RowBoundaries
 import dev.sargunv.ink.WindowInkDisplay
 import dev.sargunv.ink.internal.epd.EpdSession
@@ -56,7 +60,9 @@ internal fun isInkWindowInstalled(): Boolean = LocalInkWindowView.current === Lo
  * ink's popups install one for theirs.
  *
  * Other windows (the activity's, a [dev.sargunv.ink.FullScreenWindow]) drawn in a dark theme turn
- * the panel's night mode on while their activity is resumed ([NightModeEffect]).
+ * the panel's night mode on while their activity is resumed ([NightModeEffect]). They also route
+ * page keys to the paged content in front ([PageKeyRouter], [PageKeysEffect]) and count page turns
+ * ([PageTurns]); transient windows leave keys to the window behind them.
  *
  * @param transientKind for transient windows (dialogs, menus, toasts), a name for logs. While the
  *   window is showing REGAL is turned off, as Onyx's own dialogs do. Null for other windows. No
@@ -70,6 +76,9 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
   val scope = rememberCoroutineScope()
   val display = remember(session, view, scope) { WindowInkDisplay(session, view, scope) }
   val rowBoundaries = remember(view) { RowBoundaries() }
+  val pageKeys = remember(view) { if (transientKind == null) PageKeyRouter() else null }
+  val pageTurns = remember(view) { PageTurns() }
+  if (pageKeys != null) PageKeysEffect(view, pageKeys)
   SystemBarsAppearance()
   if (transientKind == null) NightModeEffect(session, view, dark = !LocalInkColors.current.isLight)
   if (transientKind != null) {
@@ -82,11 +91,27 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
     LocalWindowInkDisplay provides display,
     LocalInkWindowView provides view,
     LocalRowBoundaries provides rowBoundaries,
+    LocalPageKeyRouter provides pageKeys,
+    LocalWindowPageTurns provides pageTurns,
   ) {
     Box(propagateMinConstraints = true) {
       content()
       if (transientKind == null) NavigationButtonsBand()
     }
+  }
+}
+
+/**
+ * Sends the page keys that nothing focused in [view]'s window took to [router], before the system
+ * would take a volume key as a volume change. Unhandled key listeners run after the view hierarchy
+ * and before the activity's and window's own key handling, whatever has focus.
+ */
+@Composable
+private fun PageKeysEffect(view: View, router: PageKeyRouter) {
+  DisposableEffect(view, router) {
+    val listener = OnUnhandledKeyEventListenerCompat { _, event -> router.onKeyEvent(event) }
+    ViewCompat.addOnUnhandledKeyEventListener(view, listener)
+    onDispose { ViewCompat.removeOnUnhandledKeyEventListener(view, listener) }
   }
 }
 
