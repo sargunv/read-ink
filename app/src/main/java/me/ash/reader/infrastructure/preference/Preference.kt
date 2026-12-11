@@ -89,5 +89,14 @@ fun Preferences.toSettings(): Settings {
 
         // Languages
         languages = LanguagesPreference.fromPreferences(this),
+
+        // Read Ink
+        einkScrollCleanup = EinkScrollCleanupPreference.fromPreferences(this),
+        einkFullRefreshEvery = EinkFullRefreshEveryPreference.fromPreferences(this),
+        einkFlashPopups = EinkFlashPopupsPreference.fromPreferences(this),
+        einkPaging = EinkPagingPreference.fromPreferences(this),
+        einkVolumeKeys = EinkVolumeKeysPreference.fromPreferences(this),
+        readingHyphenation = ReadingHyphenationPreference.fromPreferences(this),
+        feedsFeedIcon = FeedsFeedIconPreference.fromPreferences(this),
     )
 }

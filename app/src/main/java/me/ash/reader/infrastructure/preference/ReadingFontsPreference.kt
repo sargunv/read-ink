@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import dev.sargunv.ink.InkFonts
 import me.ash.reader.R
 import me.ash.reader.ui.ext.DataStoreKey
 import me.ash.reader.ui.ext.DataStoreKey.Companion.readingFonts
@@ -18,7 +19,19 @@ import me.ash.reader.ui.theme.GoogleSansFontFamily
 val LocalReadingFonts =
     compositionLocalOf<ReadingFontsPreference> { ReadingFontsPreference.default }
 
+/**
+ * The reading face. Read Ink offers Paper's three bundled reading faces ([Literata], [SourceSerif]
+ * and [AtkinsonHyperlegible]); upstream's options stay defined so their stored values and call
+ * sites keep working, but they are no longer offered, and a stored upstream value reads as the
+ * default.
+ */
 sealed class ReadingFontsPreference(val value: Int) : Preference() {
+    object Literata : ReadingFontsPreference(7)
+
+    object SourceSerif : ReadingFontsPreference(8)
+
+    object AtkinsonHyperlegible : ReadingFontsPreference(9)
+
     object GoogleSans : ReadingFontsPreference(6)
 
     object System : ReadingFontsPreference(0)
@@ -44,6 +57,9 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
 
     fun toDesc(context: Context): String =
         when (this) {
+            Literata -> "Literata"
+            SourceSerif -> "Source Serif"
+            AtkinsonHyperlegible -> "Atkinson Hyperlegible"
             GoogleSans -> context.getString(R.string.google_sans)
             System -> context.getString(R.string.system_default)
             Serif -> "Serif"
@@ -55,31 +71,38 @@ sealed class ReadingFontsPreference(val value: Int) : Preference() {
 
     fun asFontFamily(context: Context): FontFamily =
         when (this) {
+            Literata -> InkFonts.Literata
+            SourceSerif -> InkFonts.SourceSerif4
+            AtkinsonHyperlegible -> InkFonts.AtkinsonHyperlegibleNext
             GoogleSans -> GoogleSansFontFamily
             System -> FontFamily.Default
             Serif -> FontFamily.Serif
             SansSerif -> FontFamily.SansSerif
             Monospace -> FontFamily.Monospace
             Cursive -> FontFamily.Cursive
-            External ->
-                ExternalFonts.loadReadingTypography(context).displayLarge.fontFamily
-                    ?: FontFamily.Default
+            External -> ExternalFonts.loadReadingFontFamily(context)
+        }
+
+    /**
+     * The face for display sizes (the article title): Literata's display optical size, or the face
+     * itself for faces without optical sizes.
+     */
+    fun asDisplayFontFamily(context: Context): FontFamily =
+        when (this) {
+            Literata -> InkFonts.LiterataDisplay
+            else -> asFontFamily(context)
         }
 
     companion object {
 
-        val default = GoogleSans
-        val values = listOf(GoogleSans, System, Serif, SansSerif, Monospace, Cursive, External)
+        val default = Literata
+        val values = listOf(Literata, SourceSerif, AtkinsonHyperlegible)
 
         fun fromPreferences(preferences: Preferences): ReadingFontsPreference =
             when (preferences[DataStoreKey.keys[readingFonts]?.key as Preferences.Key<Int>]) {
-                0 -> System
-                1 -> Serif
-                2 -> SansSerif
-                3 -> Monospace
-                4 -> Cursive
-                5 -> External
-                6 -> GoogleSans
+                7 -> Literata
+                8 -> SourceSerif
+                9 -> AtkinsonHyperlegible
                 else -> default
             }
     }

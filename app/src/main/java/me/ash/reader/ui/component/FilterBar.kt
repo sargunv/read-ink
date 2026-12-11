@@ -1,119 +1,49 @@
 package me.ash.reader.ui.component
 
-import android.os.Build
 import android.view.SoundEffectConstants
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.Tab
+import dev.sargunv.ink.Tabs
 import me.ash.reader.domain.model.general.Filter
-import me.ash.reader.infrastructure.preference.FlowFilterBarStylePreference
-import me.ash.reader.infrastructure.preference.LocalThemeIndex
-import me.ash.reader.ui.ext.surfaceColorAtElevation
-import me.ash.reader.ui.theme.palette.onDark
 
+/**
+ * The Unread / Starred / All tabs under the top bar of the feeds home and the article list (Paper's
+ * tabs: words only, the chosen one with a 6 px underline and a 600 label, on the bar's 2 px rule).
+ * Put it in [me.ash.reader.ui.component.base.RYScaffold]'s `tabs` slot; the bar above then draws
+ * no rule of its own. Both screens share one filter state.
+ *
+ * The tabs carry no counts or icons, so the upstream style parameters ([filterBarStyle],
+ * [filterBarFilled], [filterBarPadding]) and [filterBarTonalElevation] are ignored; their
+ * preferences stay stored with no UI.
+ */
 @Composable
 fun FilterBar(
     modifier: Modifier = Modifier,
     filter: Filter,
-    filterBarStyle: Int,
-    filterBarFilled: Boolean,
-    filterBarPadding: Dp,
-    filterBarTonalElevation: Dp,
+    @Suppress("UNUSED_PARAMETER") filterBarStyle: Int = 0,
+    @Suppress("UNUSED_PARAMETER") filterBarFilled: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") filterBarPadding: Dp = 0.dp,
+    @Suppress("UNUSED_PARAMETER") filterBarTonalElevation: Dp = 0.dp,
     filterOnClick: (Filter) -> Unit = {},
 ) {
     val view = LocalView.current
-    val themeIndex = LocalThemeIndex.current
-    val indicatorColor = if (themeIndex == 5 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    } onDark MaterialTheme.colorScheme.secondaryContainer
-
-    val containerHeight = when (filterBarStyle) {
-        FlowFilterBarStylePreference.Icon.value -> 64.dp
-        else -> 80.dp
-    }
-
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceColorAtElevation(filterBarTonalElevation),
-        modifier = modifier
-    ) {
-        Row(
-            modifier =
-            Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(NavigationBarDefaults.windowInsets)
-                .defaultMinSize(minHeight = containerHeight)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-
-            Spacer(modifier = Modifier.width(filterBarPadding))
-            Filter.values.forEach { item ->
-                NavigationBarItem(
-                    modifier = Modifier.height(containerHeight),
-                    alwaysShowLabel = when (filterBarStyle) {
-                        FlowFilterBarStylePreference.Icon.value -> false
-                        FlowFilterBarStylePreference.IconLabel.value -> true
-                        FlowFilterBarStylePreference.IconLabelOnlySelected.value -> false
-                        else -> false
-                    },
-                    icon = {
-                        Icon(
-                            imageVector = if (filter == item && filterBarFilled) {
-                                item.iconFilled
-                            } else {
-                                item.iconOutline
-                            },
-                            contentDescription = item.toName()
-                        )
-                    },
-                    label = if (filterBarStyle == FlowFilterBarStylePreference.Icon.value) {
-                        null
-                    } else {
-                        {
-                            Text(
-                                text = item.toName(),
-//                            style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    },
-                    selected = filter == item,
-                    onClick = {
-//                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                        view.playSoundEffect(SoundEffectConstants.CLICK)
-                        filterOnClick(item)
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        indicatorColor = indicatorColor,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        selectedIconColor = MaterialTheme.colorScheme.contentColorFor(indicatorColor),
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        selectedTextColor = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-            }
-            Spacer(modifier = Modifier.width(filterBarPadding))
+    Tabs(modifier = modifier) {
+        FilterTabOrder.forEach { item ->
+            Tab(
+                selected = filter == item,
+                onClick = {
+                    view.playSoundEffect(SoundEffectConstants.CLICK)
+                    filterOnClick(item)
+                },
+                label = item.toName(),
+            )
         }
     }
 }
+
+/** Paper's tab order. Upstream's [Filter.values] (Starred, Unread, All) is left as it is. */
+private val FilterTabOrder = listOf(Filter.Unread, Filter.Starred, Filter.All)

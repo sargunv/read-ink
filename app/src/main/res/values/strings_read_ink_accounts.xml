@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Read Ink: strings of the accounts and sync pages, the add-account dialogs, About, Troubleshooting
+     and the welcome page that upstream's strings.xml has no equivalent for. They are kept apart
+     from upstream's strings.xml so upstream and Weblate changes merge cleanly. Until they are
+     translated, every language shows the English text. Wherever upstream has a string with the
+     same meaning, the UI uses upstream's (translated) string instead of adding one here. -->
+<resources>
+    <!-- Accounts list: each account's type and how many feeds it has ("Local, 42 feeds"). Upstream's
+         list showed the type alone. -->
+    <plurals name="read_ink_accounts_feed_count">
+        <item quantity="one">%d feed</item>
+        <item quantity="other">%d feeds</item>
+    </plurals>
+    <string name="read_ink_accounts_account_summary">%1$s, %2$s</string>
+
+    <!-- Account page: the heading over "Keep archived articles" and "Clear all articles". -->
+    <string name="read_ink_accounts_storage">Storage</string>
+    <!-- Account page: the "Include additional info" switch's description. Upstream's
+         additional_info_desc tells the user to pick "Exclude" in a dialog the switch replaces. -->
+    <string name="read_ink_accounts_opml_info_desc">Each feed\'s options, such as notifications and full content. Turn off for other readers.</string>
+
+    <!-- Add-account dialogs: the help line under the name or server address field. -->
+    <string name="read_ink_accounts_local_name_help">A name for this account. Its feeds stay on this device.</string>
+    <string name="read_ink_accounts_freshrss_url_help">Your FreshRSS address, ending in /api/greader.php</string>
+    <string name="read_ink_accounts_google_reader_url_help">Your server\'s Google Reader API address</string>
+    <string name="read_ink_accounts_fever_url_help">Your server\'s Fever API address, ending in /api/fever.php</string>
+    <!-- The client certificate field's key button, and the toast when the system offers none
+         (upstream hard-coded the toast in English). -->
+    <string name="read_ink_accounts_choose_certificate">Choose a client certificate</string>
+    <string name="read_ink_accounts_no_certificate">No client certificate found</string>
+
+    <!-- About page (upstream's "Tips & support"): rows for the version, the license and the source,
+         and the description of the libraries row. -->
+    <string name="read_ink_about_version">Version</string>
+    <string name="read_ink_about_version_check_desc">%1$s. Tap to check for updates.</string>
+    <string name="read_ink_about_license">License</string>
+    <string name="read_ink_about_license_desc">GNU GPL 3.0</string>
+    <string name="read_ink_about_source">Source code</string>
+    <string name="read_ink_about_libraries_desc">The libraries Read Ink is built with</string>
+
+    <!-- Troubleshooting page: the background sync jobs and the sync errors, which upstream listed
+         under hard-coded English headings. -->
+    <string name="read_ink_troubleshooting_background_sync">Background sync</string>
+    <string name="read_ink_troubleshooting_no_background_sync">No background sync is scheduled.</string>
+    <string name="read_ink_troubleshooting_onetime_sync">One-time sync</string>
+    <string name="read_ink_troubleshooting_periodic_sync">Periodic sync</string>
+    <!-- A periodic sync's state and next run: "Enqueued, next at 2026-12-10 10:40:00". -->
+    <string name="read_ink_troubleshooting_next_sync">%1$s, next at %2$s</string>
+    <string name="read_ink_troubleshooting_sync_errors">Sync errors</string>
+    <string name="read_ink_troubleshooting_sync_errors_help">Tap an error to copy it.</string>
+</resources>

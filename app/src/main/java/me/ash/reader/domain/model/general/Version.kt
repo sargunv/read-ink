@@ -21,7 +21,8 @@ class Version(numbers: List<String>) {
     }
 
     constructor() : this(listOf())
-    constructor(string: String?) : this(string?.split(".") ?: listOf())
+    // Read Ink: release tags are v-prefixed, such as v1.2.3.
+    constructor(string: String?) : this(string?.removePrefix("v")?.split(".") ?: listOf())
 
     override fun toString() = "$major.$minor.$point"
 

@@ -1,6 +1,5 @@
 package me.ash.reader.ui.component.swipe
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,9 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -66,20 +63,12 @@ fun SwipeableActionsBox(
     state.visibleAction != null -> state.visibleAction!!.value.background
     else -> Color.Transparent
   }
-  val animatedBackgroundColor: Color = if (state.layoutWidth == 0) {
-    // Use the current color immediately because paparazzi can only capture the 1st frame.
-    // https://github.com/cashapp/paparazzi/issues/1261
-    backgroundColor
-  } else {
-    animateColorAsState(backgroundColor).value
-  }
 
   val scope = rememberCoroutineScope()
   Box(
     modifier = Modifier
       .onSizeChanged { state.layoutWidth = it.width }
       .absoluteOffset { IntOffset(x = state.offset.value.roundToInt(), y = 0) }
-      .drawOverContent { state.ripple.draw(scope = this) }
       .horizontalDraggable(
         enabled = !state.isResettingOnRelease,
         onDragStopped = {
@@ -97,7 +86,7 @@ fun SwipeableActionsBox(
       modifier = Modifier.matchParentSize(),
       action = action,
       offset = state.offset.value,
-      backgroundColor = animatedBackgroundColor,
+      backgroundColor = backgroundColor,
       content = { action.value.icon() }
     )
   }
@@ -133,12 +122,5 @@ private fun ActionIconBox(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     content()
-  }
-}
-
-private fun Modifier.drawOverContent(onDraw: DrawScope.() -> Unit): Modifier {
-  return drawWithContent {
-    drawContent()
-    onDraw(this)
   }
 }

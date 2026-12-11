@@ -95,7 +95,7 @@ private constructor(
                                     .add("output", "json")
                                     .add("Email", username)
                                     .add("Passwd", password)
-                                    .add("client", "ReadYou")
+                                    .add("client", "ReadInk") // Read Ink: name this client to the server
                                     .add("accountType", "HOSTED_OR_GOOGLE")
                                     .add("service", "reader")
                                     .build()

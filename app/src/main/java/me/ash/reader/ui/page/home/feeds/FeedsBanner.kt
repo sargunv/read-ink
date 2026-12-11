@@ -1,31 +1,26 @@
 package me.ash.reader.ui.page.home.feeds
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.sargunv.ink.ContentsRow
 import me.ash.reader.domain.model.general.Filter
-import me.ash.reader.ui.component.base.Banner
 
+/**
+ * The first row of the feeds home's contents: the tab's name ("Unread", "Starred" or "All", as
+ * upstream's banner names it) and its [count], which opens every article. Paper's top-level
+ * contents row, closed by a hairline. A zero or unknown count shows nothing.
+ */
 @Composable
 fun FeedsBanner(
     modifier: Modifier = Modifier,
     filter: Filter,
-    desc: String? = null,
+    count: Int? = null,
     onClick: () -> Unit = {},
 ) {
-    Banner(
+    ContentsRow(
+        name = filter.toName(),
+        onClick = onClick,
         modifier = modifier,
-        title = filter.toName(),
-        desc = desc,
-        icon = filter.iconOutline,
-        action = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-            )
-        },
-        onClick = onClick
+        count = count ?: 0,
     )
 }

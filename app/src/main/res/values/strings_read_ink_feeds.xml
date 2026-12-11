@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Read Ink: strings of the feeds home, the subscribe dialog and the feed and group settings pages
+     that upstream's strings.xml has no equivalent for. They are kept apart from upstream's
+     strings.xml so upstream and Weblate changes merge cleanly. Until they are translated, every
+     language shows the English text. Wherever upstream has a string with the same meaning, the UI
+     uses upstream's (translated) string instead of adding one here. -->
+<resources>
+    <!-- The account menu that the masthead opens: the item that opens the current account's page. -->
+    <string name="read_ink_feeds_account_settings">Account settings</string>
+
+    <!-- Subscribe dialog: the address field's help line. -->
+    <string name="read_ink_feeds_subscribe_help">A site or feed address. Read Ink finds the feed for you.</string>
+    <!-- Subscribe dialog: the sentence around the import link, whose text (upstream's
+         "Import from OPML") takes the place of %1$s. -->
+    <string name="read_ink_feeds_import_opml_sentence">Have a list of feeds? %1$s</string>
+    <!-- Search failed: the site could not be reached ("Couldn't reach hnrss.org"), or it had no
+         feed. Upstream showed the exception's message. -->
+    <string name="read_ink_feeds_unreachable">Couldn\'t reach %1$s</string>
+    <string name="read_ink_feeds_no_feed_found">No feed found here</string>
+
+    <!-- Feed settings page: the row that shows the feed's URL, and the reason a row is disabled
+         when the account's service does not allow the change. -->
+    <string name="read_ink_feeds_address">Address</string>
+    <!-- In the long-press menu of a feed's address: fetch the site's icon again. -->
+    <string name="read_ink_feeds_reload_icon">Reload icon</string>
+    <string name="read_ink_feeds_unavailable_for_account">Not available for this account</string>
+</resources>

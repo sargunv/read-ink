@@ -10,6 +10,7 @@ plugins {
     alias(libs.plugins.room)
     alias(libs.plugins.hilt)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.roborazzi)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.kotlin.parcelize)
 }
@@ -23,6 +24,21 @@ fun fetchGitCommitHash(): String {
 }
 
 val gitCommitHash = fetchGitCommitHash()
+
+// Read Ink: releases set the version and the signing key through the environment (see
+// .github/workflows/android-build.yml and `mise run build:android:release`). The version code is
+// the commit count, which only grows, so every build can update the one before it.
+fun fetchGitCommitCount(): Int {
+    val process =
+        ProcessBuilder("git", "rev-list", "--count", "HEAD").redirectErrorStream(true).start()
+    return process.inputStream.bufferedReader().use { it.readText().trim() }.toIntOrNull() ?: 1
+}
+
+val readInkVersionName =
+    System.getenv("READ_INK_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "dev"
+val readInkVersionCode =
+    System.getenv("READ_INK_VERSION_CODE")?.toIntOrNull() ?: fetchGitCommitCount()
+val readInkKeystore = System.getenv("READ_INK_KEYSTORE")?.takeIf { it.isNotBlank() }
 val keyProps = Properties()
 val releaseKeyPropsFile: File = rootProject.file("signature/keystore_release.properties")
 val debugKeyPropsFile: File = rootProject.file("signature/keystore.properties")
@@ -39,16 +55,16 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "me.ash.reader"
+        applicationId = "dev.sargunv.readink"
         minSdk = 26
         targetSdk = 34
-        versionCode = 47
-        versionName = "0.16.2"
+        versionCode = readInkVersionCode
+        versionName = readInkVersionName
 
         buildConfigField(
             "String",
             "USER_AGENT_STRING",
-            "\"ReadYou/${versionName}(${versionCode})\"",
+            "\"ReadInk/${versionName}(${versionCode})\"",
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -73,10 +89,17 @@ android {
     }
     signingConfigs {
         create("release") {
-            keyAlias = keyProps["keyAlias"] as String?
-            keyPassword = keyProps["keyPassword"] as String?
-            storeFile = keyProps["storeFile"]?.let { file(it as String) }
-            storePassword = keyProps["storePassword"] as String?
+            if (readInkKeystore != null) {
+                storeFile = file(readInkKeystore)
+                storePassword = System.getenv("READ_INK_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("READ_INK_KEY_ALIAS")
+                keyPassword = System.getenv("READ_INK_KEY_PASSWORD")
+            } else {
+                keyAlias = keyProps["keyAlias"] as String?
+                keyPassword = keyProps["keyPassword"] as String?
+                storeFile = keyProps["storeFile"]?.let { file(it as String) }
+                storePassword = keyProps["storePassword"] as String?
+            }
         }
     }
     lint { disable.addAll(listOf("MissingTranslation", "ExtraTranslation")) }
@@ -90,12 +113,13 @@ android {
             )
             signingConfig = signingConfigs.getByName("release")
         }
-        all { signingConfig = signingConfigs.getByName("release") }
+        // Without keystore properties, non-release builds keep AGP's default debug signing.
+        if (!keyProps.isEmpty) all { signingConfig = signingConfigs.getByName("release") }
     }
     applicationVariants.all {
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "ReadYou-${defaultConfig.versionName}-${gitCommitHash}.apk"
+                "ReadInk-${defaultConfig.versionName}-${gitCommitHash}.apk"
         }
     }
     kotlinOptions {
@@ -112,6 +136,7 @@ android {
         resources.excludes.add("rome-utils-*.jar")
     }
     androidResources { generateLocaleConfig = true }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     composeCompiler { featureFlags = setOf(ComposeFeatureFlag.PausableComposition) }
     namespace = "me.ash.reader"
 }
@@ -119,24 +144,21 @@ android {
 aboutLibraries { excludeFields = arrayOf("generated") }
 
 dependencies {
+    // Read Ink e-ink design system
+    implementation(project(":ink"))
+
     // AboutLibraries
     implementation(libs.aboutlibraries.core)
-    implementation(libs.aboutlibraries.compose)
 
     // Compose
-    implementation(libs.compose.html)
     implementation(platform(libs.compose.bom.alpha))
     implementation(libs.androidx.ui.graphics)
     androidTestImplementation(platform(libs.compose.bom.stable))
     implementation(libs.compose.animation.graphics)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.util)
-    implementation(libs.compose.material)
-    implementation(libs.compose.material.icons.extended)
-    implementation(libs.compose.ui.tooling)
     implementation(libs.compose.ui.tooling.preview)
     androidTestImplementation(libs.compose.ui.test.junit4)
-    implementation(libs.compose.material3)
 
     // Coil
     implementation(libs.coil.base)
@@ -176,6 +198,7 @@ dependencies {
     implementation(libs.paging.runtime.ktx)
     implementation(libs.paging.compose)
     implementation(libs.browser)
+    implementation(libs.webkit)
     implementation(libs.navigation.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.ktx)
@@ -184,16 +207,12 @@ dependencies {
     implementation(libs.appcompat)
     implementation(libs.glance.appwidget)
     implementation(libs.glance.appwidget.preview)
-    implementation(libs.glance.material3)
     implementation(libs.glance.preview)
 
     implementation(libs.navigation3.runtime)
     implementation(libs.navigation3.ui)
-    //    implementation(libs.compose.material3.adaptive.navigation3)
     implementation(libs.lifecycle.viewmodel.navigation3)
     implementation(libs.navigationevent)
-    implementation(libs.compose.material3.adaptive.navigation)
-    implementation(libs.compose.material3.adaptive.layout)
 
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
@@ -207,4 +226,12 @@ dependencies {
     testImplementation(libs.mockito.core)
     testImplementation(libs.mockito.junit.jupiter)
     testImplementation(libs.mockito.kotlin)
+
+    // Read Ink: screenshot tests of screens at the BOOX Palma's size (Robolectric + Roborazzi)
+    testImplementation(platform(libs.compose.bom.alpha))
+    testImplementation(libs.robolectric)
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.androidx.ui.test.manifest)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
 }

@@ -1,151 +1,151 @@
 package me.ash.reader.ui.page.home.reading
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuOpen
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.MenuOpen
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dev.sargunv.ink.IconButton
+import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LocalInkDisplay
+import dev.sargunv.ink.Menu
+import dev.sargunv.ink.MenuAnchor
+import dev.sargunv.ink.MenuItem
+import dev.sargunv.ink.Text
+import dev.sargunv.ink.TopBarLabel
+import dev.sargunv.ink.icons.InkIcons
 import me.ash.reader.R
-import me.ash.reader.infrastructure.preference.LocalReadingPageTonalElevation
+import me.ash.reader.infrastructure.preference.LocalOpenLink
+import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalSharedContent
-import me.ash.reader.infrastructure.preference.ReadingPageTonalElevationPreference
 import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.ui.ext.copyLink
+import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.page.adaptive.NavigationAction
+import dev.sargunv.ink.TopBar as InkTopBar
 
-private val sizeSpec = spring<IntSize>(stiffness = 700f)
-
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The reader's top bar, as Paper draws it when summoned (4.2): back plus the name of where it goes
+ * ("← Technology"), then "Aa" (the reading view settings), share, and more (previous article, open
+ * in browser, copy link, and on a Boox panel refresh screen). Paper has no pull to switch
+ * articles: the next article follows the body, and the previous one is in this menu.
+ *
+ * In two panes the navigation icon shows or hides the article list instead of going back
+ * ([NavigationAction]).
+ *
+ * The reading page makes a tap elsewhere on the bar jump to the top of the article, through
+ * [modifier], as upstream's bar does.
+ *
+ * @param destination the name of where back goes: the group or feed, or the filter ("Unread").
+ * @param onPreviousArticle opens the article before this one in the list, or null when there is
+ *   none.
+ */
 @Composable
 fun TopBar(
-    isShow: Boolean,
-    isScrolled: Boolean = false,
     title: String? = "",
     link: String? = "",
+    destination: String,
     navigationAction: NavigationAction,
-    onClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
     onNavButtonClick: (NavigationAction) -> Unit = {},
     onNavigateToStylePage: () -> Unit,
+    onPreviousArticle: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val sharedContent = LocalSharedContent.current
-    val isOutlined =
-        LocalReadingPageTonalElevation.current == ReadingPageTonalElevationPreference.Outlined
+    val openLink = LocalOpenLink.current
+    val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
+    val display = LocalInkDisplay.current
+    var showMenu by remember { mutableStateOf(false) }
 
-    val containerColor by
-        animateColorAsState(
-            with(MaterialTheme.colorScheme) {
-                if (isOutlined || !isScrolled) surface else surfaceContainer
+    Box(modifier = modifier) {
+        InkTopBar(
+            title = { TopBarLabel(destination) },
+            navigationIcon = {
+                val imageVector =
+                    when (navigationAction) {
+                        NavigationAction.Close -> InkIcons.Back
+                        NavigationAction.HideList,
+                        NavigationAction.ExpandList -> InkIcons.Menu
+                    }
+                val contentDescription =
+                    when (navigationAction) {
+                        NavigationAction.Close -> stringResource(R.string.back)
+                        NavigationAction.HideList -> stringResource(R.string.read_ink_reader_hide_list)
+                        NavigationAction.ExpandList -> stringResource(R.string.read_ink_reader_show_list)
+                    }
+                FeedbackIconButton(
+                    imageVector = imageVector,
+                    contentDescription = contentDescription,
+                ) {
+                    onNavButtonClick(navigationAction)
+                }
             },
-            label = "",
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            actions = {
+                val readingView = stringResource(R.string.reading_page)
+                IconButton(
+                    onClick = onNavigateToStylePage,
+                    modifier = Modifier.semantics { contentDescription = readingView },
+                ) {
+                    Text(stringResource(R.string.read_ink_reader_aa), style = InkTheme.type.aa)
+                }
+                FeedbackIconButton(
+                    imageVector = InkIcons.Share,
+                    contentDescription = stringResource(R.string.share),
+                ) {
+                    sharedContent.share(context, title, link)
+                }
+                FeedbackIconButton(
+                    imageVector = InkIcons.More,
+                    contentDescription = stringResource(R.string.more),
+                ) {
+                    showMenu = true
+                }
+            },
         )
-
-    Box(modifier = Modifier.fillMaxSize().zIndex(1f), contentAlignment = Alignment.TopCenter) {
-        Column(modifier = Modifier.drawBehind { drawRect(containerColor) }) {
-            Spacer(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
-            )
-            AnimatedVisibility(
-                visible = isShow,
-                enter = expandVertically(expandFrom = Alignment.Bottom, animationSpec = sizeSpec),
-                exit = shrinkVertically(shrinkTowards = Alignment.Bottom, animationSpec = sizeSpec),
-            ) {
-                TopAppBar(
-                    title = {},
-                    modifier =
-                        if (onClick == null) Modifier
-                        else
-                            Modifier.clickable(
-                                onClick = onClick,
-                                indication = null,
-                                interactionSource = remember { MutableInteractionSource() },
-                            ),
-                    windowInsets = WindowInsets(0.dp),
-                    navigationIcon = {
-                        val imageVector =
-                            when (navigationAction) {
-                                NavigationAction.Close -> Icons.Rounded.Close
-                                NavigationAction.HideList -> Icons.AutoMirrored.Rounded.MenuOpen
-                                NavigationAction.ExpandList -> Icons.Rounded.Menu
-                            }
-                        val contentDescription =
-                            when (navigationAction) {
-                                NavigationAction.Close -> stringResource(R.string.close)
-                                NavigationAction.HideList -> "Hide list"
-                                NavigationAction.ExpandList -> "Expand list"
-                            }
-                        FeedbackIconButton(
-                            imageVector = imageVector,
-                            contentDescription = contentDescription,
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            onNavButtonClick(navigationAction)
-                        }
+        Menu(
+            expanded = showMenu,
+            onDismissRequest = { showMenu = false },
+            anchor = MenuAnchor.BelowTabsAtEnd,
+        ) {
+            if (onPreviousArticle != null) {
+                MenuItem(
+                    text = stringResource(R.string.read_ink_reader_previous_article),
+                    onClick = {
+                        showMenu = false
+                        onPreviousArticle()
                     },
-                    actions = {
-                        FeedbackIconButton(
-                            modifier = Modifier.size(22.dp),
-                            imageVector = Icons.Outlined.Palette,
-                            contentDescription = stringResource(R.string.style),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            onNavigateToStylePage()
-                        }
-                        FeedbackIconButton(
-                            modifier = Modifier.size(20.dp),
-                            imageVector = Icons.Outlined.Share,
-                            contentDescription = stringResource(R.string.share),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            sharedContent.share(context, title, link)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                 )
             }
-            if (isOutlined && isScrolled) {
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    thickness = 0.5f.dp,
+            MenuItem(
+                text = stringResource(R.string.open_in_browser),
+                enabled = !link.isNullOrBlank(),
+                onClick = {
+                    showMenu = false
+                    link?.let { context.openURL(it, openLink, openLinkSpecificBrowser) }
+                },
+            )
+            MenuItem(
+                text = stringResource(R.string.read_ink_reader_copy_link),
+                enabled = !link.isNullOrBlank(),
+                onClick = {
+                    showMenu = false
+                    link?.let { context.copyLink(title, it) }
+                },
+            )
+            if (display.isEink) {
+                MenuItem(
+                    text = stringResource(R.string.read_ink_refresh_screen),
+                    onClick = {
+                        showMenu = false
+                        display.requestFullRefresh()
+                    },
                 )
             }
         }

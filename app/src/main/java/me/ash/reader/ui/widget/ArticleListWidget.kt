@@ -29,6 +29,9 @@ import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
+import androidx.glance.color.ColorProviders
+import androidx.glance.color.colorProviders
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -92,7 +95,7 @@ class ArticleListWidget() : GlanceAppWidget() {
         val config = repository.getDefaultConfig()
         val data = withContext(Dispatchers.IO) { repository.getData(config.dataSource).first() }
         provideContent {
-            GlanceTheme {
+            GlanceTheme(colors = WidgetColors) {
                 WidgetContainer {
                     ArticleList(data.title, data.articles, config.dataSource, config.theme)
                 }
@@ -119,9 +122,49 @@ class ArticleListWidget() : GlanceAppWidget() {
 
             val (title, articles) = data
 
-            GlanceTheme { WidgetContainer { ArticleList(title, articles, dataSource, theme) } }
+            GlanceTheme(colors = WidgetColors) {
+                WidgetContainer { ArticleList(title, articles, dataSource, theme) }
+            }
         }
     }
+}
+
+/**
+ * Static monochrome widget colors. Widgets render outside the app, so instead of the launcher's
+ * dynamic Material You palette they follow the system day/night mode in pure black and white.
+ */
+val WidgetColors: ColorProviders by lazy {
+    val ink = ColorProvider(day = Color.Black, night = Color.White)
+    val paper = ColorProvider(day = Color.White, night = Color.Black)
+    colorProviders(
+        primary = ink,
+        onPrimary = paper,
+        primaryContainer = paper,
+        onPrimaryContainer = ink,
+        secondary = ink,
+        onSecondary = paper,
+        secondaryContainer = paper,
+        onSecondaryContainer = ink,
+        tertiary = ink,
+        onTertiary = paper,
+        tertiaryContainer = paper,
+        onTertiaryContainer = ink,
+        error = ink,
+        errorContainer = paper,
+        onError = paper,
+        onErrorContainer = ink,
+        background = paper,
+        onBackground = ink,
+        surface = paper,
+        onSurface = ink,
+        surfaceVariant = paper,
+        onSurfaceVariant = ink,
+        outline = ink,
+        inverseOnSurface = paper,
+        inverseSurface = ink,
+        inversePrimary = paper,
+        widgetBackground = paper,
+    )
 }
 
 @GlanceComposable
@@ -335,7 +378,7 @@ private val previewArticles =
 @Preview(widthDp = 488, heightDp = 672)
 private fun PreviewArticleList() {
 
-    GlanceTheme {
+    GlanceTheme(colors = WidgetColors) {
         // create your AppWidget here
         WidgetContainer {
             ArticleList("Media", previewArticles, DataSource.Account(0), Theme.SansSerif)
@@ -351,7 +394,7 @@ private fun PreviewArticleList() {
 @Preview(widthDp = 360, heightDp = 360)
 private fun PreviewArticleListSerif() {
 
-    GlanceTheme {
+    GlanceTheme(colors = WidgetColors) {
         // create your AppWidget here
         WidgetContainer {
             ArticleList("Media", previewArticles, DataSource.Account(0), Theme.Serif)
@@ -366,7 +409,7 @@ private fun PreviewArticleListSerif() {
 @Preview(widthDp = 120, heightDp = 120)
 @Preview(widthDp = 150, heightDp = 150)
 private fun PreviewArticleCard() {
-    GlanceTheme {
+    GlanceTheme(colors = WidgetColors) {
         // create your AppWidget here
         WidgetContainer {
             Box(contentAlignment = Alignment.BottomStart, modifier = GlanceModifier.fillMaxSize()) {
@@ -384,7 +427,7 @@ private fun PreviewArticleCard() {
                 )
                 Column(GlanceModifier.padding(8.dp)) {
                     Text(
-                        "Read You",
+                        "Read Ink",
                         style =
                             TextStyle(
                                 color = ColorProvider(Color.White),

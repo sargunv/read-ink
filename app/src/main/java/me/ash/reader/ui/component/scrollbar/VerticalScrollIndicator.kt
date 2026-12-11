@@ -1,13 +1,13 @@
 package me.ash.reader.ui.component.scrollbar
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollIndicatorState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -20,12 +20,14 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.InkTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 private val ThumbColor
-    @Composable get() = MaterialTheme.colorScheme.outline.copy(alpha = .5f)
+    @Composable get() = InkTheme.colors.line
 
 @Composable
 fun Modifier.drawVerticalScrollIndicator(scrollState: ScrollState): Modifier {
@@ -57,15 +59,19 @@ data class VerticalScrollIndicatorFactory(
     ): DelegatableNode {
         return object : Modifier.Node(), DrawModifierNode {
 
-            private val alpha = Animatable(0f)
+            // E-ink: the thumb appears and disappears at once instead of fading, and only while
+            // scrolling. Read Ink's screens don't use it (Paper has no scroll indicator): hiding
+            // it lands after the system's refresh about 400 ms after a scroll, adding an update.
+            private var visible by mutableStateOf(false)
 
             override fun onAttach() {
                 coroutineScope.launch {
                     snapshotFlow { state.scrollOffset }
+                        .drop(1)
                         .collectLatest {
-                            alpha.snapTo(1f)
-                            delay(3000)
-                            alpha.animateTo(0f, animationSpec = spring())
+                            visible = true
+                            delay(800)
+                            visible = false
                         }
                 }
             }
@@ -77,7 +83,7 @@ data class VerticalScrollIndicatorFactory(
                 // Don't draw the scrollbar if the content fits within the viewport.
                 if (state.contentSize <= state.viewportSize) return
 
-                if (alpha.value == 0f) return
+                if (!visible) return
 
                 val visibleContentRatio = state.viewportSize.toFloat() / state.contentSize
 
@@ -112,7 +118,6 @@ data class VerticalScrollIndicatorFactory(
                     color = thumbColor,
                     topLeft = topLeft,
                     size = size,
-                    alpha = alpha.value,
                 )
             }
         }

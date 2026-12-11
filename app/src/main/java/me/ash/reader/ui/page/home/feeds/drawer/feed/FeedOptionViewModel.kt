@@ -1,6 +1,5 @@
 package me.ash.reader.ui.page.home.feeds.drawer.feed
 
-import androidx.compose.material.ExperimentalMaterialApi
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,7 +22,6 @@ import me.ash.reader.infrastructure.di.IODispatcher
 import me.ash.reader.infrastructure.di.MainDispatcher
 import me.ash.reader.infrastructure.rss.RssHelper
 
-@OptIn(ExperimentalMaterialApi::class)
 @HiltViewModel
 class FeedOptionViewModel
 @Inject
@@ -47,6 +45,11 @@ constructor(
                 }
             }
         }
+    }
+
+    /** Read Ink: makes [feed] the one the menu and dialogs act on, at once (on a long-press). */
+    fun selectFeed(feed: Feed) {
+        _feedOptionUiState.update { it.copy(feed = feed, selectedGroupId = feed.groupId) }
     }
 
     suspend fun fetchFeed(feedId: String) {
@@ -167,6 +170,7 @@ constructor(
             applicationScope.launch {
                 rssService.get().renameFeed(it.copy(name = _feedOptionUiState.value.newName))
                 _feedOptionUiState.update { it.copy(renameDialogVisible = false) }
+                fetchFeed(it.id)
             }
         }
     }
@@ -207,6 +211,7 @@ constructor(
             applicationScope.launch {
                 rssService.get().changeFeedUrl(it.copy(url = _feedOptionUiState.value.newUrl))
                 _feedOptionUiState.update { it.copy(changeUrlDialogVisible = false) }
+                fetchFeed(it.id)
             }
         }
     }

@@ -1,13 +1,12 @@
 package me.ash.reader.domain.model.account
 
 import android.content.Context
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.res.painterResource
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
+import dev.sargunv.ink.icons.InkIcons
 import me.ash.reader.R
 
 /**
@@ -39,13 +38,13 @@ class AccountType(val id: Int) {
     @Composable
     fun toIcon(): Any =
         when (this.id) {
-            1 -> Icons.Rounded.RssFeed
+            1 -> InkIcons.Feed
             2 -> painterResource(id = R.drawable.ic_fever)
-            3 -> Icons.Rounded.RssFeed
+            3 -> InkIcons.Feed
             4 -> painterResource(id = R.drawable.ic_freshrss)
             5 -> painterResource(id = R.drawable.ic_feedly)
             6 -> painterResource(id = R.drawable.ic_inoreader)
-            else -> Icons.Rounded.RssFeed
+            else -> InkIcons.Feed
         }
 
     /**

@@ -1,0 +1,41 @@
+[settings]
+experimental = true
+pin = true
+lockfile = true
+lockfile_mode = "merge"
+
+[tools]
+"aqua:dprint/dprint" = "0.66.3"
+"aqua:jdx/hk" = "2.16.0"
+"aqua:jdx/jactionlint" = "2.7.1"
+"aqua:koalaman/shellcheck" = "0.12.0"
+"core:java" = "zulu-21.54.201.0"
+"github:jdx/fnox" = "1.51.0"
+
+[tasks.check]
+run = "hk check --all"
+
+[tasks.fix]
+run = "hk fix --all"
+
+[tasks."secrets:push"]
+description = "Set the repository's Actions secrets (release and F-Droid signing keys) from fnox"
+run = "fnox export --format env READ_INK_KEYSTORE_BASE64 READ_INK_KEYSTORE_PASSWORD READ_INK_KEY_ALIAS READ_INK_KEY_PASSWORD FDROID_KEYSTORE_BASE64 FDROID_KEYSTORE_PASSWORD | gh secret set --repo sargunv/read-ink --env-file -"
+
+[tasks."build:android:release"]
+description = "Build a signed GitHub-channel release APK using the release key from fnox"
+run = '''
+d="$(mktemp -d)"
+trap 'rm -rf "$d"' EXIT
+fnox get READ_INK_KEYSTORE_BASE64 | base64 -d > "$d/release.keystore"
+tag="$(git describe --tags --exact-match --match 'v*' 2>/dev/null || true)"
+READ_INK_VERSION_NAME="${READ_INK_VERSION_NAME:-${tag#v}}"
+READ_INK_VERSION_NAME="${READ_INK_VERSION_NAME:-snapshot-$(git rev-parse --short HEAD)}"
+READ_INK_VERSION_CODE="${READ_INK_VERSION_CODE:-$(git rev-list --count HEAD)}"
+export READ_INK_VERSION_NAME READ_INK_VERSION_CODE
+READ_INK_KEYSTORE="$d/release.keystore" fnox exec --only 'READ_INK_*' -- ./gradlew --no-configuration-cache :app:assembleGithubRelease
+ls "$PWD"/app/build/outputs/apk/github/release/*.apk
+'''
+
+[hooks]
+postinstall = ["hk install --mise"]

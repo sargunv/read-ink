@@ -201,6 +201,15 @@ sealed interface PreferencesKey {
         // Languages
         const val languages = "languages"
 
+        // Read Ink
+        const val einkScrollCleanup = "einkScrollCleanup"
+        const val einkFullRefreshEvery = "einkFullRefreshEvery"
+        const val einkFlashPopups = "einkFlashPopups"
+        const val einkPaging = "einkPaging"
+        const val einkVolumeKeys = "einkVolumeKeys"
+        const val readingHyphenation = "readingHyphenation"
+        const val feedsFeedIcon = "feedsFeedIcon"
+
         private val keyList =
             listOf(
                 // Version
@@ -275,6 +284,14 @@ sealed interface PreferencesKey {
                 IntKey(sharedContent),
                 // Languages
                 IntKey(languages),
+                // Read Ink
+                BooleanKey(einkScrollCleanup),
+                IntKey(einkFullRefreshEvery),
+                BooleanKey(einkFlashPopups),
+                BooleanKey(einkPaging),
+                BooleanKey(einkVolumeKeys),
+                BooleanKey(readingHyphenation),
+                BooleanKey(feedsFeedIcon),
             )
 
         val keys = keyList.associateBy { it.name }
@@ -362,6 +379,15 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
 
         // Languages
         const val languages = "languages"
+
+        // Read Ink
+        const val einkScrollCleanup = "einkScrollCleanup"
+        const val einkFullRefreshEvery = "einkFullRefreshEvery"
+        const val einkFlashPopups = "einkFlashPopups"
+        const val einkPaging = "einkPaging"
+        const val einkVolumeKeys = "einkVolumeKeys"
+        const val readingHyphenation = "readingHyphenation"
+        const val feedsFeedIcon = "feedsFeedIcon"
 
         val keys: MutableMap<String, DataStoreKey<*>> =
             mutableMapOf(
@@ -513,6 +539,21 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
                 sharedContent to DataStoreKey(intPreferencesKey(sharedContent), Int::class.java),
                 // Languages
                 languages to DataStoreKey(intPreferencesKey(languages), Int::class.java),
+                // Read Ink
+                einkScrollCleanup to
+                    DataStoreKey(booleanPreferencesKey(einkScrollCleanup), Boolean::class.java),
+                einkFullRefreshEvery to
+                    DataStoreKey(intPreferencesKey(einkFullRefreshEvery), Int::class.java),
+                einkFlashPopups to
+                    DataStoreKey(booleanPreferencesKey(einkFlashPopups), Boolean::class.java),
+                einkPaging to
+                    DataStoreKey(booleanPreferencesKey(einkPaging), Boolean::class.java),
+                einkVolumeKeys to
+                    DataStoreKey(booleanPreferencesKey(einkVolumeKeys), Boolean::class.java),
+                readingHyphenation to
+                    DataStoreKey(booleanPreferencesKey(readingHyphenation), Boolean::class.java),
+                feedsFeedIcon to
+                    DataStoreKey(booleanPreferencesKey(feedsFeedIcon), Boolean::class.java),
             )
     }
 }

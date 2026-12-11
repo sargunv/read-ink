@@ -1,7 +1,5 @@
 package me.ash.reader.ui.component.swipe
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.runtime.Composable
@@ -14,8 +12,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 @Composable
@@ -35,7 +31,7 @@ class SwipeableActionsState internal constructor() {
   internal var offsetState = mutableStateOf(0f)
 
   /**
-   * Whether [SwipeableActionsBox] is currently animating to reset its offset after it was swiped.
+   * Whether [SwipeableActionsBox] is resetting its offset after it was swiped.
    */
   val isResettingOnRelease: Boolean by derivedStateOf {
     swipedAction != null
@@ -43,7 +39,6 @@ class SwipeableActionsState internal constructor() {
 
   internal var layoutWidth: Int by mutableIntStateOf(0)
   internal var swipeThresholdPx: Float by mutableFloatStateOf(0f)
-  internal val ripple = SwipeRippleState()
 
   internal var actions: ActionFinder by mutableStateOf(
     ActionFinder(left = emptyList(), right = emptyList())
@@ -70,26 +65,20 @@ class SwipeableActionsState internal constructor() {
     return abs(offsetState.value) > swipeThresholdPx
   }
 
-  internal suspend fun handleOnDragStopped() = coroutineScope {
-    launch {
-      if (hasCrossedSwipeThreshold()) {
-        visibleAction?.let { action ->
-          swipedAction = action
-          action.value.onSwipe()
-          ripple.animate(action = action)
-        }
+  /**
+   * Runs the swiped action, if any, and returns the content to rest. On e-ink both happen at once:
+   * upstream's ripple and slide back would repaint the row on every frame.
+   */
+  internal suspend fun handleOnDragStopped() {
+    if (hasCrossedSwipeThreshold()) {
+      visibleAction?.let { action ->
+        swipedAction = action
+        action.value.onSwipe()
       }
     }
-    launch {
-      draggableState.drag(MutatePriority.PreventUserInput) {
-        Animatable(offsetState.value).animateTo(
-          targetValue = 0f,
-          animationSpec = tween(durationMillis = animationDurationMs),
-        ) {
-          dragBy(value - offsetState.value)
-        }
-      }
-      swipedAction = null
+    draggableState.drag(MutatePriority.PreventUserInput) {
+      dragBy(-offsetState.value)
     }
+    swipedAction = null
   }
 }

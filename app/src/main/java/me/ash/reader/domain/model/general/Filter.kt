@@ -1,18 +1,12 @@
 package me.ash.reader.domain.model.general
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Subject
-import androidx.compose.material.icons.outlined.FiberManualRecord
-import androidx.compose.material.icons.rounded.FiberManualRecord
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.StarOutline
-import androidx.compose.material.icons.rounded.Subject
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import dev.sargunv.ink.icons.InkIcons
 import me.ash.reader.R
 import me.ash.reader.domain.model.general.Filter.Companion.All
 import me.ash.reader.domain.model.general.Filter.Companion.Starred
@@ -56,18 +50,18 @@ class Filter private constructor(
 
         val Starred = Filter(
             index = 0,
-            iconOutline = Icons.Rounded.StarOutline,
-            iconFilled = Icons.Rounded.Star,
+            iconOutline = InkIcons.Star,
+            iconFilled = InkIcons.StarOn,
         )
         val Unread = Filter(
             index = 1,
-            iconOutline = Icons.Outlined.FiberManualRecord,
-            iconFilled = Icons.Rounded.FiberManualRecord,
+            iconOutline = InkIcons.Unread,
+            iconFilled = InkIcons.Unread,
         )
         val All = Filter(
             index = 2,
-            iconOutline = Icons.AutoMirrored.Rounded.Subject,
-            iconFilled = Icons.AutoMirrored.Rounded.Subject,
+            iconOutline = InkIcons.Article,
+            iconFilled = InkIcons.ArticleOn,
         )
         val values = listOf(Starred, Unread, All)
     }

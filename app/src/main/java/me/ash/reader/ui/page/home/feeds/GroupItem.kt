@@ -1,105 +1,64 @@
 package me.ash.reader.ui.page.home.feeds
 
-import android.view.HapticFeedbackConstants
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import me.ash.reader.R
+import dev.sargunv.ink.ContentsGroup
+import dev.sargunv.ink.ContentsRowDefaults
 import me.ash.reader.domain.model.group.Group
-import me.ash.reader.domain.model.group.GroupWithFeed
-import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionViewModel
-import me.ash.reader.ui.theme.Shape32
-import me.ash.reader.ui.theme.ShapeTop32
+import me.ash.reader.ui.component.menu.LongPressMenuBox
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+/**
+ * A group in the feeds home's contents (Paper's foldable group, Reeder's sources): a chevron at the
+ * start on its own target that folds and unfolds it ([onExpanded]), the name that opens it
+ * ([groupOnClick]), and its [count]. A folded group, or one with no feeds to show, closes itself
+ * with a hairline ([showHairline]); otherwise its last feed does.
+ *
+ * A long-press keeps the row inverted and hangs [menu] from it ([onLongClick] runs first, to select
+ * the group for the menu's actions). Without a [menu] the row has no long-press.
+ */
 @Composable
 fun GroupItem(
     group: Group,
-    isExpanded: () -> Boolean,
-    groupOptionViewModel: GroupOptionViewModel = hiltViewModel(),
+    isExpanded: Boolean,
+    modifier: Modifier = Modifier,
+    count: Int = 0,
+    hasFeeds: Boolean = true,
+    showHairline: Boolean = !isExpanded || !hasFeeds,
     onExpanded: () -> Unit = {},
     onLongClick: () -> Unit = {},
     groupOnClick: () -> Unit = {},
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
 ) {
-    val view = LocalView.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = {
-                    groupOnClick()
-                },
-                onLongClick = {
-                    groupOptionViewModel.fetchGroup(groupId = group.id)
-                    onLongClick()
-                }
-            )
-            .padding(top = 22.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 28.dp),
-                text = group.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(
-                modifier = Modifier
-                    .padding(end = 20.dp)
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { onExpanded() },
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = if (isExpanded()) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = stringResource(if (isExpanded()) R.string.expand_less else R.string.expand_more),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(22.dp))
+    if (menu == null) {
+        ContentsGroup(
+            name = group.name,
+            expanded = isExpanded,
+            onExpandedChange = { onExpanded() },
+            onClick = groupOnClick,
+            modifier = modifier,
+            count = count,
+            showHairline = showHairline,
+        )
+        return
     }
-}
-
-@Composable
-inline fun GroupWithFeedsContainer(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(
-        modifier = modifier
-            .padding(top = 16.dp)
-            .padding(horizontal = 16.dp)
-            .clip(Shape32)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow),
-        content = { content() }
-    )
+    LongPressMenuBox(
+        modifier = modifier,
+        anchor = ContentsRowDefaults.menuAnchor(),
+        menu = menu,
+    ) { selected, openMenu ->
+        ContentsGroup(
+            name = group.name,
+            expanded = isExpanded,
+            onExpandedChange = { onExpanded() },
+            onClick = groupOnClick,
+            count = count,
+            showHairline = showHairline,
+            inverted = selected,
+            onLongClick = {
+                onLongClick()
+                openMenu()
+            },
+        )
+    }
 }

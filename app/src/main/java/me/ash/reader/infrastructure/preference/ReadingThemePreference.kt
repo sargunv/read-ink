@@ -30,7 +30,9 @@ sealed class ReadingThemePreference(val value: Int) : Preference() {
 
     fun toDesc(context: Context): String =
         when (this) {
-            MaterialYou -> "Material You"
+            // Read Ink: this preset is the plain ink theme, so it is labeled after the app. The
+            // object keeps its upstream name because the stored preference value depends on it.
+            MaterialYou -> "Read Ink"
             Reeder -> "Reeder"
             Paper -> "Paper"
             Custom -> "Custom"

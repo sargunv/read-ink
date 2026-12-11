@@ -9,27 +9,19 @@
 package me.ash.reader.ui.page.settings
 
 import android.view.SoundEffectConstants
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.SettingsRowEnd
 
+/**
+ * A row on the settings home that opens a page: Paper's `SettingsRow` with a chevron, the title in
+ * Source Sans 17/600 and a live [desc] under it ("Literata, 18 pt, left aligned"). [icon] is
+ * ignored (Paper rows have no leading icons). [selected] keeps the row inverted, for the list pane
+ * of a two-pane settings layout. Pass [showHairline] false for the last row of a section.
+ */
 @Composable
 fun SelectableSettingGroupItem(
     modifier: Modifier = Modifier,
@@ -37,56 +29,22 @@ fun SelectableSettingGroupItem(
     selected: Boolean = false,
     title: String,
     desc: String? = null,
-    icon: ImageVector? = null,
+    @Suppress("UNUSED_PARAMETER") icon: ImageVector? = null,
+    showHairline: Boolean = true,
     onClick: () -> Unit,
 ) {
     val view = LocalView.current
-
-    Surface(
-        modifier = modifier
-            .clickable {
-                view.playSoundEffect(SoundEffectConstants.CLICK)
-                onClick()
-            }
-            .alpha(if (enable) 1f else 0.5f),
-        color = Color.Unspecified,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .background(
-                    color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Unspecified,
-                    shape = RoundedCornerShape(24.dp)
-                )
-                .padding(8.dp, 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            icon?.let {
-                Icon(
-                    imageVector = it,
-                    contentDescription = title,
-                    modifier = Modifier.padding(start = 8.dp, end = 16.dp),
-                    tint = if (selected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    maxLines = if (desc == null) 2 else 1,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                    color = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
-                )
-                desc?.let {
-                    Text(
-                        text = it,
-                        color = if (selected) MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                        maxLines = 1,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-        }
-    }
+    SettingsRow(
+        title = title,
+        onClick = {
+            view.playSoundEffect(SoundEffectConstants.CLICK)
+            onClick()
+        },
+        modifier = modifier,
+        description = desc,
+        end = SettingsRowEnd.Chevron,
+        enabled = enable,
+        showHairline = showHairline,
+        inverted = selected,
+    )
 }

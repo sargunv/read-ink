@@ -93,8 +93,9 @@ constructor(
         }
     }
 
+    // Read Ink: named for its type, as other accounts are, not for the app.
     private fun getDefaultAccount(): Account =
-        Account(type = AccountType.Local, name = context.getString(R.string.read_you))
+        Account(type = AccountType.Local, name = context.getString(R.string.local))
 
     private suspend fun addDefaultAccount(): Account = addAccount(getDefaultAccount())
 
@@ -108,9 +109,10 @@ constructor(
     private fun getInitialFeed(account: Account, group: Group): Feed =
         Feed(
             id = account.id!!.spacerDollar(UUID.randomUUID().toString()),
-            name = "ReadYou Releases",
-            icon = "https://github.com/ReadYouApp.png",
-            url = "https://github.com/ReadYouApp/ReadYou/releases.atom",
+            // Read Ink: its own releases, not Read You's.
+            name = "Read Ink Releases",
+            icon = "https://github.com/sargunv.png",
+            url = "https://github.com/sargunv/read-ink/releases.atom",
             groupId = group.id,
             accountId = account.id,
         )

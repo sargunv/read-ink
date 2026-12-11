@@ -71,14 +71,12 @@ class ArticleCardWidget() : GlanceAppWidget() {
                 val bitmap = repository.fetchBitmap(article?.imgUrl)
 
                 provideContent {
-                    GlanceTheme {
-                        GlanceTheme {
-                            ArticleCard(
-                                article = article,
-                                dataSource = config.dataSource,
-                                bitmap = bitmap,
-                            )
-                        }
+                    GlanceTheme(colors = WidgetColors) {
+                        ArticleCard(
+                            article = article,
+                            dataSource = config.dataSource,
+                            bitmap = bitmap,
+                        )
                     }
                 }
             }
@@ -109,22 +107,26 @@ class ArticleCardWidget() : GlanceAppWidget() {
         provideContent {
             val (_, dataSource) = configFlow.collectAsStateValue(initialConfig)
 
+            // Read Ink: the flows are built once per data source, not on every recomposition,
+            // which would collect them anew and fetch the bitmap again.
             val articleFlow =
-                remember(dataSource) { repository.getData(dataSource) }
-                    .map {
+                remember(dataSource) {
+                    repository.getData(dataSource).map {
                         it.articles.let {
                             it.firstOrNull { !it.imgUrl.isNullOrEmpty() } ?: it.firstOrNull()
                         }
                     }
+                }
 
             val article = articleFlow.collectAsStateValue(initialArticle)
 
             val bitmap =
-                articleFlow
-                    .map { repository.fetchBitmap(it?.imgUrl) }
+                remember(articleFlow) { articleFlow.map { repository.fetchBitmap(it?.imgUrl) } }
                     .collectAsStateValue(initialBitmap)
 
-            GlanceTheme { ArticleCard(article = article, dataSource = dataSource, bitmap = bitmap) }
+            GlanceTheme(colors = WidgetColors) {
+                ArticleCard(article = article, dataSource = dataSource, bitmap = bitmap)
+            }
         }
     }
 }

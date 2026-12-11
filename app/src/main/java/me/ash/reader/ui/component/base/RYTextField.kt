@@ -4,48 +4,27 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SecureTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldColors
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.room.util.copy
+import dev.sargunv.ink.SecureTextField
+import dev.sargunv.ink.TextField
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import me.ash.reader.R
 
-@OptIn(ExperimentalMaterial3Api::class)
+// Paper's text field (ink's TextField): a 1 px ink outline at rest, 2 px while typing or in error, a
+// steady cursor, and nothing inside but the text: no clear, paste or visibility cells (the keyboard
+// covers paste and clear; a password field has a "Show" text action after it). Help goes under the
+// field in ink2; an error replaces it with a 600 message led by the alert glyph.
+//
+// Upstream's names are kept. In ported code, ink's TextField, SecureTextField and SearchField can
+// also be used directly with a TextFieldState.
+
 @Deprecated("Use overloads with text field state instead")
 @Composable
 fun RYOutlineTextField(
@@ -61,15 +40,8 @@ fun RYOutlineTextField(
     errorMessage: String = "",
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
-    val keyboardOptions =
-        keyboardOptions.let {
-            if (it.imeAction == ImeAction.Unspecified) it.copy(imeAction = ImeAction.Next) else it
-        }
-
     val state = rememberTextFieldState(value)
-    val textFlow = snapshotFlow { state.text }
-
-    LaunchedEffect(textFlow) { textFlow.collect { onValueChange(it.toString()) } }
+    LaunchedEffect(state) { snapshotFlow { state.text }.collect { onValueChange(it.toString()) } }
 
     RYOutlinedTextField2(
         state = state,
@@ -81,7 +53,7 @@ fun RYOutlineTextField(
         placeholder = placeholder,
         errorMessage = errorMessage,
         autoFocus = requestFocus,
-        keyboardOptions = keyboardOptions,
+        keyboardOptions = keyboardOptions.withDefaultImeAction(ImeAction.Next),
     )
 }
 
@@ -101,16 +73,8 @@ fun RYTextField2(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
 ) {
-
-    val keyboardOptions =
-        keyboardOptions.let {
-            if (it.imeAction == ImeAction.Unspecified) it.copy(imeAction = ImeAction.Next) else it
-        }
-
     val state = rememberTextFieldState(value)
-    val textFlow = snapshotFlow { state.text }
-
-    LaunchedEffect(textFlow) { textFlow.collect { onValueChange(it.toString()) } }
+    LaunchedEffect(state) { snapshotFlow { state.text }.collect { onValueChange(it.toString()) } }
 
     RYTextField2(
         state = state,
@@ -127,15 +91,29 @@ fun RYTextField2(
     )
 }
 
+/**
+ * A Paper text field for [state].
+ *
+ * @param label a label above the field (Source Sans 15/600), for a form with several fields; leave
+ *   it empty in a dialog whose title already says what the field is for.
+ * @param placeholder the `ink2` text shown while the field is empty ("Site or feed address").
+ * @param help a line under the field in `ink2`.
+ * @param errorMessage when not empty, the field is in error: a 2 px outline and this message under
+ *   it, in place of [help].
+ * @param isPassword hides the text, with a "Show" text action after the field.
+ * @param autoFocus focuses the field (and opens the keyboard) when it appears.
+ */
 @Composable
 fun RYTextField2(
     state: TextFieldState,
     modifier: Modifier = Modifier,
     readOnly: Boolean = false,
+    enabled: Boolean = true,
     label: String = "",
     singleLine: Boolean = true,
     isPassword: Boolean = false,
     placeholder: String = "",
+    help: String? = null,
     errorMessage: String = "",
     autoFocus: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -143,228 +121,81 @@ fun RYTextField2(
 ) {
     val focusRequester = remember { FocusRequester() }
 
-    val keyboardOptions =
-        keyboardOptions.let {
-            if (it.imeAction == ImeAction.Unspecified) it.copy(imeAction = ImeAction.Next) else it
-        }
-
     if (autoFocus) {
         LaunchedEffect(Unit) {
-            delay(100) // ???
+            delay(100) // Let the field attach before asking for focus.
             focusRequester.requestFocus()
         }
     }
 
+    val keyboardOptions = keyboardOptions.withDefaultImeAction(ImeAction.Next)
     if (isPassword) {
-        var showPassword by remember { mutableStateOf(false) }
-
         SecureTextField(
             state = state,
-            colors = textFieldColors(),
-            label =
-                if (label.isEmpty()) null
-                else {
-                    { Text(label) }
-                },
             modifier = modifier.focusRequester(focusRequester),
-            trailingIcon = {
-                PasswordVisibilityButton(
-                    showPassword = showPassword,
-                    onValueChange = { showPassword = it },
-                )
-            },
-            textObfuscationMode =
-                if (showPassword) TextObfuscationMode.Visible
-                else TextObfuscationMode.RevealLastTyped,
-            placeholder = { Text(text = placeholder) },
+            enabled = enabled,
+            readOnly = readOnly,
+            placeholder = placeholder.ifEmpty { null },
+            label = label.ifEmpty { null },
+            help = help,
+            error = errorMessage.ifEmpty { null },
             keyboardOptions = keyboardOptions,
             onKeyboardAction = onKeyboardAction,
-            isError = errorMessage.isNotEmpty(),
-            supportingText =
-                if (errorMessage.isNotEmpty()) {
-                    { Text(errorMessage) }
-                } else null,
         )
     } else {
         TextField(
             state = state,
             modifier = modifier.focusRequester(focusRequester),
-            colors = textFieldColors(),
-            label =
-                if (label.isEmpty()) null
-                else {
-                    { Text(label) }
-                },
-            lineLimits =
-                if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
-            trailingIcon = {
-                if (state.text.isNotEmpty()) {
-                    ClearButton(state)
-                } else {
-                    PasteButton(state)
-                }
-            },
-            isError = errorMessage.isNotEmpty(),
-            placeholder = { Text(text = placeholder) },
+            enabled = enabled,
+            readOnly = readOnly,
+            placeholder = placeholder.ifEmpty { null },
+            label = label.ifEmpty { null },
+            help = help,
+            error = errorMessage.ifEmpty { null },
             keyboardOptions = keyboardOptions,
             onKeyboardAction = onKeyboardAction,
-            readOnly = readOnly,
-            supportingText =
-                if (errorMessage.isNotEmpty()) {
-                    { Text(errorMessage) }
-                } else null,
+            lineLimits =
+                if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
         )
     }
 }
 
+/**
+ * The same Paper text field as [RYTextField2] (Paper has one field style; upstream's outlined and
+ * filled fields both become it).
+ */
 @Composable
 fun RYOutlinedTextField2(
     state: TextFieldState,
     modifier: Modifier = Modifier,
     readOnly: Boolean = false,
+    enabled: Boolean = true,
     label: String = "",
     singleLine: Boolean = true,
     isPassword: Boolean = false,
     placeholder: String = "",
+    help: String? = null,
     errorMessage: String = "",
     autoFocus: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
 ) {
-    val focusRequester = remember { FocusRequester() }
-
-    if (autoFocus) {
-        LaunchedEffect(Unit) {
-            delay(100) // ???
-            focusRequester.requestFocus()
-        }
-    }
-
-    if (isPassword) {
-        var showPassword by remember { mutableStateOf(false) }
-
-        OutlinedSecureTextField(
-            state = state,
-            label =
-                if (label.isEmpty()) null
-                else {
-                    { Text(label) }
-                },
-            modifier = modifier.focusRequester(focusRequester),
-            trailingIcon = {
-                PasswordVisibilityButton(
-                    showPassword = showPassword,
-                    onValueChange = { showPassword = it },
-                )
-            },
-            textObfuscationMode =
-                if (showPassword) TextObfuscationMode.Visible
-                else TextObfuscationMode.RevealLastTyped,
-            placeholder = { Text(text = placeholder) },
-            keyboardOptions = keyboardOptions,
-            onKeyboardAction = onKeyboardAction,
-            isError = errorMessage.isNotEmpty(),
-            supportingText =
-                if (errorMessage.isNotEmpty()) {
-                    { Text(errorMessage) }
-                } else null,
-        )
-    } else {
-        OutlinedTextField(
-            state = state,
-            modifier = modifier.focusRequester(focusRequester),
-            label =
-                if (label.isEmpty()) null
-                else {
-                    { Text(label) }
-                },
-            lineLimits =
-                if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
-            trailingIcon = {
-                if (state.text.isNotEmpty()) {
-                    ClearButton(state)
-                } else {
-                    PasteButton(state)
-                }
-            },
-            isError = errorMessage.isNotEmpty(),
-            placeholder = { Text(text = placeholder) },
-            keyboardOptions = keyboardOptions,
-            onKeyboardAction = onKeyboardAction,
-            readOnly = readOnly,
-            supportingText =
-                if (errorMessage.isNotEmpty()) {
-                    { Text(errorMessage) }
-                } else null,
-        )
-    }
-}
-
-@Composable
-private fun textFieldColors(): TextFieldColors =
-    TextFieldDefaults.colors(
-        unfocusedContainerColor = Color.Transparent,
-        focusedContainerColor = Color.Transparent,
-        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f),
-        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .7f),
-    )
-
-@Composable
-private fun PasteButton(
-    state: TextFieldState,
-    modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current,
-) {
-    val clipboardManager = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-
-    IconButton(
-        onClick = {
-            scope.launch {
-                val clipboardText = clipboardManager.getClipEntry()?.clipData?.getItemAt(0)?.text
-                if (!clipboardText.isNullOrBlank()) {
-                    state.setTextAndPlaceCursorAtEnd(clipboardText.toString())
-                }
-            }
-        },
+    RYTextField2(
+        state = state,
         modifier = modifier,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.ContentPaste,
-            contentDescription = stringResource(R.string.paste),
-            tint = tint,
-        )
-    }
+        readOnly = readOnly,
+        enabled = enabled,
+        label = label,
+        singleLine = singleLine,
+        isPassword = isPassword,
+        placeholder = placeholder,
+        help = help,
+        errorMessage = errorMessage,
+        autoFocus = autoFocus,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+    )
 }
 
-@Composable
-fun ClearButton(
-    state: TextFieldState,
-    modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current,
-) {
-    IconButton(onClick = { state.clearText() }, modifier = modifier) {
-        Icon(
-            imageVector = Icons.Rounded.Close,
-            contentDescription = stringResource(R.string.clear),
-            tint = tint,
-        )
-    }
-}
-
-@Composable
-fun PasswordVisibilityButton(
-    showPassword: Boolean,
-    onValueChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    tint: Color = LocalContentColor.current,
-) {
-    IconButton(onClick = { onValueChange(!showPassword) }, modifier = modifier) {
-        Icon(
-            imageVector =
-                if (showPassword) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
-            contentDescription = if (showPassword) "Show password" else "Hide password",
-            tint = tint,
-        )
-    }
-}
+private fun KeyboardOptions.withDefaultImeAction(imeAction: ImeAction): KeyboardOptions =
+    if (this.imeAction == ImeAction.Unspecified) copy(imeAction = imeAction) else this

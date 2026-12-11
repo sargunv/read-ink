@@ -1,11 +1,7 @@
 package me.ash.reader.infrastructure.di
 
 import android.content.Context
-import android.os.Build
-import android.os.Build.VERSION.SDK_INT
 import coil.ImageLoader
-import coil.decode.GifDecoder
-import coil.decode.ImageDecoderDecoder
 import coil.decode.SvgDecoder
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
@@ -39,14 +35,9 @@ object ImageLoaderModule {
             .components {
                 // Support SVG decoding
                 add(SvgDecoder.Factory())
-                // Support GIF decoding
-                add(
-                    if (SDK_INT >= Build.VERSION_CODES.P) {
-                        ImageDecoderDecoder.Factory()
-                    } else {
-                        GifDecoder.Factory()
-                    }
-                )
+                // Read Ink: no animated GIF/WebP decoders. Animations redraw every frame, which
+                // ghosts and drains the battery on e-ink, so animated images decode as their first
+                // frame through the default bitmap decoder.
             }
             // Enable disk cache
             .diskCache(

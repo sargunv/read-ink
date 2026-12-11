@@ -12,36 +12,15 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
-import kotlin.math.absoluteValue
-
-@OptIn(ExperimentalFoundationApi::class)
-fun Modifier.pagerAnimate(pagerState: PagerState, page: Int): Modifier {
-    return graphicsLayer {
-        // Calculate the absolute offset for the current page from the
-        // scroll position. We use the absolute value which allows us to mirror
-        // any effects for both directions
-        val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
-
-        // We animate the alpha, between 20% and 100%
-        alpha = lerp(
-            start = 0.2f.dp,
-            stop = 1f.dp,
-            fraction = 1f - pageOffset.coerceIn(0f, 1f) * 1.5f
-        ).value
-    }
-}
 
 fun Modifier.roundClick(enabled: Boolean = true, onClick: () -> Unit = {}) = this
     .clip(RoundedCornerShape(8.dp))

@@ -17,6 +17,7 @@ import me.ash.reader.infrastructure.net.downloadToFileWithProgress
 import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.infrastructure.preference.NewVersionSizePreference.formatSize
 import me.ash.reader.ui.ext.getCurrentVersion
+import me.ash.reader.ui.ext.isReleaseVersion
 import me.ash.reader.ui.ext.getLatestApk
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.ext.skipVersionNumber
@@ -33,9 +34,15 @@ class AppService @Inject constructor(
 ) {
 
     suspend fun checkUpdate(showToast: Boolean = true): Boolean? = withContext(ioDispatcher) {
+        // Read Ink: dev and snapshot builds are newer than any release, so no release is an update.
+        if (!isReleaseVersion) return@withContext false
         try {
             val response = networkDataSource.getReleaseLatest(context.getString(R.string.update_link))
             when {
+                // Read Ink: GitHub answers 404 while a repository has no release yet, so there is
+                // nothing newer to offer.
+                response.code() == 404 -> return@withContext false
+
                 response.code() == 403 -> {
                     withContext(mainDispatcher) {
                         if (showToast) context.showToast(context.getString(R.string.rate_limit))

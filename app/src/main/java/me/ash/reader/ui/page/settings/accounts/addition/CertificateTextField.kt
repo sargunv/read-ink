@@ -2,64 +2,86 @@ package me.ash.reader.ui.page.settings.accounts.addition
 
 import android.app.Activity
 import android.security.KeyChain
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import dev.sargunv.ink.IconButton
+import dev.sargunv.ink.TextField
+import dev.sargunv.ink.icons.InkIcons
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.ui.ext.findActivity
 import me.ash.reader.ui.ext.showToastSuspend
 
+/**
+ * The client certificate field of an add-account form: a read-only Paper text field, labelled like
+ * the form's other fields, showing the chosen certificate's alias, with the key glyph after it as
+ * the field's affordance (as a password field has "Show" after it). Tapping the field or the key
+ * opens Android's certificate chooser.
+ */
 @Composable
 fun CertificateSelector(
     value: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onValueChange: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    OutlinedTextField(
-        value = value,
-        onValueChange = {},
+    val state = rememberTextFieldState(value)
+    val interactionSource = remember { MutableInteractionSource() }
+    val noCertificate = stringResource(R.string.read_ink_accounts_no_certificate)
+
+    val choose = {
+        KeyChain.choosePrivateKeyAlias(
+            context.findActivity() ?: context as Activity,
+            { alias ->
+                if (alias == null) {
+                    scope.launch { context.showToastSuspend(noCertificate) }
+                } else {
+                    onValueChange(alias)
+                }
+            },
+            null,
+            null,
+            null,
+            null
+        )
+    }
+
+    LaunchedEffect(value) {
+        if (state.text.toString() != value) state.setTextAndPlaceCursorAtEnd(value)
+    }
+    LaunchedEffect(interactionSource, enabled) {
+        interactionSource.interactions.collect {
+            if (enabled && it is PressInteraction.Release) choose()
+        }
+    }
+
+    TextField(
+        state = state,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
         readOnly = true,
-        trailingIcon = {
-            IconButton(onClick = {
-                KeyChain.choosePrivateKeyAlias(
-                    context.findActivity() ?: context as Activity,
-                    { alias ->
-                        if (alias == null) {
-                            scope.launch {
-                                context.showToastSuspend("No client certificate found")
-                            }
-                        } else {
-                            onValueChange(alias)
-                        }
-                    },
-                    null,
-                    null,
-                    null,
-                    null
-                )
-            }) {
-                Icon(
-                    imageVector = Icons.Default.Key,
-                    contentDescription = null,
-                )
-            }
+        label = stringResource(R.string.client_certificate),
+        placeholder = stringResource(R.string.none),
+        interactionSource = interactionSource,
+        trailing = {
+            IconButton(
+                onClick = choose,
+                icon = InkIcons.Key,
+                contentDescription = stringResource(R.string.read_ink_accounts_choose_certificate),
+                enabled = enabled,
+            )
         },
-        placeholder = {
-            Text(stringResource(R.string.client_certificate))
-        }, modifier = modifier
-            .fillMaxWidth()
     )
 }

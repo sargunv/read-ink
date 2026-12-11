@@ -1,46 +1,34 @@
 package me.ash.reader.ui.component.base
 
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonColors
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.Icon
+import dev.sargunv.ink.IconButton
 
+/**
+ * A Paper icon button that can be disabled (drawn in `ink2`). Pass an `InkIcons` glyph as
+ * [imageVector], or draw your own [icon]. Paper glyphs are drawn at the screen's icon grid, so
+ * [size] and [tint] are ignored. In the reader's toolbar, prefer ink's `ToolbarItem`, which puts a
+ * word under the glyph.
+ */
 @Composable
 fun CanBeDisabledIconButton(
     modifier: Modifier = Modifier,
     disabled: Boolean,
     imageVector: ImageVector? = null,
     icon: @Composable () -> Unit = {},
-    size: Dp = 24.dp,
+    @Suppress("UNUSED_PARAMETER") size: Dp = 24.dp,
     contentDescription: String?,
-    tint: Color = LocalContentColor.current,
+    @Suppress("UNUSED_PARAMETER") tint: Color = Color.Unspecified,
     onClick: () -> Unit = {},
 ) {
-    IconButton(
-        modifier = modifier,
-        enabled = !disabled,
-        onClick = onClick,
-        colors = IconButtonDefaults.iconButtonColors(
-            contentColor = tint,
-            disabledContentColor = MaterialTheme.colorScheme.outline
-        )
-    ) {
+    IconButton(modifier = modifier, enabled = !disabled, onClick = onClick) {
         if (imageVector != null) {
-            Icon(
-                modifier = Modifier.size(size),
-                imageVector = imageVector,
-                contentDescription = contentDescription,
-            )
+            Icon(imageVector = imageVector, contentDescription = contentDescription)
         } else {
             icon()
         }

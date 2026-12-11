@@ -43,7 +43,6 @@ import me.ash.reader.infrastructure.android.AndroidImageDownloader
 import me.ash.reader.infrastructure.android.TextToSpeechManager
 import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.di.IODispatcher
-import me.ash.reader.infrastructure.preference.PullToLoadNextFeedPreference
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.infrastructure.rss.ReaderCacheHelper
 import timber.log.Timber
@@ -187,14 +186,13 @@ constructor(
         }
     }
 
+    /**
+     * Read Ink: opens the next group or feed. The end of the list labels this "Next: <name>", so
+     * it only navigates, whatever upstream's "pull to switch" preference says; marking as read has
+     * its own button.
+     */
     fun loadNextFeedOrGroup() {
         viewModelScope.launch {
-            if (
-                settingsProvider.settings.pullToSwitchFeed ==
-                    PullToLoadNextFeedPreference.MarkAsReadAndLoadNextFeed
-            ) {
-                markAllAsRead()
-            }
             flowUiState.value?.nextFilterState?.let { filterStateUseCase.updateFilterState(it) }
         }
     }
@@ -272,26 +270,16 @@ constructor(
         get() = readingUiState.value.articleWithFeed?.feed
 
     fun initData(articleId: String, listIndex: Int? = null) {
+        // Read Ink: the reader coming back to the article it already shows (from the Aa page)
+        // keeps it as the user left it, full text or summary, and so its place, rather than
+        // rendering it again from the feed's setting.
+        if (_readerState.value.articleId == articleId) return
         viewModelScope.launch {
             val snapshotList = articleListUseCase.itemSnapshotList
 
-            val itemByIndex =
-                listIndex?.let { snapshotList.getOrNull(it) as? ArticleFlowItem.Article }
-
-            val itemFromList =
-                if (itemByIndex != null && itemByIndex.articleWithFeed.article.id != articleId) {
-                    itemByIndex
-                } else {
-                    snapshotList.find { item ->
-                        item is ArticleFlowItem.Article &&
-                            item.articleWithFeed.article.id == articleId
-                    } as? ArticleFlowItem.Article
-                }
-
             val item =
-                itemByIndex?.articleWithFeed
-                    ?: (itemFromList?.articleWithFeed
-                        ?: rssService.get().findArticleById(articleId)!!)
+                findListedArticle(snapshotList, articleId, listIndex)
+                    ?: rssService.get().findArticleById(articleId)!!
 
             if (diffMapHolder.checkIfUnread(item)) {
                 diffMapHolder.updateDiff(item, isUnread = false)
@@ -410,6 +398,7 @@ constructor(
                         ReaderState.PrefetchResult(
                             articleId = prev.articleWithFeed.article.id,
                             index = previousIndex,
+                            title = prev.articleWithFeed.article.title,
                         )
                     break
                 }
@@ -425,6 +414,7 @@ constructor(
                         ReaderState.PrefetchResult(
                             articleId = next.articleWithFeed.article.id,
                             index = nextIndex,
+                            title = next.articleWithFeed.article.title,
                         )
                     break
                 }
@@ -466,7 +456,7 @@ data class ReaderState(
     val nextArticle: PrefetchResult? = null,
     val previousArticle: PrefetchResult? = null,
 ) {
-    data class PrefetchResult(val articleId: String, val index: Int)
+    data class PrefetchResult(val articleId: String, val index: Int, val title: String? = null)
 
     sealed interface ContentState {
         val text: String?
@@ -487,4 +477,29 @@ data class ReaderState(
     data class Error(val message: String) : ContentState
 
     data object Loading : ContentState
+}
+
+/**
+ * Read Ink: the article [articleId] from the article list [snapshotList], or null when the list
+ * does not hold it. [listIndex] is only a hint. The list may have changed since it was taken (the
+ * article just read drops out of Unread), so an item at that index with another id is a different
+ * article: the one asked for is found by its id instead.
+ */
+internal fun findListedArticle(
+    snapshotList: List<ArticleFlowItem?>,
+    articleId: String,
+    listIndex: Int?,
+): ArticleWithFeed? {
+    val itemByIndex =
+        listIndex
+            ?.let { snapshotList.getOrNull(it) as? ArticleFlowItem.Article }
+            ?.takeIf { it.articleWithFeed.article.id == articleId }
+
+    val itemFromList =
+        itemByIndex
+            ?: snapshotList.find { item ->
+                item is ArticleFlowItem.Article && item.articleWithFeed.article.id == articleId
+            } as? ArticleFlowItem.Article
+
+    return itemFromList?.articleWithFeed
 }

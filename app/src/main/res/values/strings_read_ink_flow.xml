@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Read Ink: strings of the article list that upstream's strings.xml has no equivalent for. They
+     are kept apart from upstream's strings.xml so upstream and Weblate changes merge cleanly. Until
+     they are translated, every language shows the English text. Wherever upstream has a string
+     with the same meaning, the UI uses upstream's (translated) string instead of adding one here. -->
+<resources>
+    <!-- An article row's source line: the feed's name and when the article was published. -->
+    <string name="read_ink_flow_source">%1$s · %2$s</string>
+
+    <!-- The toast after marking several articles as read, and its action. -->
+    <plurals name="read_ink_flow_marked_as_read">
+        <item quantity="one">Marked %d article as read</item>
+        <item quantity="other">Marked %d articles as read</item>
+    </plurals>
+    <string name="read_ink_flow_undo">Undo</string>
+
+    <!-- The end of the list: a row that opens the next group or feed. -->
+    <string name="read_ink_flow_next">Next: %1$s</string>
+
+    <string name="read_ink_flow_load_failed">Couldn\'t load articles</string>
+
+    <!-- An empty list, as one sentence, with the group or feed's name where there is one. An
+         empty Unread tab with no name uses upstream's no_unread_articles. -->
+    <string name="read_ink_flow_empty_unread_in">Nothing unread in %1$s.</string>
+    <string name="read_ink_flow_empty_starred_in">Nothing starred in %1$s.</string>
+    <string name="read_ink_flow_empty_starred">Nothing starred.</string>
+    <string name="read_ink_flow_empty_all_in">No articles in %1$s.</string>
+    <string name="read_ink_flow_empty_all">No articles yet.</string>
+    <string name="read_ink_flow_empty_search">Nothing matches “%1$s”.</string>
+    <!-- A search on the Unread or Starred tab names that tab, since the field covers the tabs. -->
+    <string name="read_ink_flow_empty_search_unread">No unread article matches “%1$s”.</string>
+    <string name="read_ink_flow_empty_search_starred">Nothing starred matches “%1$s”.</string>
+    <!-- The empty list's action, which switches to the All tab. -->
+    <string name="read_ink_flow_search_all_articles">Search all articles</string>
+    <string name="read_ink_flow_show_all_articles">Show all articles</string>
+</resources>

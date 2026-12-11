@@ -1,151 +1,71 @@
 package me.ash.reader.ui.page.home.feeds
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Badge
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import kotlinx.coroutines.launch
+import dev.sargunv.ink.ContentsRow
+import dev.sargunv.ink.ContentsRowDefaults
 import me.ash.reader.domain.model.feed.Feed
+import me.ash.reader.infrastructure.preference.LocalFeedsFeedIcon
 import me.ash.reader.ui.component.FeedIcon
-import me.ash.reader.ui.component.base.RYExtensibleVisibility
-import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionViewModel
+import me.ash.reader.ui.component.menu.LongPressMenuBox
 
-@Composable
-private fun contentPadding(isLastItem: Boolean): PaddingValues = if (isLastItem) PaddingValues(
-    bottom = 22.dp, start = 14.dp, end = 14.dp, top = 14.dp
-) else PaddingValues(14.dp)
-
-@OptIn(
-    ExperimentalFoundationApi::class,
-)
-@Composable
-private fun FeedItemImpl(
-    feed: Feed,
-    isLastItem: () -> Boolean = { false },
-    onLongClickCallback: (String) -> Unit = {},
-    onClick: () -> Unit = {},
-    onLongClick: () -> Unit = {}
-) {
-    val scope = rememberCoroutineScope()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = {
-                onClick()
-            }, onLongClick = {
-                onLongClick()
-                scope.launch {
-                    onLongClickCallback(feed.id)
-                }
-            })
-            .padding(contentPadding(isLastItem())),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 14.dp, end = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                FeedIcon(
-                    feedName = feed.name, iconUrl = feed.icon, modifier = Modifier
-                )
-                Text(
-                    modifier = Modifier.padding(start = 12.dp, end = 6.dp),
-                    text = feed.name,
-                    style = MaterialTheme.typography.labelLarge.merge(
-                        lineHeight = 20.sp,
-                        lineHeightStyle = LineHeightStyle(
-                            trim = LineHeightStyle.Trim.Both,
-                            alignment = LineHeightStyle.Alignment.Center
-                        )
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (feed.important != 0) {
-                Badge(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.outline,
-                    content = {
-                        Text(
-                            text = feed.important.toString(),
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    },
-                )
-            }
-        }
-    }
-}
-
-@OptIn(
-    ExperimentalFoundationApi::class,
-)
+/**
+ * A feed in the feeds home's contents: Paper's nested contents row, indented to its group's name,
+ * with its count. Feeds inside a group have no hairlines; the [isLastItem] of a group closes it
+ * with one, unless [showHairline] says otherwise (at the end of the list). The favicon shows only
+ * when the "feed icon" preference is on.
+ *
+ * A long-press keeps the row inverted and hangs [menu] from it ([onLongClick] runs first, to select
+ * the feed for the menu's actions). Without a [menu] the row has no long-press.
+ */
 @Composable
 fun FeedItem(
     feed: Feed,
-    isLastItem: () -> Boolean = { false },
-    isExpanded: () -> Boolean,
-    feedOptionViewModel: FeedOptionViewModel = hiltViewModel(),
+    modifier: Modifier = Modifier,
+    isLastItem: Boolean = false,
+    showHairline: Boolean = isLastItem,
     onClick: () -> Unit = {},
-    onLongClick: () -> Unit = {}
+    onLongClick: () -> Unit = {},
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null,
 ) {
-    val scope = rememberCoroutineScope()
-    RYExtensibleVisibility(visible = isExpanded()) {
-        FeedItemImpl(
-            feed = feed,
-            isLastItem = isLastItem,
-            onClick = onClick,
-            onLongClick = onLongClick,
-            onLongClickCallback = { feedId ->
-                scope.launch {
-                    feedOptionViewModel.fetchFeed(feedId = feedId)
-                }
-            })
-    }
-}
-
-@Preview
-@Composable
-private fun Preview() {
-    MaterialTheme {
-        Surface {
-            FeedItemImpl(
-                feed = Feed(
-                    id = "1",
-                    name = "Awesome Feed",
-                    icon = null,
-                    important = 5,
-                    url = "https://example.com",
-                    groupId = "1",
-                    accountId = 1,
-                    isNotification = false,
-                    isFullContent = false,
-                ),
-            )
+    val icon: (@Composable () -> Unit)? =
+        if (LocalFeedsFeedIcon.current.value) {
+            { FeedIcon(feedName = feed.name, iconUrl = feed.icon) }
+        } else {
+            null
         }
+    if (menu == null) {
+        ContentsRow(
+            name = feed.name,
+            onClick = onClick,
+            modifier = modifier,
+            count = feed.important,
+            nested = true,
+            last = isLastItem,
+            icon = icon,
+            showHairline = showHairline,
+        )
+        return
     }
-
+    LongPressMenuBox(
+        modifier = modifier,
+        anchor = ContentsRowDefaults.menuAnchor(nested = true, last = isLastItem),
+        menu = menu,
+    ) { selected, openMenu ->
+        ContentsRow(
+            name = feed.name,
+            onClick = onClick,
+            count = feed.important,
+            nested = true,
+            last = isLastItem,
+            icon = icon,
+            showHairline = showHairline,
+            inverted = selected,
+            onLongClick = {
+                onLongClick()
+                openMenu()
+            },
+        )
+    }
 }

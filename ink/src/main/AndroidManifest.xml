@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        The Onyx SDK manifest requests permissions for features ink does not use
+        (Wi-Fi, Bluetooth, dump). Drop them so apps do not inherit them.
+    -->
+    <uses-permission
+        android:name="android.permission.ACCESS_WIFI_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.CHANGE_WIFI_STATE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.DUMP"
+        tools:ignore="ProtectedPermissions"
+        tools:node="remove" />
+
+    <!--
+        The Onyx SDK manifest also sets allowBackup and android:label="@string/app_name"
+        on <application>. Removing allowBackup here works; removing the label does not
+        reach the SDK's attribute in an app's manifest merge, so an app whose label is
+        not @string/app_name adds tools:replace="android:label" itself (see README.md).
+    -->
+    <application tools:remove="android:allowBackup">
+        <!-- Detects the e-ink panel off the main thread at process start. -->
+        <provider
+            android:name="dev.sargunv.ink.internal.epd.EpdDetectProvider"
+            android:authorities="${applicationId}.ink-epd-detect"
+            android:exported="false" />
+    </application>
+</manifest>

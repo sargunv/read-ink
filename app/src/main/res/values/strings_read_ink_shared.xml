@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Read Ink: strings of the shared UI layer (theme, shared components, E-ink display settings) and
+     strings used on several pages, that upstream's strings.xml has no equivalent for. They are kept
+     apart from upstream's strings.xml so upstream and Weblate changes merge cleanly. Until they are
+     translated, every language shows the English text. Wherever upstream has a string with the
+     same meaning, the UI uses upstream's (translated) string instead of adding one here. -->
+<resources>
+    <!-- When the account last synced: the feeds home's status line ("Synced 10:40") and the
+         account page's sync interval row ("Synced Dec 10, 10:40"). -->
+    <string name="read_ink_synced">Synced %1$s</string>
+    <!-- The heading over the feed and group settings pages' "Clear articles" row, and over the
+         article list settings' row switches. -->
+    <string name="read_ink_articles">Articles</string>
+    <!-- The action of an error in place of content (the article list, the reader's full text). -->
+    <string name="read_ink_try_again">Try again</string>
+
+    <!-- How many screens pass between full refreshes, as a value at a row's end. -->
+    <plurals name="read_ink_screens">
+        <item quantity="one">%d screen</item>
+        <item quantity="other">%d screens</item>
+    </plurals>
+
+    <!-- The E-ink display settings page. -->
+    <string name="read_ink_eink_display">E-ink display</string>
+    <string name="read_ink_mode">Mode</string>
+    <!-- A heading over the panel refresh settings (not a feed sync, which is upstream's refresh). -->
+    <string name="read_ink_refresh">Refresh</string>
+    <string name="read_ink_experiments">Experiments</string>
+    <!-- A heading over the page turning settings (Paper 4.18). -->
+    <string name="read_ink_pages">Pages</string>
+
+    <!-- Boox refresh modes, as a short name ("Speed mode, cleans up after long scrolls"). Boox
+         doesn't tell apps whether its standard modes are HD or Regal. -->
+    <string name="read_ink_mode_standard">HD or Regal mode</string>
+    <string name="read_ink_mode_speed">Speed mode</string>
+    <string name="read_ink_mode_system_speed">Fast mode for all apps</string>
+    <string name="read_ink_mode_unknown">Refresh mode unknown</string>
+    <string name="read_ink_display_summary_cleanup">%1$s, cleans up after long scrolls</string>
+    <string name="read_ink_display_not_eink_short">Not a Boox e-ink display</string>
+
+    <string name="read_ink_refresh_mode">Refresh mode</string>
+    <string name="read_ink_refresh_mode_standard_desc">HD or Regal: text, grays and photos draw cleanly.</string>
+    <string name="read_ink_refresh_mode_speed_desc">Speed: grays and photos look rough. HD is recommended.</string>
+    <string name="read_ink_refresh_mode_system_speed_desc">Boox\'s fast mode is on for every app, so grays and photos look rough. Turn it off in the control center; HD is recommended.</string>
+    <string name="read_ink_refresh_mode_unknown_desc">This device doesn\'t say which mode Read Ink is in. HD is recommended.</string>
+    <string name="read_ink_refresh_mode_not_eink_desc">This isn\'t a Boox e-ink display, so these settings change nothing here.</string>
+    <string name="read_ink_open_eink_center">Open E-ink Center</string>
+    <string name="read_ink_eink_center">E-ink Center</string>
+    <string name="read_ink_open_eink_center_desc">Choose HD for Read Ink</string>
+    <string name="read_ink_open_eink_center_unavailable">Open the Boox control center, tap EinkWise (E-ink Center on some models), and set Refresh Mode to HD for Read Ink.</string>
+    <!-- The E-ink Center row's description on the E-ink display page when Read Ink is already in
+         HD or Regal, in place of the advice to choose HD. -->
+    <string name="read_ink_open_eink_center_standard_desc">Read Ink\'s refresh mode is already right; change it here</string>
+    <string name="read_ink_eink_center_standard_desc">Read Ink\'s refresh mode is already right. To change it, open the Boox control center and tap EinkWise (E-ink Center on some models).</string>
+    <string name="read_ink_clean_up_after_long_scrolls">Clean up after long scrolls</string>
+    <string name="read_ink_turn_pages">Turn pages instead of scrolling</string>
+    <string name="read_ink_turn_pages_desc">Swipe to move a whole screen at a time</string>
+    <string name="read_ink_volume_keys">Turn pages with volume keys</string>
+    <string name="read_ink_volume_keys_desc">Volume down for the next page, volume up for the previous one</string>
+    <string name="read_ink_clean_up_after_long_scrolls_desc">One full refresh after you scroll more than a screen. On by default in Speed mode only.</string>
+    <!-- Why "Clean up after long scrolls" is disabled while pages are turned. -->
+    <string name="read_ink_clean_up_paged_reason">Only when scrolling instead of turning pages</string>
+    <string name="read_ink_full_refresh_every">Full refresh every</string>
+    <string name="read_ink_full_refresh_every_desc">Counts the screens and articles you open and the pages you turn</string>
+    <!-- Also an item in the article list's and the reader's menus. -->
+    <string name="read_ink_refresh_screen">Refresh screen</string>
+    <string name="read_ink_refresh_screen_desc">Clear ghosting now</string>
+    <string name="read_ink_flash_new_popups">Flash new popups once</string>
+    <string name="read_ink_flash_new_popups_desc">Clears ghosting inside menus and dialogs as they open</string>
+</resources>

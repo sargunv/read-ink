@@ -11,10 +11,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.ash.reader.domain.model.account.Account
+import me.ash.reader.domain.repository.FeedDao
 import me.ash.reader.domain.service.AccountService
 import me.ash.reader.domain.service.OpmlService
 import me.ash.reader.domain.service.RssService
@@ -29,6 +32,7 @@ class AccountViewModel @Inject constructor(
     private val accountService: AccountService,
     private val rssService: RssService,
     private val opmlService: OpmlService,
+    private val feedDao: FeedDao,
     @IODispatcher
     private val ioDispatcher: CoroutineDispatcher,
     @DefaultDispatcher
@@ -42,6 +46,11 @@ class AccountViewModel @Inject constructor(
     private val _accountUiState = MutableStateFlow(AccountUiState())
     val accountUiState: StateFlow<AccountUiState> = _accountUiState.asStateFlow()
     val accounts = accountService.getAccounts()
+
+    // Read Ink: how many feeds each account has, by account id, for the accounts list.
+    val feedCounts: Flow<Map<Int, Int>> = accounts
+        .map { list -> list.mapNotNull { it.id }.associateWith { feedDao.queryAll(it).size } }
+        .flowOn(ioDispatcher)
     var addAccountJob: Job? = null
 
     fun initData(accountId: Int) {

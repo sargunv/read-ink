@@ -1,17 +1,11 @@
 package me.ash.reader.ui.page.home.feeds.drawer.group
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import dev.sargunv.ink.ConfirmDialog
 import me.ash.reader.R
-import me.ash.reader.ui.component.base.RYDialog
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.showToast
 
@@ -23,60 +17,23 @@ fun AllMoveToGroupDialog(
 ) {
     val context = LocalContext.current
     val groupOptionUiState = groupOptionViewModel.groupOptionUiState.collectAsStateValue()
-    val scope = rememberCoroutineScope()
-    val toastString = stringResource(
-        R.string.all_move_to_group_toast,
-        groupOptionUiState.targetGroup?.name ?: ""
-    )
+    val targetGroupName = groupOptionUiState.targetGroup?.name ?: ""
+    val toastString = stringResource(R.string.all_move_to_group_toast, targetGroupName)
 
-    RYDialog(
-        visible = groupOptionUiState.allMoveToGroupDialogVisible,
-        onDismissRequest = {
-            groupOptionViewModel.hideAllMoveToGroupDialog()
-        },
-        icon = {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.DriveFileMove,
-                contentDescription = stringResource(R.string.move_to_group),
-            )
-        },
-        title = {
-            Text(text = stringResource(R.string.move_to_group))
-        },
-        text = {
-            Text(
-                text = stringResource(
-                    R.string.all_move_to_group_tips,
-                    groupName,
-                    groupOptionUiState.targetGroup?.name ?: "",
-                )
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    groupOptionViewModel.allMoveToGroup {
-                        groupOptionViewModel.hideAllMoveToGroupDialog()
-                        onConfirm()
-                        context.showToast(toastString)
-                    }
-                }
-            ) {
-                Text(
-                    text = stringResource(R.string.confirm),
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = {
+    if (groupOptionUiState.allMoveToGroupDialogVisible) {
+        ConfirmDialog(
+            onDismissRequest = { groupOptionViewModel.hideAllMoveToGroupDialog() },
+            title = stringResource(R.string.move_to_group),
+            text = stringResource(R.string.all_move_to_group_tips, groupName, targetGroupName),
+            dismissLabel = stringResource(R.string.cancel),
+            confirmLabel = stringResource(R.string.confirm),
+            onConfirm = {
+                groupOptionViewModel.allMoveToGroup {
                     groupOptionViewModel.hideAllMoveToGroupDialog()
+                    onConfirm()
+                    context.showToast(toastString)
                 }
-            ) {
-                Text(
-                    text = stringResource(R.string.cancel),
-                )
-            }
-        },
-    )
+            },
+        )
+    }
 }
