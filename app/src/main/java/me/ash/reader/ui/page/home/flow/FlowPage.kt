@@ -41,7 +41,6 @@ import dev.sargunv.ink.Menu
 import dev.sargunv.ink.MenuAnchor
 import dev.sargunv.ink.MenuDivider
 import dev.sargunv.ink.MenuItem
-import dev.sargunv.ink.MenuLabel
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextAction
 import dev.sargunv.ink.TopBar
@@ -450,6 +449,7 @@ fun FlowPage(
                         isShowStickyHeader = articleListDateStickyHeader.value,
                         articleListTonalElevation = articleListTonalElevation.value,
                         selectedArticleId = if (isTwoPane) readerState.articleId else null,
+                        listState = listState,
                         isLastHairlineShown =
                             !isEndReached || hasArticleListEnd(markAllCount, nextName),
                         onClick = { articleWithFeed, index ->
@@ -556,9 +556,9 @@ internal fun FlowOverflowMenu(
         }
 
         if (!filterState.filter.isStarred()) {
-            MenuLabel(stringResource(R.string.mark_as_read))
+            // Upstream's items each say "Mark as read", so the group has no label over them.
             MenuItem(
-                text = stringResource(R.string.all),
+                text = stringResource(R.string.mark_all_as_read),
                 onClick = choose { onMarkAsRead(MarkAsReadConditions.All) },
             )
             MenuItem(
