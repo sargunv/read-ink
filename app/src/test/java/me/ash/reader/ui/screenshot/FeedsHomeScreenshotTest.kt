@@ -117,11 +117,16 @@ class FeedsHomeScreenshotTest {
             )
         }
 
+    /** The feed found, after the address step: the box grows downward from step 1's top edge. */
     @Test
-    fun subscribeConfigure() =
-        rule.capturePalmaScreen("app-feeds-home-subscribe-configure") {
-            FeedsHome()
-            SubscribeDialogBox(
+    fun subscribeConfigure() {
+        var state: SubscribeState.Visible by mutableStateOf(
+            SubscribeState.Idle(linkState = TextFieldState("theverge.com"))
+        )
+        rule.capturePalmaScreen(
+            "app-feeds-home-subscribe-configure",
+            beforeCapture = {
+                waitForIdle()
                 state =
                     SubscribeState.Configure(
                         searchedFeed = SyndFeedImpl().apply { title = "The Verge" },
@@ -130,8 +135,12 @@ class FeedsHomeScreenshotTest {
                         notification = true,
                         selectedGroupId = "tech",
                     )
-            )
+            },
+        ) {
+            FeedsHome()
+            SubscribeDialogBox(state = state, showImportOpml = true)
         }
+    }
 
     @Test
     fun unsubscribe() =
