@@ -216,7 +216,8 @@ fun ReaderImageViewer(
 /**
  * One image of the viewer, fit to the width (or to the height, for a tall one) with its caption
  * under it. Double-tap and pinch zoom stay inside the image's rectangle; at [actualSize] the image
- * takes the whole space between the bars, to be panned there.
+ * takes the whole space between the bars and its caption, shown at one image pixel per screen
+ * pixel, to be panned there.
  */
 @Composable
 private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap: () -> Unit) {
@@ -258,16 +259,18 @@ private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap
         }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
 
-    LaunchedEffect(intrinsic) {
-        if (intrinsic.isSpecified) {
-            zoomableState.setContentLocation(
-                ZoomableContentLocation.scaledInsideAndCenterAligned(intrinsic)
-            )
-        }
-    }
+    // At fit, the image is scaled to fit its box, enlarging a small one. At actual size it is
+    // drawn inside its box, so a small image shows unscaled, and a large one, scaled down to fit,
+    // is zoomed back to one image pixel per screen pixel. The zoomable is told the same placement
+    // the image is drawn with, so it pans over the image's real bounds.
     LaunchedEffect(actualSize, intrinsic, boxSize) {
-        if (actualSize && intrinsic.isSpecified && boxSize.width > 0 && boxSize.height > 0) {
-            // One image pixel to one screen pixel: the inverse of the scale that fits it.
+        if (!intrinsic.isSpecified) return@LaunchedEffect
+        zoomableState.setContentLocation(
+            if (actualSize) ZoomableContentLocation.scaledInsideAndCenterAligned(intrinsic)
+            else ZoomableContentLocation.scaledToFitAndCenterAligned(intrinsic)
+        )
+        if (actualSize && boxSize.width > 0 && boxSize.height > 0) {
+            // The inverse of the scale that fits it, for an image larger than its box.
             val fitScale =
                 minOf(boxSize.width / intrinsic.width, boxSize.height / intrinsic.height)
             val factor = (1f / fitScale).coerceIn(1f, MaxZoomFactor)
@@ -303,7 +306,7 @@ private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap
                         onDoubleClick = SnapDoubleClickToZoom,
                     ),
             alignment = Alignment.Center,
-            contentScale = ContentScale.Fit,
+            contentScale = if (actualSize) ContentScale.Inside else ContentScale.Fit,
             colorFilter = colorFilter,
         )
     }
@@ -311,7 +314,11 @@ private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap
     if (caption != null) {
         Text(
             text = caption,
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp),
+            // Space below too: at actual size, or for a tall image, the image's box fills the
+            // space down to the caption, which would otherwise sit on the screen's bottom edge.
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 24.dp),
             style = InkTheme.type.caption.merge(CaptionStyle),
             color = colors.ink,
         )
