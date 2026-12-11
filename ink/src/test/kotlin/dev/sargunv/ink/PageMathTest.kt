@@ -153,6 +153,20 @@ class PageMathTest {
   }
 
   @Test
+  fun aHeadingFollowedByARowlessItemThatFitsStaysWithIt() {
+    // A heading 30-60, then a lazy item with no rows inside (one row) 60-90 that fits, then a row
+    // the page's edge cuts. The page ends after the item, not above the heading.
+    val spans =
+      listOf(
+        PageSpan(0, 30, atomic = true),
+        PageSpan(30, 60, atomic = true, keepWithNext = true),
+        PageSpan(60, 90, atomic = true, row = false),
+        PageSpan(90, 150, atomic = true),
+      )
+    assertEquals(90, PageMath(spans, start = 0, end = 150).nextStart(0, 100))
+  }
+
+  @Test
   fun aHeadingWithNothingAfterItEndsItsPage() {
     val spans =
       listOf(PageSpan(0, 50, atomic = true), PageSpan(50, 100, atomic = true, keepWithNext = true))

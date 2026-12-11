@@ -51,7 +51,7 @@ internal fun SystemBarsAppearance() {
  * The window this view is the content of: a dialog's window, or the activity's. Null for popups,
  * which do not cover the system bars.
  */
-private fun View.ownWindow(): Window? {
+internal fun View.ownWindow(): Window? {
   (parent as? DialogWindowProvider)?.let {
     return it.window
   }

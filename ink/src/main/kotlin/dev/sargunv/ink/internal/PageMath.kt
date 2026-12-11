@@ -118,11 +118,13 @@ internal class PageMath(
    */
   private fun keepWithNext(top: Int, cut: Int): Int {
     if (spans.none { it.keepWithNext }) return cut
-    if (spans.none { it.row && it.top >= cut }) return cut
+    if (spans.none { it.atomic && it.top >= cut }) return cut
     var y = cut
     while (true) {
+      // The page's last row, or an atomic lazy item with no rows (which is one row): only a
+      // heading there keeps with what follows it.
       val last =
-        spans.filter { it.row && it.bottom <= y && it.bottom > top }.maxByOrNull { it.bottom }
+        spans.filter { it.atomic && it.bottom <= y && it.bottom > top }.maxByOrNull { it.bottom }
       if (last == null || !last.keepWithNext || last.top <= top || !isCut(last.top)) return y
       // Space between the heading and the cut (padding) holds no row, so it moves with it.
       y = last.top

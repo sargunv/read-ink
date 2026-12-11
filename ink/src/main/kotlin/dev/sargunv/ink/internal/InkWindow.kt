@@ -1,6 +1,8 @@
 package dev.sargunv.ink.internal
 
+import android.view.KeyEvent
 import android.view.View
+import android.view.Window
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -102,17 +104,51 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
 }
 
 /**
- * Sends the page keys that nothing focused in [view]'s window took to [router], before the system
- * would take a volume key as a volume change. Unhandled key listeners run after the view hierarchy
- * and before the activity's and window's own key handling, whatever has focus.
+ * Sends [view]'s window's page keys to [router], before the view hierarchy sees them: the window's
+ * callback is wrapped, as the activity's own key handling is reached. Compose would otherwise take
+ * Page Down and Page Up first, to move focus into the page on the first presses after a touch and
+ * then to scroll a focused list by a screen not snapped to rows. A focused text field keeps them
+ * (they move its cursor); keys it leaves still reach [router] through an unhandled key listener,
+ * which runs after the view hierarchy and before the system takes a volume key as a volume change.
  */
 @Composable
 private fun PageKeysEffect(view: View, router: PageKeyRouter) {
   DisposableEffect(view, router) {
     val listener = OnUnhandledKeyEventListenerCompat { _, event -> router.onKeyEvent(event) }
     ViewCompat.addOnUnhandledKeyEventListener(view, listener)
-    onDispose { ViewCompat.removeOnUnhandledKeyEventListener(view, listener) }
+    val window = view.ownWindow()
+    val original = window?.callback
+    val callback =
+      if (window != null && original != null) {
+        PageKeysCallback(original) { event ->
+          PageKeyRouter.pageKeyOf(event.keyCode) != null &&
+            !view.onCheckIsTextEditor() &&
+            router.onKeyEvent(event)
+        }
+      } else {
+        null
+      }
+    if (callback != null) window?.callback = callback
+    onDispose {
+      ViewCompat.removeOnUnhandledKeyEventListener(view, listener)
+      if (callback != null) {
+        callback.enabled = false
+        if (window?.callback === callback) window.callback = original
+      }
+    }
   }
+}
+
+/** A window callback that offers key events to [onKey] before passing them on to [original]. */
+private class PageKeysCallback(
+  private val original: Window.Callback,
+  private val onKey: (KeyEvent) -> Boolean,
+) : Window.Callback by original {
+  /** Cleared once the window no longer routes page keys; another callback may still wrap this. */
+  var enabled = true
+
+  override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+    (enabled && onKey(event)) || original.dispatchKeyEvent(event)
 }
 
 /**

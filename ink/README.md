@@ -139,9 +139,17 @@ Lists turn pages instead of scrolling (Paper 4.18): a page is a screen of whole
 rows, a turn is one jump drawn as one partial update, and a footer says where
 you are. Rows are the `rowBoundary` elements (ink's rows, section headings and
 date dividers mark themselves) and, in a lazy list, items with no row inside. A
-heading never ends a page while a row follows it. Running text can make each of
-its lines a row (`pageLines`; `InlineLink` does it itself), so a page ends
-between two lines of a paragraph, never through one: that is how a reader pages.
+heading never ends a page while a row follows it
+(`rowBoundary(keepWithNext = true)` makes an app's own heading one). Running
+text can make each of its lines a row (`pageLines`; `InlineLink` does it
+itself), so a page ends between two lines of a paragraph, never through one:
+that is how a reader pages.
+
+Below a page's last whole row the list neither draws nor takes taps, so the
+start of the next page's first row is plain paper. Page keys are taken before
+the focused element sees them (Compose's own lists would otherwise scroll a
+screen on Page Down), except by a focused text field. The `PageFooter` stays
+above the keyboard, so a list's pages end at the keyboard's top while it shows.
 
 ```kotlin
 val listState = rememberLazyListState()
@@ -162,7 +170,7 @@ Column(Modifier.fillMaxSize().pagedVerticalScroll(pagedColumn)) { … }
 | `Modifier.paged(state)`, `Modifier.pagedVerticalScroll()` | Apply last in the chain. While paged: a swipe (up or left forward, mirrored in right-to-left) turns one page and nothing scrolls or flings; taps and long presses on rows work as before; the navigation bar's inset is taken from the content. Page Down / Page Up, and the volume keys when the policy allows, turn a page in either mode. |
 | `PagedState`                                              | `isPaged`, `currentPage` and `pageCount` (1-based; null until known, never guessed), `canTurnBackward`, `canTurnForward`, `turnPage(direction)`.                                                                                                                                                                                             |
 | `PageFooter(state)`                                       | "2 of 7" (or "2") in `tool` and `ink2`, centred on a 36 dp strip above the navigation bar. Nothing when the list is not paged.                                                                                                                                                                                                               |
-| `LocalPagingPolicy`, `PagingPolicy(paged, volumeKeys)`    | Pages or continuous scrolling, and whether the volume keys turn pages. Both default on; provide the user's settings.                                                                                                                                                                                                                         |
+| `LocalPagingPolicy`, `PagingPolicy(paged, volumeKeys)`    | Pages or continuous scrolling, and whether the volume keys turn pages. Both default on; provide the user's settings. `copy(volumeKeys = false)` around content that leaves the keys to the system for a while (a reader reading aloud).                                                                                                      |
 | `Modifier.pageTurnKeys(enabled, onTurn)`                  | Page keys for content that pages itself (a reader). The keys go to the paged element attached or touched last in the window.                                                                                                                                                                                                                 |
 | `Modifier.pageSwipes(enabled, onTurn)`                    | The same swipes, for content that pages itself, or around a paged list to take swipes on its margins too: a swipe one element takes is not turned again by a paged element inside it.                                                                                                                                                        |
 | `Modifier.pageLines(lines)`                               | Marks lines inside an element (`top until bottom` in its pixels, null while unknown) as rows of the paged list around it, such as a `WebView`'s article measured from script. Pass them again when they move without the element resizing, and the list counts its pages again. `InlineLink` marks its own lines.                            |

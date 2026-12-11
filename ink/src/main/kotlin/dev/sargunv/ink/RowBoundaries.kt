@@ -105,16 +105,24 @@ public val LocalRowBoundaries: ProvidableCompositionLocal<RowBoundaries?> =
  * start and end on the edges of these rows. Paper's rows, section headings and date dividers apply
  * it themselves; apply it to an app's own row-like elements in a paged list.
  */
-public fun Modifier.rowBoundary(): Modifier = this then RowBoundaryElement(0, keepWithNext = false)
+public fun Modifier.rowBoundary(): Modifier = rowBoundary(keepWithNext = false)
+
+/**
+ * [rowBoundary] for a heading: with [keepWithNext], a page may not end just after this row while a
+ * row follows it, so the heading starts the next page with the row it introduces rather than end a
+ * page alone, as a book keeps a heading with its text. Paper's [SectionHeading] and [DateDivider]
+ * do this themselves; use it on an app's own headings in a paged list.
+ *
+ * @param keepWithNext whether a page may not end just after this row while a row follows it.
+ */
+public fun Modifier.rowBoundary(keepWithNext: Boolean): Modifier =
+  this then RowBoundaryElement(0, keepWithNext)
 
 /**
  * [rowBoundary] for a bar whose last [bottomRulePx] pixels are its rule (the top bar, the tabs): a
  * dialog snapped to the boundary below it puts its top border on the rule.
- *
- * @param keepWithNext whether a page may not end just after this row while a row follows it, as a
- *   heading moves to the next page rather than end one alone.
  */
-internal fun Modifier.rowBoundary(bottomRulePx: Int = 0, keepWithNext: Boolean = false): Modifier =
+internal fun Modifier.rowBoundary(bottomRulePx: Int, keepWithNext: Boolean = false): Modifier =
   this then RowBoundaryElement(bottomRulePx, keepWithNext)
 
 private data class RowBoundaryElement(val bottomRulePx: Int, val keepWithNext: Boolean) :
@@ -122,7 +130,10 @@ private data class RowBoundaryElement(val bottomRulePx: Int, val keepWithNext: B
   override fun create() = RowBoundaryNode(bottomRulePx, keepWithNext)
 
   override fun update(node: RowBoundaryNode) {
-    node.keepWithNext = keepWithNext
+    if (node.keepWithNext != keepWithNext) {
+      node.keepWithNext = keepWithNext
+      node.reregisterRow()
+    }
     if (node.bottomRulePx != bottomRulePx) {
       node.bottomRulePx = bottomRulePx
       node.reregister()
@@ -154,8 +165,13 @@ private class RowBoundaryNode(var bottomRulePx: Int, var keepWithNext: Boolean) 
       this.coordinates = coordinates
       registry = currentValueOf(LocalRowBoundaries)
       registry?.register(this, bottomRulePx, ::visibleRange)
-      pageRows = ModifierLocalPageRows.current
-      pageRows?.add(this, keepWithNext, ::placedCoordinates)
+    }
+    // Read again each time: the paged list around may have been given a new paged state.
+    val current = ModifierLocalPageRows.current
+    if (current !== pageRows) {
+      pageRows?.remove(this)
+      pageRows = current
+      current?.add(this, keepWithNext, ::placedCoordinates)
     }
   }
 
@@ -166,6 +182,10 @@ private class RowBoundaryNode(var bottomRulePx: Int, var keepWithNext: Boolean) 
 
   fun reregister() {
     registry?.register(this, bottomRulePx, ::visibleRange)
+  }
+
+  fun reregisterRow() {
+    pageRows?.add(this, keepWithNext, ::placedCoordinates)
   }
 
   private fun visibleRange(): IntRange? {

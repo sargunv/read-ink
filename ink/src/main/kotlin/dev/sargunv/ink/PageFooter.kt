@@ -2,11 +2,14 @@ package dev.sargunv.ink
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,10 +25,19 @@ public object PageFooterDefaults {
   /** 36 dp, the footer's height, as a reader's [ReaderFooter]. */
   public val Height: Dp = 36.dp
 
-  /** The insets the footer pads for: the navigation bar and horizontal cutouts. */
+  /**
+   * The insets the footer pads for: the navigation bar and horizontal cutouts, and the keyboard
+   * while it shows, so the footer stays above the keyboard and the list's pages end at its top
+   * rather than under it. The footer jumps to where the keyboard will end up, once, rather than
+   * following its animation.
+   */
+  @OptIn(ExperimentalLayoutApi::class)
   public val windowInsets: WindowInsets
     @Composable
-    get() = WindowInsets.systemBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+    get() =
+      WindowInsets.systemBars
+        .union(WindowInsets.imeAnimationTarget)
+        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
 
   /**
    * The footer's text for page [page] of [count] ("2 of 7"), or the page alone ("2") while the

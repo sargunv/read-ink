@@ -116,8 +116,9 @@ internal interface PageKeyReceiver {
 
 /**
  * Routes a window's page keys (Page Down and Page Up, and the volume keys where allowed) to the
- * page in front: the [PageKeyReceiver] attached or touched last. It sees only keys nothing focused
- * in the window took, and before the system treats a volume key as a volume change.
+ * page in front: the [PageKeyReceiver] attached or touched last. It sees them before the focused
+ * element does (unless that is a text field) and before the system treats a volume key as a volume
+ * change.
  */
 internal class PageKeyRouter {
   private val receivers = ArrayList<PageKeyReceiver>()
@@ -139,8 +140,10 @@ internal class PageKeyRouter {
   /** Handles [event] if it is a page key a receiver takes, and returns whether it did. */
   fun onKeyEvent(event: KeyEvent): Boolean {
     val (direction, volume) = pageKeyOf(event.keyCode) ?: return false
-    val receiver =
-      receivers.lastOrNull { it.acceptsKeys && (!volume || it.acceptsVolumeKeys) } ?: return false
+    val receiver = receivers.lastOrNull { it.acceptsKeys } ?: return false
+    // The page in front decides: one that leaves the volume keys alone (a reader reading aloud)
+    // leaves them to the system, not to a page behind it.
+    if (volume && !receiver.acceptsVolumeKeys) return false
     // One page per press: a held key's repeats are taken but turn nothing.
     if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
       receiver.onPageKey(direction)

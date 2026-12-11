@@ -4,6 +4,7 @@ import android.view.InputEvent
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +21,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -50,6 +55,12 @@ class PagingTest {
 
   private var policy by mutableStateOf(PagingPolicy())
 
+  /** How many items [setLazyList] lists, when not given. */
+  private var itemCount by mutableStateOf(30)
+
+  /** Focuses row 0 of [setLazyList] when requested. */
+  private val firstRowFocus = FocusRequester()
+
   /** A row of [height] marked as a page row, tagged "row<i>". */
   @Composable
   private fun TestRow(i: Int, height: Dp, onClick: () -> Unit = {}, onLongClick: () -> Unit = {}) {
@@ -58,6 +69,7 @@ class PagingTest {
         .height(height)
         .rowBoundary()
         .testTag("row$i")
+        .then(if (i == 0) Modifier.focusRequester(firstRowFocus).focusable() else Modifier)
         .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     )
   }
@@ -71,7 +83,7 @@ class PagingTest {
   private fun setLazyList(
     clicks: MutableList<Int> = mutableListOf(),
     longClicks: MutableList<Int> = mutableListOf(),
-    items: Int = 30,
+    items: Int? = null,
   ) {
     rule.setContent {
       CompositionLocalProvider(LocalPagingPolicy provides policy) {
@@ -81,7 +93,7 @@ class PagingTest {
           Column {
             Box(Modifier.size(200.dp)) {
               LazyColumn(Modifier.fillMaxSize().testTag("list").paged(lazy), listState) {
-                items(items) { item ->
+                items(items ?: itemCount) { item ->
                   Column {
                     TestRow(2 * item, 30.dp, { clicks += 2 * item }, { longClicks += 2 * item })
                     TestRow(2 * item + 1, 30.dp, { clicks += 2 * item + 1 })
@@ -222,6 +234,96 @@ class PagingTest {
     assertEquals(0.dp, rowTop(0))
     key(KeyEvent.KEYCODE_PAGE_DOWN)
     assertEquals(0.dp, rowTop(6))
+  }
+
+  @Test
+  fun pageKeysTurnOnePageWithFocusInsideTheList() {
+    setLazyList()
+    rule.runOnIdle { firstRowFocus.requestFocus() }
+    rule.waitForIdle()
+    key(KeyEvent.KEYCODE_PAGE_DOWN)
+    assertEquals(0.dp, rowTop(6))
+    key(KeyEvent.KEYCODE_PAGE_DOWN)
+    assertEquals(0.dp, rowTop(12))
+    key(KeyEvent.KEYCODE_PAGE_UP)
+    assertEquals(0.dp, rowTop(6))
+    assertEquals(2, lazy.currentPage)
+  }
+
+  @Test
+  fun theHiddenStartOfTheNextPageTakesNoTaps() {
+    val clicks = mutableListOf<Int>()
+    setLazyList(clicks)
+    // Rows 0 to 5 fill 180 dp; row 6's top 20 dp is in the list, under the page's end.
+    rule.onNodeWithTag("list").performTouchInput { click(Offset(centerX, 190.dp.toPx())) }
+    rule.waitForIdle()
+    assertEquals(emptyList<Int>(), clicks)
+    rule.onNodeWithTag("list").performTouchInput { click(Offset(centerX, 170.dp.toPx())) }
+    rule.waitForIdle()
+    assertEquals(listOf(5), clicks)
+    // A swipe that starts there still turns the page.
+    rule.onNodeWithTag("list").performTouchInput {
+      swipe(Offset(centerX, 195.dp.toPx()), Offset(centerX, 20.dp.toPx()), durationMillis = 300)
+    }
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(6))
+  }
+
+  @Test
+  fun continuousPageKeysMoveAScreenFromWhereTheListIs() {
+    policy = PagingPolicy(paged = false)
+    setLazyList()
+    // 10 dp above row 12 (360 dp): a key moves one screen, to the first row it cuts.
+    val offset = with(rule.density) { 50.dp.roundToPx() }
+    rule.runOnIdle { runBlocking { lazy.listState.scrollToItem(5, offset) } }
+    rule.waitForIdle()
+    key(KeyEvent.KEYCODE_PAGE_DOWN)
+    assertEquals(0.dp, rowTop(18))
+    // Back: the screen ending at row 18, starting on the first row that fits whole on it.
+    key(KeyEvent.KEYCODE_PAGE_UP)
+    assertEquals(0.dp, rowTop(12))
+  }
+
+  @Test
+  fun rowsAddedToTheLastPageAreDrawn() {
+    // 7 items, 14 rows: the last page shows rows 12 and 13, drawn shifted past the list's end.
+    itemCount = 7
+    setLazyList()
+    turn(PageDirection.Forward)
+    turn(PageDirection.Forward)
+    assertEquals(0.dp, rowTop(12))
+    itemCount = 8
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(12))
+    assertEquals(60.dp, rowTop(14))
+    rule.onNodeWithTag("row15", useUnmergedTree = true).assertIsDisplayed()
+    assertEquals(3, lazy.currentPage)
+  }
+
+  @Test
+  fun rowsRemovedFromTheLastPageLeaveItOnItsStart() {
+    itemCount = 8
+    setLazyList()
+    turn(PageDirection.Forward)
+    turn(PageDirection.Forward)
+    assertEquals(0.dp, rowTop(12))
+    itemCount = 7
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(12))
+    assertEquals(3, lazy.currentPage)
+  }
+
+  @Test
+  fun aListLeftSlightlyScrolledMeasuresItsRowsWhereTheyAre() {
+    setLazyList()
+    // A few pixels down, with the same items shown as at the top.
+    rule.runOnIdle { lazy.listState.dispatchRawDelta(with(rule.density) { 5.dp.toPx() }) }
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(0))
+    assertEquals(10, lazy.pageCount)
+    repeat(3) { turn(PageDirection.Forward) }
+    assertEquals(0.dp, rowTop(18))
+    assertEquals(4, lazy.currentPage)
   }
 
   @Test
