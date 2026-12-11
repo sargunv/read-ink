@@ -197,8 +197,8 @@ public fun TopBarLabel(text: String, modifier: Modifier = Modifier) {
  *
  * The whole masthead is one target that opens a menu (an account menu, say), and inverts while
  * pressed. Keep it [inverted] while its menu is open, as a long-pressed row stays inverted while
- * its menu is, and hang the menu from the tabs with [MenuAnchor.BelowTabsAtStart]. Use it in a bar
- * without a navigation icon: it starts on the gutter.
+ * its menu is, and put the menu in [menu] with [MenuAnchor.BelowMasthead], so it hangs from the
+ * inverted block. Use it in a bar without a navigation icon: it starts on the gutter.
  *
  * The status line is laid out as given. Change it at most once a second (count progress in words,
  * and keep the sync icon still), so the panel redraws that one line rather than blinking.
@@ -209,6 +209,7 @@ public fun TopBarLabel(text: String, modifier: Modifier = Modifier) {
  * @param status the status line, or null for none.
  * @param onClickLabel what tapping does, for accessibility services ("Accounts").
  * @param inverted keeps the masthead inverted while not pressed, while its menu is open.
+ * @param menu the masthead's [Menu], anchored to the masthead ([MenuAnchor.BelowMasthead]).
  */
 @Composable
 public fun TopBarMasthead(
@@ -218,24 +219,27 @@ public fun TopBarMasthead(
   status: String? = null,
   onClickLabel: String? = null,
   inverted: Boolean = false,
+  menu: @Composable () -> Unit = {},
 ) {
   val ink = InkTheme.colors.ink
-  Column(
-    modifier
-      .fillMaxHeight()
-      .then(if (inverted) Modifier.background(ink) else Modifier)
-      .clickable(
-        interactionSource = null,
-        // While inverted the press feedback would invert it back; the held block says enough.
-        indication = if (inverted) null else LocalIndication.current,
-        onClickLabel = onClickLabel,
-        role = Role.Button,
-        onClick = onClick,
-      )
-      .padding(start = titleStart(TopBarDefaults.TitleGap), end = MastheadEndPadding),
-    verticalArrangement = Arrangement.Center,
-  ) {
-    InvertedScope(inverted) { MastheadContent(text, status) }
+  Box(modifier.fillMaxHeight()) {
+    Column(
+      Modifier.fillMaxHeight()
+        .then(if (inverted) Modifier.background(ink) else Modifier)
+        .clickable(
+          interactionSource = null,
+          // While inverted the press feedback would invert it back; the held block says enough.
+          indication = if (inverted) null else LocalIndication.current,
+          onClickLabel = onClickLabel,
+          role = Role.Button,
+          onClick = onClick,
+        )
+        .padding(start = titleStart(TopBarDefaults.TitleGap), end = MastheadEndPadding),
+      verticalArrangement = Arrangement.Center,
+    ) {
+      InvertedScope(inverted) { MastheadContent(text, status) }
+    }
+    menu()
   }
 }
 

@@ -16,8 +16,7 @@ import me.ash.reader.domain.model.account.Account
  * current one, then "Account settings" and "Manage accounts…". Choosing another account switches
  * to it. Menus carry no icons, so the account types' icons are gone.
  *
- * Call it from the tabs slot under the masthead: the menu hangs from the tabs' rule at the start,
- * mirroring the overflow menu at the end.
+ * Pass it as the masthead's `menu`: it hangs from the inverted masthead, over the tabs.
  */
 @Composable
 fun AccountsTab(
@@ -33,7 +32,7 @@ fun AccountsTab(
     Menu(
         expanded = visible,
         onDismissRequest = onDismissRequest,
-        anchor = MenuAnchor.BelowTabsAtStart,
+        anchor = MenuAnchor.BelowMasthead,
         modifier = modifier,
     ) {
         accounts.forEach { account ->

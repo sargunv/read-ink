@@ -6,7 +6,6 @@ import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -242,8 +241,8 @@ fun FeedsPage(
 }
 
 /**
- * The feeds home drawn from its state: the masthead bar, the tabs (with [accountMenu] hanging from
- * them; the masthead stays inverted while [isAccountMenuOpen]), and the contents. [isExpanded] says whether a group shows its feeds; [groupMenu] and
+ * The feeds home drawn from its state: the masthead bar (with [accountMenu] hanging from the
+ * masthead, which stays inverted while [isAccountMenuOpen]), the tabs, and the contents. [isExpanded] says whether a group shows its feeds; [groupMenu] and
  * [feedMenu] fill a row's long-press menu, or leave the rows without one when null.
  */
 @Composable
@@ -299,6 +298,7 @@ fun FeedsPageContent(
                         status = status,
                         onClickLabel = stringResource(R.string.accounts),
                         inverted = isAccountMenuOpen,
+                        menu = accountMenu,
                     )
                 },
                 actions = {
@@ -323,17 +323,14 @@ fun FeedsPageContent(
             )
         },
         tabs = {
-            Box {
-                FilterBar(
-                    filter = filter,
-                    filterBarStyle = filterBarStyle,
-                    filterBarFilled = true,
-                    filterBarPadding = filterBarPadding,
-                    filterBarTonalElevation = filterBarTonalElevation,
-                    filterOnClick = onFilterChange,
-                )
-                accountMenu()
-            }
+            FilterBar(
+                filter = filter,
+                filterBarStyle = filterBarStyle,
+                filterBarFilled = true,
+                filterBarPadding = filterBarPadding,
+                filterBarTonalElevation = filterBarTonalElevation,
+                filterOnClick = onFilterChange,
+            )
         },
     ) {
         LazyColumn(

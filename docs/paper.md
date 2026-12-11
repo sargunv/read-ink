@@ -884,13 +884,14 @@ Where the `:ink` code differs from the text above, and why:
   WebView by resource id, with matching `@font-face` rules. Their OFL texts ship
   in the APK's assets under `ink/licenses/`.
 - Parts the spec implies but does not name, added while porting Read Ink:
-  `MenuAnchor.BelowTabsAtStart` (the masthead's account menu, mirroring the
-  overflow menu) with `TopBarMasthead(inverted)` while it is open; `DialogRow`
-  (a switch or a value with a chevron-down inside a dialog step, no hairline, on
-  the dialog's content edge) with `MenuAnchor.BelowValueRowAtEnd`; `TabsSlot`
-  (the search field in the tabs' box, 4.10); `TextField(trailing)` for a glyph
-  after a picker field, as "Show" follows a password; an `ErrorState` whose
-  explanation is a slot (a link to a bug tracker) and can sit at the start;
+  `MenuAnchor.BelowMasthead` (the masthead's account menu, hanging from the
+  inverted masthead over the tabs, as a long-press menu hangs from its row) with
+  `TopBarMasthead(inverted, menu)` while it is open; `DialogRow` (a switch or a
+  value with a chevron-down inside a dialog step, no hairline, on the dialog's
+  content edge) with `MenuAnchor.BelowValueRowAtEnd`; `TabsSlot` (the search
+  field in the tabs' box, 4.10); `TextField(trailing)` for a glyph after a
+  picker field, as "Show" follows a password; an `ErrorState` whose explanation
+  is a slot (a link to a bug tracker) and can sit at the start;
   `ToolbarItem(onLongClick)`; `ImageDefaults.colorFilter`;
   `ReaderChromeDefaults.isSummonTap` (the middle third); and
   `ArticleRow(sourceIcon)`, a 16 dp feed icon before the source line, off by

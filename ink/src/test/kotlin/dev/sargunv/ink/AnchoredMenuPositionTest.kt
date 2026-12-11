@@ -36,12 +36,15 @@ class AnchoredMenuPositionTest {
   }
 
   @Test
-  fun mastheadMenuHangsFromTheTabsRuleAtTheScreenStart() {
-    val chrome = IntRect(0, 45, 600, 240)
-    assertEquals(IntOffset(8, 238), place(MenuAnchor.BelowTabsAtStart, chrome))
+  fun mastheadMenuHangsFromTheMastheadBlockAtItsStart() {
+    // The masthead's inverted block spans 8..262 px across and 51..156 px down.
+    val masthead = IntRect(8, 51, 262, 156)
+    assertEquals(IntOffset(8, 156), place(MenuAnchor.BelowMasthead, masthead))
+    // Right to left, the masthead sits at the end and the menu's end edge is on the block's.
+    val rtlMasthead = IntRect(562, 51, 816, 156)
     assertEquals(
-      IntOffset(824 - 8 - 480, 238),
-      place(MenuAnchor.BelowTabsAtStart, chrome, LayoutDirection.Rtl),
+      IntOffset(816 - 480, 156),
+      place(MenuAnchor.BelowMasthead, rtlMasthead, LayoutDirection.Rtl),
     )
   }
 

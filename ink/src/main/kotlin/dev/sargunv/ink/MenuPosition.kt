@@ -30,11 +30,12 @@ public sealed interface MenuAnchor {
   public data object BelowTabsAtEnd : MenuAnchor
 
   /**
-   * A masthead's menu (an account menu, say), called from the same layout as [BelowTabsAtEnd]: the
-   * menu's top border sits on the tabs' 2 px rule and its start edge is [InkSize.barEdge] from the
-   * screen's start, mirroring the overflow menu at the other end of the bar.
+   * A masthead's menu (an account menu, say), called from the [TopBarMasthead], which stays
+   * inverted while the menu is open (its `menu` slot does this). The menu hangs from the bottom of
+   * the masthead's inverted block, over the tabs, its start edge on the block's start edge, so the
+   * two read as one shape, as a long-press menu does with its row.
    */
-  public data object BelowTabsAtStart : MenuAnchor
+  public data object BelowMasthead : MenuAnchor
 
   /**
    * A menu of values, called from a settings row that ends in a value and a chevron. The menu's end
@@ -106,12 +107,15 @@ public class AnchoredMenuPosition(
     val above: Int?
     with(density) {
       when (anchor) {
-        MenuAnchor.BelowTabsAtEnd,
-        MenuAnchor.BelowTabsAtStart -> {
+        MenuAnchor.BelowTabsAtEnd -> {
           val edge = 4 * gridUnitPx(this@AnchoredMenuPosition.density)
-          val atEnd = (anchor == MenuAnchor.BelowTabsAtEnd) == ltr
-          x = if (atEnd) windowSize.width - edge - width else edge
+          x = if (ltr) windowSize.width - edge - width else edge
           below = anchorBounds.bottom - stroke.rulePx
+          above = null
+        }
+        MenuAnchor.BelowMasthead -> {
+          x = if (ltr) anchorBounds.left else anchorBounds.right - width
+          below = anchorBounds.bottom
           above = null
         }
         MenuAnchor.BelowValueRowAtRuleEnd -> {

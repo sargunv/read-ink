@@ -50,7 +50,7 @@ public object MenuDefaults {
   /**
    * The narrowest a menu at [anchor] gets by default, so the menus of an app line up with the page
    * the way Paper draws them: 256 dp for an overflow or masthead menu ([MenuAnchor.BelowTabsAtEnd],
-   * [MenuAnchor.BelowTabsAtStart]) and a long-press menu ([MenuAnchor.BelowRowAtBlockStart]), which
+   * [MenuAnchor.BelowMasthead]) and a long-press menu ([MenuAnchor.BelowRowAtBlockStart]), which
    * then reads as one shape with its inverted row; 240 dp for a menu of values
    * ([MenuAnchor.BelowValueRowAtRuleEnd], [MenuAnchor.BelowValueRowAtEnd]). A menu with longer
    * items still grows to [MaxWidth].
@@ -60,7 +60,7 @@ public object MenuDefaults {
       MenuAnchor.BelowValueRowAtRuleEnd,
       MenuAnchor.BelowValueRowAtEnd -> 240.dp
       MenuAnchor.BelowTabsAtEnd,
-      MenuAnchor.BelowTabsAtStart,
+      MenuAnchor.BelowMasthead,
       is MenuAnchor.BelowRowAtBlockStart -> 256.dp
     }
 
