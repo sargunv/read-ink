@@ -4,20 +4,24 @@ An RSS reader for [Boox](https://www.boox.com/) e-ink Android devices.
 
 Read Ink is a fork of [Read You](https://github.com/ReadYouApp/ReadYou), the
 Material You RSS reader by Ashinch and contributors. It keeps Read You's feed
-handling, sync, and reading features, and replaces the Material UI with a
-monochrome, high-contrast interface built for e-paper:
+handling, sync, and reading features, and replaces the Material UI with Paper, a
+calm black-and-white design for e-paper, in the spirit of Kindle and Kobo:
 
-- Flat black-and-white design with hairline borders instead of shadows, tonal
-  surfaces, and dynamic color.
-- No ripples, animated transitions, spinners, or overscroll effects.
-- Boox panel refresh handled for you: fast refresh while scrolling, a full
-  refresh to clear ghosting once motion stops, and a crisper waveform for
-  dialogs and menus.
+- Type and whitespace carry the hierarchy; content is never boxed. Popups are a
+  2 px border on paper, with no shadow, dim, or halo.
+- No ripples, animated transitions, animated images, spinners, or overscroll
+  effects. A pressed control inverts.
+- Refreshing is left to the Boox system, as Boox's own apps do: no full refresh
+  on navigation, dialogs, or menus. The only full refreshes are ones you ask
+  for: "Refresh screen", "Full refresh every N screens", and "Clean up after
+  long scrolls" in Boox's Speed mode.
+- HD is the recommended refresh mode; the E-ink display settings say which mode
+  Read Ink is in.
 
-It still runs on ordinary Android devices; the Boox-specific refresh calls are
+It still runs on ordinary Android devices; the Boox-specific panel calls are
 skipped there.
 
-Read Ink is a work in progress: the port away from Material is under way. See
+See [docs/paper.md](docs/paper.md) for the design system and
 [docs/boox-epd.md](docs/boox-epd.md) for how Boox devices drive the e-ink panel
 and which refresh idioms Read Ink follows.
 

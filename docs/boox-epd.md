@@ -237,6 +237,12 @@ for third-party apps, `getRefreshModeIndexForOnyxOrSystemDefault()` is
 | AOSP Settings, Launcher, Boox Settings, Calendar, … | `refresh_mode_4`, HD          | updateMode 0, turbo 0, antiFlicker 0, gcInterval 20  |
 | Boox Reader                                         | `refresh_mode_4`, refresh off | the app drives the panel itself                      |
 
+The test Palma (serial 99F2F522) has since been switched to HD for Read Ink
+(`refresh_mode_4`, updateMode 0, turbo 0, antiFlicker 10, gcInterval 20, as of
+2026-12-10), so checks of Speed-only behavior there (the long-scroll clean-up,
+A2 dithering of `ink2` and `line`) need it switched back to Speed first, with
+the owner's OK.
+
 `TabletEACRefreshImpl.applyUpdateMode` handles the two kinds differently:
 
 - **HD, Regal, REGAL+ (modes 0, 3, 5):** `clearAppScopeUpdate()` and a
