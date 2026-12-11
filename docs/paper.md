@@ -792,6 +792,15 @@ Where the `:ink` code differs from the text above, and why:
   default like the contents rows' icons.
 - A page-level primary button has no foot bar: a page's one committing action
   ("Done") is a text action at the end of its top bar.
+- Dark mode (4.15) and "Boox's per-app dark mode": on the Palma Boox has none,
+  system-wide or per app. Android's dark theme is hidden and locked off, the
+  framework refuses AOSP color inversion, and E-ink Center has no dark or invert
+  item, so nothing can invert Read Ink a second time. "Use device theme" follows
+  `uiMode` (always light on a Boox) and the in-app Light / Dark choice is the
+  real control, as the Reader's Night is for books. Like the Reader, a dark
+  window switches the panel to its night-mode waveform (15, flag `0x1000`) while
+  its activity is resumed, with no refresh. Details in
+  [boox-epd.md](boox-epd.md#dark-mode).
 
 ---
 

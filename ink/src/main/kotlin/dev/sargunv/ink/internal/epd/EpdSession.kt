@@ -7,10 +7,10 @@ import androidx.annotation.AnyThread
 import androidx.annotation.MainThread
 
 /**
- * Process-wide panel policy on top of [Epd]: REGAL around transient windows, and explicit full
- * refreshes. All methods except [waitForUpdateFinished] must be called on the main thread.
- * Unbalanced calls are logged and ignored, never thrown, so a bookkeeping slip cannot crash the
- * app.
+ * Process-wide panel policy on top of [Epd]: REGAL around transient windows, the panel's night mode
+ * while dark content is on screen, and explicit full refreshes. All methods except
+ * [waitForUpdateFinished] must be called on the main thread. Unbalanced calls are logged and
+ * ignored, never thrown, so a bookkeeping slip cannot crash the app.
  *
  * The panel state these calls change is global to the device, not to a window, so one session is
  * shared by every window of the process.
@@ -28,6 +28,7 @@ internal class EpdSession(
   private val warn: (String) -> Unit = { Log.w(EpdLogTag, it) },
 ) {
   private var transientWindows = 0
+  private var darkWindows = 0
 
   val isEink: Boolean
     get() = epd.isEink
@@ -56,6 +57,30 @@ internal class EpdSession(
       }
       if (--transientWindows == 0) epd.setRegal(true, reason)
     }
+  }
+
+  /**
+   * Records that a window drawn in a dark theme is in front (its activity is resumed). The first
+   * one turns the panel's night mode on ([Epd.setNightMode]), as Boox's Reader does while it shows
+   * a page in its night mode: the app draws dark itself, and the panel switches to the waveform
+   * meant for light content on a dark page.
+   */
+  fun darkWindowShown(reason: String) {
+    if (darkWindows++ == 0) epd.setNightMode(true, reason)
+  }
+
+  /**
+   * Records that a window from [darkWindowShown] left the front or turned light. When the last one
+   * goes, night mode is turned off at once: it is global to the device, so the next app's first
+   * frames must not draw with it.
+   */
+  fun darkWindowHidden(reason: String) {
+    if (darkWindows <= 0) {
+      warn("darkWindowHidden without darkWindowShown")
+      darkWindows = 0
+      return
+    }
+    if (--darkWindows == 0) epd.setNightMode(false, reason)
   }
 
   /**

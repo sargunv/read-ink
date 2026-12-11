@@ -44,6 +44,12 @@ import dev.sargunv.ink.internal.isInkWindowInstalled
  *   remove the system's translucent scrim behind the bars.
  * - **Static transient windows.** Ink's popups turn the panel's REGAL waveform off while they show,
  *   as Onyx's own dialogs do, and request no refresh when they open or close.
+ * - **Panel night mode for dark themes.** While the outermost `InkTheme` of the activity window (or
+ *   of a [FullScreenWindow]) is dark and the activity is resumed, the panel draws with its
+ *   night-mode waveform for light content on a dark page, as Boox's Reader does in its Night. It is
+ *   turned off on pause, when the theme turns light and when the window goes, since it is global to
+ *   the device. No pixel changes and no refresh is requested. Boox itself has no dark mode for an
+ *   app to follow, so pick [darkInk] from the system's `uiMode` or the user's choice.
  *
  * Refreshing is left to the system and the user's per-app E-ink settings, as in Onyx's own apps:
  * nothing inside `InkTheme` requests a full refresh on its own. See [InkDisplay] for the rare

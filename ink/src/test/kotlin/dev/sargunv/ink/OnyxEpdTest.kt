@@ -71,4 +71,29 @@ class OnyxEpdTest {
       log,
     )
   }
+
+  @Test
+  fun nightModeIsSkippedOnAPanelWithoutIt() {
+    // Robolectric is no Boox, so the SDK reports no night mode. Support is asked once.
+    val epd = epd()
+    epd.setNightMode(true, "dark window resumed")
+    epd.setNightMode(false, "dark window paused")
+    assertEquals(
+      listOf(
+        "supportNightMode -> ok false reason=night mode",
+        "enableNightMode -> SKIPPED (unsupported) reason=dark window resumed",
+        "disableNightMode -> SKIPPED (unsupported) reason=dark window paused",
+      ),
+      log,
+    )
+  }
+
+  @Test
+  fun nightModeIsSkippedWithoutAPanel() {
+    epd(isPanel = false).setNightMode(true, "dark window resumed")
+    assertEquals(
+      listOf("enableNightMode -> SKIPPED (no Onyx panel) reason=dark window resumed"),
+      log,
+    )
+  }
 }

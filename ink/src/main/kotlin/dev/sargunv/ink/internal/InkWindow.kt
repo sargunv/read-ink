@@ -21,6 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import dev.sargunv.ink.LocalInkColors
 import dev.sargunv.ink.LocalRowBoundaries
 import dev.sargunv.ink.LocalWindowInkDisplay
@@ -52,6 +55,9 @@ internal fun isInkWindowInstalled(): Boolean = LocalInkWindowView.current === Lo
  * its own installation. Each theme (`InkTheme`) installs one for any window that lacks one, and
  * ink's popups install one for theirs.
  *
+ * Other windows (the activity's, a [dev.sargunv.ink.FullScreenWindow]) drawn in a dark theme turn
+ * the panel's night mode on while their activity is resumed ([NightModeEffect]).
+ *
  * @param transientKind for transient windows (dialogs, menus, toasts), a name for logs. While the
  *   window is showing REGAL is turned off, as Onyx's own dialogs do. Null for other windows. No
  *   window gets a full refresh when it opens or closes: like Onyx's own dialogs and menus, it is a
@@ -65,6 +71,7 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
   val display = remember(session, view, scope) { WindowInkDisplay(session, view, scope) }
   val rowBoundaries = remember(view) { RowBoundaries() }
   SystemBarsAppearance()
+  if (transientKind == null) NightModeEffect(session, view, dark = !LocalInkColors.current.isLight)
   if (transientKind != null) {
     DisposableEffect(session) {
       session.transientWindowShown("$transientKind shown")
@@ -79,6 +86,44 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
     Box(propagateMinConstraints = true) {
       content()
       if (transientKind == null) NavigationButtonsBand()
+    }
+  }
+}
+
+/**
+ * Turns the panel's night mode on while this window shows a dark theme and its activity is resumed,
+ * and off when it pauses, turns light or leaves the composition ([EpdSession.darkWindowShown]).
+ *
+ * This is what Boox's Reader does in its night mode: it draws the page dark itself and switches the
+ * panel to its waveform for light content on a dark page. Boox has no dark mode of its own to
+ * follow (no system or per-app setting, and the framework refuses AOSP color inversion), so ink
+ * never sees content another layer has inverted; it only tells the panel what it draws. The mode is
+ * global to the device, which is why it follows the activity's resumed state: the next app must not
+ * draw with it.
+ */
+@Composable
+private fun NightModeEffect(session: EpdSession, view: View, dark: Boolean) {
+  DisposableEffect(session, view, dark) {
+    val lifecycle = view.findViewTreeLifecycleOwner()?.lifecycle
+    if (!dark || lifecycle == null) return@DisposableEffect onDispose {}
+    var shown = false
+    fun update(resumed: Boolean, reason: String) {
+      if (resumed == shown) return
+      shown = resumed
+      if (resumed) session.darkWindowShown(reason) else session.darkWindowHidden(reason)
+    }
+    val observer = LifecycleEventObserver { _, event ->
+      when (event) {
+        Lifecycle.Event.ON_RESUME -> update(true, "dark window resumed")
+        Lifecycle.Event.ON_PAUSE -> update(false, "dark window paused")
+        else -> {}
+      }
+    }
+    // Adding the observer replays the events up to the current state, ON_RESUME included.
+    lifecycle.addObserver(observer)
+    onDispose {
+      lifecycle.removeObserver(observer)
+      update(false, "dark window gone or turned light")
     }
   }
 }

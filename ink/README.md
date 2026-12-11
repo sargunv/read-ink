@@ -148,6 +148,16 @@ Most behavior is automatic inside `InkTheme`.
 - **System bars follow the theme.** The activity window and ink's popups get
   status and navigation bar icons that contrast with `InkColors.paper`, with no
   translucent system scrim.
+- **Panel night mode follows a dark theme.** While a window's outermost
+  `InkTheme` is dark (`darkInk()`) and its activity is resumed, the panel is
+  switched to its night-mode waveform for light content on a dark page, as
+  Boox's Reader does in its Night; it goes back on pause, when the theme turns
+  light, and when the window goes, since the mode is global to the device. It
+  changes no pixel and requests no refresh. Choose light or dark yourself: Boox
+  has no dark mode of its own for an app to follow (no system or per-app
+  setting, and its framework refuses Android's color inversion), so follow the
+  system's `uiMode` (`isSystemInDarkTheme()`, always light on a Boox) and the
+  user's own choice. See [Dark mode](../docs/boox-epd.md#dark-mode).
 
 For the rare moment an app needs to steer the panel, there is a small API:
 
@@ -241,12 +251,16 @@ adb logcat -s InkEpd SDM
 # InkEpd: waitForUpdateFinished -> ok reason=full refresh requested
 # InkEpd: applyGCOnce -> ok reason=app request
 # InkEpd: getFastModeIndex -> ok 2 reason=refresh mode
+# InkEpd: supportNightMode -> ok true reason=night mode
+# InkEpd: enableNightMode -> ok reason=dark window resumed
+# InkEpd: disableNightMode -> ok reason=dark window paused
 ```
 
 Each call logs `-> ok` (made, no failure reported), `-> FAILED` (threw, or the
 SDK reported failure), or `-> SKIPPED` with the reason: `no Onyx panel` on other
-devices, so the idioms can be checked on an emulator too, or `blocked` when the
-framework method behind it is unreachable.
+devices, so the idioms can be checked on an emulator too, `blocked` when the
+framework method behind it is unreachable, or `unsupported` for night mode on a
+panel without it.
 
 Ink detects the panel once, on a background thread at process start (from a
 content provider in its manifest). On a Boox, loading the Onyx SDK there logs a
@@ -287,7 +301,8 @@ mise x -- ./gradlew :ink:assembleDebug :ink:testDebugUnitTest
 
 The unit tests run on Robolectric with a fake panel and check the policy end to
 end: scrolling and screen changes make no panel calls, menus and dialogs only
-toggle REGAL, an explicit full refresh waits for the panel and flashes once, the
+toggle REGAL, a dark theme turns night mode on only while its activity is
+resumed, an explicit full refresh waits for the panel and flashes once, the
 refresh mode is read again after a transient update, and every popup's window is
 exactly its border box, placed where Paper puts it. One test runs on API 28 for
 the press feedback fallback.

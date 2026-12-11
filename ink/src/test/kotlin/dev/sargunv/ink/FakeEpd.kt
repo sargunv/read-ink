@@ -21,6 +21,10 @@ internal class FakeEpd : Epd {
     calls += "waitForUpdateFinished"
   }
 
+  override fun setNightMode(enabled: Boolean, reason: String) {
+    calls += if (enabled) "enableNightMode" else "disableNightMode"
+  }
+
   /** What [fastModeIndex] reports, in turn; the last value repeats. */
   var fastModes: List<Int?> = listOf(0)
 

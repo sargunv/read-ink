@@ -36,6 +36,12 @@ Decompiled Onyx code is not committed to this repository.
   dialogs, A2 during drags and snap scrolls, `applyGCOnce` after a horizontal
   snap scroll or a Reader page count, and waiting for the panel before
   dismissing a progress dialog.
+- **Boox has no dark mode to follow** on the Palma: Android's dark theme is
+  hidden and locked off, AOSP color inversion is refused by the framework, and
+  E-ink Center has no dark or invert setting. The one stock dark mode is the
+  Reader's own Night, which draws dark itself and switches the panel to its
+  night-mode waveform; ink does the same for Paper's dark theme (see
+  [Dark mode](#dark-mode)).
 - **All stock Boox apps are View-based.** None of them use Jetpack Compose, so
   mapping these idioms onto Compose is our own design (see
   [Compose implications](#compose-implications)).
@@ -259,6 +265,73 @@ app cannot change it (writing EAC config needs Onyx's system service). Users who
 want Read Ink to look like Boox's own apps should pick **HD** for it in EinkWise
 (Control Center > EinkWise > Refresh Mode), or long-press its icon > Optimize.
 
+## Dark mode
+
+Checked on the Palma (firmware `2026-06-04_00-21_4.2-rel`) on 2026-12-10, by
+toggling each candidate and diffing `settings list`, `dumpsys oec_service`,
+`dumpsys uimode`, `am get-config` and the SDM trace before and after. **Boox has
+no dark mode an app could follow**, system-wide or per app:
+
+- **Android's dark theme** (`uiMode` night, what Compose's
+  `isSystemInDarkTheme()` reads) is hidden and locked. Boox removes the "Dark
+  theme" entry from Settings, the Control Center has no dark tile, not even
+  among the tiles that can be added (Accessibility and Gentle Glow are all), and
+  `dumpsys uimode` shows `mNightMode=1 (no) mNightModeLocked=true`.
+  `cmd uimode night yes` is refused silently, and writing `ui_night_mode` does
+  nothing until a reboot. So "Use device theme" is always light on a Boox, as in
+  Boox's own Clock and Calculator, which follow `uiMode` the same way.
+- **AOSP color inversion** is refused by the framework. Boox Settings >
+  Accessibility offers only large text, high contrast (Speed only), captions,
+  touch and hold delay and NaviBall. Writing
+  `accessibility_display_inversion_enabled=1` by adb changes nothing on screen,
+  SurfaceFlinger's color transform stays the identity, and every process logs
+  `Settings: device not support inversion, just return 0.`: Onyx's
+  `Settings.Secure` returns 0 for the key, so even an app that reads it sees it
+  off.
+- **E-ink Center / EinkWise** (per app) has refresh, color, layout and
+  "Recommend" pages (Refresh, Display, Color, Others) with no dark or invert
+  item. Its color items are contrast, "Light Color Filter" (`monoLevel`), Text
+  Outline, bold text, and the "App Bleaching" sliders Cover, Icon and Background
+  Color. Background Color sets `paintConfig.fillEAC=true` and `fillContrast`; on
+  Read Ink's dark theme at 5 it whitened the status bar strip and erased the 2
+  px rule and the first hairline, and left the black page and white text. That
+  is the user rewriting the app's colors on purpose, it is system-only state,
+  and the app cannot read it (`oec_service` is a system service), so ink leaves
+  it alone.
+- **Boox Reader's "Night"** (NeoReader toolbox) is the one stock dark mode. The
+  Reader draws the page white on black itself (screenshots are dark: it is not a
+  compositor inversion) and, while it shows, turns the panel's night mode on:
+  `EpdController.enableNightMode()`, the SurfaceFlinger transaction
+  `ViewUpdateHelper.enableNightMode(enable, clear)`. Partial updates then log
+  `waveform_mode = 15 ... flags = 1000` instead of `255 ... flags = 0`: the
+  dark-content waveform with the REAGL-D flag (`0x1000`). Pixels are unchanged
+  (a screenshot is identical), so this is not an inversion either. It turns
+  night mode off when the book leaves the screen (Home draws with 255 again).
+  The Control Center pulled over a night page also draws with waveform 15.
+
+Panel night mode is global to the device and cannot be read back
+(`supportNightMode()` only says whether the panel has it; the Palma does).
+Turned on by adb and left on, the launcher and every other app keep drawing with
+waveform 15, through the Home GC too. `clear = true` (the SDK's
+`enableNightModeAndClear()`) makes the next update a full GC16 refresh
+(`update_mode = 1, flags = 10001000`); `clear = false` (what the SDK's
+`enableNightMode()` and `disableNightMode()` pass) only switches waveforms.
+
+So ink follows the Reader: a window drawn in Paper's dark theme turns panel
+night mode on (without a clear) while its activity is resumed, and off on pause,
+when it turns light, or when it goes (`EpdSession.darkWindowShown`). Traced on
+the Palma with Read Ink in Dark:
+`enableNightMode -> ok reason=dark window resumed`, every update then waveform
+15, flags 1000; on Home, `disableNightMode -> ok reason=dark window paused`
+about 100 ms before the launcher's first update, which is waveform 255.
+Switching the theme to light in the app logs `disableNightMode` and nothing
+flashes. A light theme makes no night-mode call. A crash while dark would leave
+it on until another app turns it off, as with the Reader.
+
+Nothing double-inverts: Boox inverts no app's output, and Read Ink only follows
+`uiMode` ("Use device theme") or the user's own Light/Dark choice, which is the
+real dark-mode control on a Boox, as the Reader's Night is.
+
 ## Measuring the panel
 
 Ghosting cannot be screen-recorded, but SurfaceFlinger's SDM HAL logs every
@@ -269,13 +342,16 @@ I SDM : update_to_display[1/0] -- marker[15098] waveform_mode = 4, update_mode =
 ```
 
 - `waveform_mode` is the hardware waveform: 1 DU, 2 GC16, 3 GC4, 4 A2, 5 AUTO, 6
-  REAGL, 9 REAGL_PLUS, 255 HAL auto (what HD apps get).
+  REAGL, 9 REAGL_PLUS, 15 night mode (light content on a dark page, see
+  [Dark mode](#dark-mode)), 255 HAL auto (what HD apps get).
 - `update_mode` 0 is partial, 1 full (a flashing refresh).
 - `Rect` is `x y w h` in the panel's native landscape space, 1648x824 on the
   Palma. The portrait UI rect is `x' = 824 - (y + h)`, `y' = x`, `w' = h`,
   `h' = w` (checked with Calculator keys and corner rects).
-- `flags`: `20` an app's `applyGCOnce`, `1000` a system GC (scroll end, Home),
-  `2000` app-scope A2 (Speed), `400000` seen while the IME is up.
+- `flags`: `20` an app's `applyGCOnce`, `1000` a system GC (scroll end, Home)
+  and also every night-mode partial (waveform 15; `0x1000` is
+  `EINK_REAGL_MODE_REAGLD` in `ViewUpdateHelper`), `2000` app-scope A2 (Speed),
+  `400000` seen while the IME is up.
 
 `adb logcat -v epoch -s SDM InkEpd OnyxPowerManager` around one interaction,
 with the interaction driven from the host and the host-to-device clock offset
@@ -381,6 +457,10 @@ The policy ink follows, grounded in the traces above:
   off in every other mode; a user who turns it on gets it in every mode
   (`LongScrollCleanup.Always`).
 - **Switches, radios, text entry, pressed states:** nothing.
+- **Dark theme:** panel night mode on, without a clear, while a window drawn in
+  Paper's dark theme is in a resumed activity; off on pause, on turning light,
+  and when the window goes, as the Reader does in its Night (see
+  [Dark mode](#dark-mode)). No refresh either way.
 - **An explicit full refresh** ("Refresh screen" in an overflow menu or the
   E-ink display settings, or the opt-in "Full refresh every N screens" counter,
   off by default): only after the new content has drawn and the panel is idle

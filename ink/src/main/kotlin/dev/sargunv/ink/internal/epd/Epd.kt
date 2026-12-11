@@ -41,6 +41,16 @@ internal interface Epd {
    * system's scroll handling, for instance). Null where it cannot be read.
    */
   fun fastModeIndex(reason: String): Int?
+
+  /**
+   * Turns the panel's night mode on or off, without a full refresh. Night mode is the waveform set
+   * for light content on a dark page: on a BOOX Palma partial updates switch from the HAL's auto
+   * waveform (255) to waveform 15 with the REAGL-D flag (`0x1000`), and the pixels themselves are
+   * not changed (it is not an inversion). It is global to the device and cannot be read back, so it
+   * must be turned off when the dark content leaves the screen. Skipped on panels that do not
+   * support it.
+   */
+  fun setNightMode(enabled: Boolean, reason: String)
 }
 
 /**
@@ -54,6 +64,12 @@ internal enum class PanelOp(val methodName: String, vararg val parameterTypes: C
   EnableRegal("enableRegal", Boolean::class.javaPrimitiveType!!),
   WaitForUpdateFinished("waitForUpdateFinished"),
   GetFastModeIndex("getFastModeIndex"),
+  SupportNightMode("supportNightMode"),
+  EnableNightMode(
+    "enableNightMode",
+    Boolean::class.javaPrimitiveType!!,
+    Boolean::class.javaPrimitiveType!!,
+  ),
 }
 
 /**
@@ -143,6 +159,29 @@ internal class OnyxEpd(
           null,
         ) as? Int
     }
+
+  /**
+   * Whether the panel has a night mode (`ViewUpdateHelper.supportNightMode()`), asked once, when
+   * night mode is first wanted. False where it cannot be read.
+   */
+  private val supportsNightMode: Boolean by lazy {
+    read(PanelOp.SupportNightMode, "supportNightMode", "night mode") {
+      EpdController.isSupportNightMode()
+    } == true
+  }
+
+  override fun setNightMode(enabled: Boolean, reason: String) {
+    val label = if (enabled) "enableNightMode" else "disableNightMode"
+    if (isPanel && PanelOp.EnableNightMode !in blocked && !supportsNightMode) {
+      log("$label -> SKIPPED (unsupported) reason=$reason")
+      return
+    }
+    call(PanelOp.EnableNightMode, label, reason) {
+      // The SDK's no-argument variants pass clear = false: switch waveforms without a GC.
+      if (enabled) EpdController.enableNightMode() else EpdController.disableNightMode()
+      true
+    }
+  }
 
   companion object {
     private const val ViewUpdateHelperClass = "android.onyx.ViewUpdateHelper"
