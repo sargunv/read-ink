@@ -18,12 +18,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollDispatcher
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -31,6 +36,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -39,6 +45,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -295,6 +302,136 @@ class PagingTest {
     assertEquals(0, turns)
     assertTrue(moves > 0)
     assertFalse(consumedSeen)
+  }
+
+  /**
+   * A press held past the long-press timeout before it moves is left to the rows, and on a row with
+   * no long press the drag that follows reaches the list's own scrolling (on the Palma, a hesitant
+   * swipe on a settings heading scrolled and flung the list). While paged, the list takes every
+   * drag and fling as their nested-scroll parent, so its scrolling never moves it; scrolling
+   * continuously, it takes none.
+   */
+  @Test
+  fun aPagedListTakesTheDragsAndFlingsOfItsOwnScrolling() {
+    val dispatcher = NestedScrollDispatcher()
+    rule.setContent {
+      CompositionLocalProvider(LocalPagingPolicy provides policy) {
+        InkTheme {
+          val listState = rememberLazyListState()
+          lazy = rememberPagedState(listState)
+          Box(Modifier.size(200.dp)) {
+            LazyColumn(Modifier.fillMaxSize().paged(lazy), listState) {
+              item {
+                Box(
+                  Modifier.fillMaxWidth()
+                    .height(30.dp)
+                    .rowBoundary()
+                    .nestedScroll(object : NestedScrollConnection {}, dispatcher),
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+    val drag = Offset(0f, -100f)
+    rule.runOnIdle {
+      assertEquals(drag, dispatcher.dispatchPreScroll(drag, NestedScrollSource.UserInput))
+      // Not a jump made by the app or by focus.
+      assertEquals(Offset.Zero, dispatcher.dispatchPreScroll(drag, NestedScrollSource.SideEffect))
+      runBlocking {
+        assertEquals(Velocity(0f, -3000f), dispatcher.dispatchPreFling(Velocity(0f, -3000f)))
+      }
+    }
+    policy = PagingPolicy(paged = false)
+    rule.runOnIdle {
+      assertEquals(Offset.Zero, dispatcher.dispatchPreScroll(drag, NestedScrollSource.UserInput))
+      runBlocking {
+        assertEquals(Velocity.Zero, dispatcher.dispatchPreFling(Velocity(0f, -3000f)))
+      }
+    }
+  }
+
+  /**
+   * A list that leaves composition on its last page, drawn shifted past its scroll range, comes
+   * back on it, though its own saved position is only the end of that range, and though it comes
+   * back laid out a little taller, so that position is no longer the end (on the Palma, the feeds
+   * page back from Settings).
+   */
+  @Test
+  fun aListComesBackOnItsShiftedLastPage() {
+    var compositions = 0
+    val restoration = StateRestorationTester(rule)
+    restoration.setContent {
+      // Taller once it comes back.
+      val taller = remember { compositions++ > 0 }
+      CompositionLocalProvider(LocalPagingPolicy provides policy) {
+        InkTheme {
+          val listState = rememberLazyListState()
+          lazy = rememberPagedState(listState)
+          Column {
+            Box(Modifier.size(200.dp)) {
+              LazyColumn(Modifier.fillMaxSize().testTag("list").paged(lazy), listState) {
+                items(7) { item ->
+                  Column {
+                    TestRow(2 * item, 30.dp)
+                    TestRow(2 * item + 1, 30.dp)
+                    // Space, not a row: the pages stay rows 0-5, 6-11 and 12-13.
+                    if (item == 6) Box(Modifier.height(if (taller) 100.dp else 0.dp))
+                  }
+                }
+              }
+            }
+            PageFooter(lazy, Modifier.testTag("footer"))
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+    turn(PageDirection.Forward)
+    turn(PageDirection.Forward)
+    assertEquals(3, lazy.currentPage)
+    assertEquals(0.dp, rowTop(12))
+    restoration.emulateSavedInstanceStateRestore()
+    rule.waitForIdle()
+    assertEquals(3, lazy.currentPage)
+    assertEquals(3, lazy.pageCount)
+    assertEquals(0.dp, rowTop(12))
+    assertFalse(lazy.canTurnForward)
+    assertTrue(turn(PageDirection.Backward))
+    assertEquals(0.dp, rowTop(6))
+  }
+
+  /** A list that leaves composition on a middle page comes back on it. */
+  @Test
+  fun aListComesBackOnItsPage() {
+    val restoration = StateRestorationTester(rule)
+    restoration.setContent {
+      CompositionLocalProvider(LocalPagingPolicy provides policy) {
+        InkTheme {
+          val listState = rememberLazyListState()
+          lazy = rememberPagedState(listState)
+          Box(Modifier.size(200.dp)) {
+            LazyColumn(Modifier.fillMaxSize().testTag("list").paged(lazy), listState) {
+              items(30) { item ->
+                Column {
+                  TestRow(2 * item, 30.dp)
+                  TestRow(2 * item + 1, 30.dp)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+    repeat(3) { turn(PageDirection.Forward) }
+    assertEquals(4, lazy.currentPage)
+    restoration.emulateSavedInstanceStateRestore()
+    rule.waitForIdle()
+    assertEquals(4, lazy.currentPage)
+    assertEquals(0.dp, rowTop(18))
   }
 
   @Test

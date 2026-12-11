@@ -87,7 +87,11 @@ ${if (boldCharacters) "setBold(true);" else ""}
 //
 // A tap that clears a text selection only clears it: it neither turns the page nor summons the
 // chrome.
-var INK_TAPPABLE = "a, img, .ink-video, pre, table";
+//
+// Code blocks and tables are not tappable: their boxes span the column, so a tap on the paper
+// beside a narrow table, or anywhere on a page that is mostly code, would neither turn the page
+// nor summon the chrome (Paper 4.18 leaves only links and images out of the zones).
+var INK_TAPPABLE = "a, img, .ink-video";
 var inkTouch = null;
 document.addEventListener("touchstart", function(event) {
     var touch = event.touches.length === 1 ? event.touches[0] : null;

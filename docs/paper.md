@@ -941,9 +941,11 @@ Where the `:ink` code differs from the text above, and why:
   page), and takes no taps there either: the clip is a `graphicsLayer` clip,
   which hit testing respects, inside the node that takes swipes, so a swipe that
   starts there still turns the page. Until a list has been measured (its first
-  frame, or new rows such as a tab's articles arriving), a draw-time clip ends
-  it on the last whole row placed, so no frame shows a cut row while the count
-  catches up (the footer's count follows a frame later).
+  frame, or new rows such as a tab's articles arriving, or a column's content
+  laid out again), a draw-time clip ends it on the last whole row placed, so no
+  frame shows a cut row while the count catches up (the footer's count follows a
+  frame later). That clip only draws: for that frame or so a tap below the last
+  whole row still reaches the hidden row.
 - A lazy list keeps an item that has just left the screen attached, unplaced and
   still at its old coordinates, until the next frame (then in its reuse pool,
   where it is reset). Its rows are not the rows of whatever item is there now:
@@ -962,16 +964,29 @@ Where the `:ink` code differs from the text above, and why:
   expanded there) end the shift, so the list scrolls to the page's start and
   composes them; rows removed from it keep the page on its first item, which the
   list's own pull back into its range would otherwise move to the page before.
+- A lazy list's page is saved with the screen's state (`rememberSaveable`: the
+  index of the item the page starts in, how far into it, and whether it is the
+  last page), and a list that comes back goes to that page once it has been
+  measured, before anything else settles it. The list's own saved position
+  cannot hold a shifted last page: on the Palma the feeds page back from
+  Settings, whose first frame had not yet placed its trailing spacer and so
+  could still scroll, settled from the end of its range onto page 1. A last page
+  comes back as the last page however the rows above it changed meanwhile.
 - Swipes are taken before the list's own scrolling and its rows' clicks see
   them, once past the touch slop, so nothing scrolls or flings and a swipe that
   starts on a row does not press it. A finger held still past the long-press
-  timeout is left to the row's long press. The mouse wheel turns a page per
-  notch. The node that takes them sits outside the last page's shift, over the
-  list's whole bounds, so a swipe from the paper below a short last page turns
-  back. A second finger down before a swipe starts makes it no swipe: a list
-  takes the gesture whole and does nothing (it has no pinch, and must not scroll
-  under two fingers); `pageSwipes` (the reader, the image viewer) leaves it
-  alone, so a pinch from fit zooms the image instead of turning it.
+  timeout is left to the row's long press; the drag that may follow on a row
+  with no long press (a hesitant swipe on a heading or a settings row) would
+  reach the list's own scrolling, so while paged the node is also the list's
+  nested-scroll parent and takes every drag and fling of its scrolling, which
+  never moves it. Turns jump with `scrollToItem` and `scrollTo`, which do not go
+  through nested scrolling. The mouse wheel turns a page per notch. The node
+  that takes them sits outside the last page's shift, over the list's whole
+  bounds, so a swipe from the paper below a short last page turns back. A second
+  finger down before a swipe starts makes it no swipe: a list takes the gesture
+  whole and does nothing (it has no pinch, and must not scroll under two
+  fingers); `pageSwipes` (the reader, the image viewer) leaves it alone, so a
+  pinch from fit zooms the image instead of turning it.
 - Keys are caught by wrapping ink's window's `Window.Callback`, before the view
   hierarchy, and go to the paged list attached or touched last. Compose would
   take Page Down and Page Up first: with nothing focused, the next presses after
@@ -1047,10 +1062,12 @@ Where the `:ink` code differs from the text above, and why:
   still: to the same pixel if the article is as tall as before, otherwise to the
   same share of it, as a setting changed there (the text size) reflows it. A
   page turned while it waits cancels it. The native renderer's list keeps its
-  own. Switching renderers starts the article on its first page, as the two lay
-  it out differently. Coming back to the article it shows, the reader keeps its
-  content as it was left (full text toggled on a summary feed, or off on a
-  full-text one), where upstream renders it again from the feed's setting.
+  own, and its page with it (see the saved page above), so a reader left on its
+  last page comes back on it, not on a view between pages. Switching renderers
+  starts the article on its first page, as the two lay it out differently.
+  Coming back to the article it shows, the reader keeps its content as it was
+  left (full text toggled on a summary feed, or off on a full-text one), where
+  upstream renders it again from the feed's setting.
 - The bars' heights are saved with the reader, so with "Automatically hide
   toolbars" off a reader coming back from the Aa page lays its page out between
   them from its first frame. Opened for the first time, it measures them in its

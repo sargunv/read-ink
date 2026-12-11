@@ -17,6 +17,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -30,6 +32,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScrollModifierNode
 import androidx.compose.ui.input.pointer.SuspendingPointerInputModifierNode
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.modifier.ModifierLocalModifierNode
@@ -48,6 +53,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.internal.LocalPageKeyRouter
 import dev.sargunv.ink.internal.ModifierLocalPageRows
@@ -321,9 +327,50 @@ public fun rememberPagedState(
   listState: LazyListState,
   countAllPages: Boolean = true,
 ): LazyListPagedState {
-  val state = remember(listState) { LazyListPagedState(listState) }
+  // Not keyed to the list state: an app may show a stand-in list while its own loads, and the
+  // page saved for its list then still comes back to it.
+  val saved = rememberSaveable(saver = SavedPage.Saver) { SavedPage() }
+  val state = remember(listState) { LazyListPagedState(listState, saved) }
   state.Bind(countAllPages)
   return state
+}
+
+/**
+ * Where a paged lazy list's page starts, saved with the screen, so the list comes back on the same
+ * page: a last page drawn shifted lies past the list's scroll range, which the list's own saved
+ * position cannot hold, and a list measured anew by a frame of another size (insets, a footer, an
+ * image not yet loaded) may be pulled back into a page before it.
+ */
+internal class SavedPage {
+  /** The index of the item the page starts in, or -1 if no page has been saved. */
+  var index: Int = -1
+
+  /** How far into that item the page starts, in pixels. */
+  var offset: Int = 0
+
+  /** Whether the page was the list's last. */
+  var last: Boolean = false
+
+  fun copy(): SavedPage =
+    SavedPage().also {
+      it.index = index
+      it.offset = offset
+      it.last = last
+    }
+
+  companion object {
+    val Saver: Saver<SavedPage, IntArray> =
+      Saver(
+        save = { intArrayOf(it.index, it.offset, if (it.last) 1 else 0) },
+        restore = {
+          SavedPage().apply {
+            index = it[0]
+            offset = it[1]
+            last = it[2] != 0
+          }
+        },
+      )
+  }
 }
 
 /**
@@ -361,8 +408,15 @@ public class LazyListPagedState
 internal constructor(
   /** The list's own state. */
   public val listState: LazyListState,
+  private val saved: SavedPage = SavedPage(),
 ) : PagedState() {
   internal var countAllPages: Boolean by mutableStateOf(true)
+
+  /**
+   * The page saved before the list left composition ([SavedPage]), to go back to once the list has
+   * been measured, unless something moves it first.
+   */
+  private var restore: SavedPage? = saved.takeIf { it.index >= 0 }?.copy()
 
   /** The list's coordinates, inside the shift: rows are measured against it. */
   internal var reference: LayoutCoordinates? = null
@@ -529,25 +583,28 @@ internal constructor(
     // To the top with a jump that measures and places the list at once: a small scroll that keeps
     // the same items shown would only move them, and their rows would keep their old places until
     // the next frame, so they would be recorded shifted.
-    listState.scrollToItem(0, 0)
-    var top = 0f
-    record(0)
-    var shown = listState.layoutInfo.visibleItemsInfo.map { it.index }
-    while (listState.canScrollForward) {
-      // Not counting every page: far enough to know the page that was shown.
-      val first = if (countAllPages) null else records.getOrNull(firstIndex)
-      if (first != null && measuredEnd() >= first.top + firstOffset + height) break
-      val moved = listState.dispatchRawDelta(height.toFloat())
-      if (moved <= 0f) break
-      top += moved
-      // With the same items shown, the list may only have moved them, and their rows would
-      // not be placed until the next frame; they were all measured already.
-      val now = listState.layoutInfo.visibleItemsInfo.map { it.index }
-      if (now != shown) record(top.roundToInt())
-      shown = now
+    try {
+      listState.scrollToItem(0, 0)
+      var top = 0f
+      record(0)
+      var shown = listState.layoutInfo.visibleItemsInfo.map { it.index }
+      while (listState.canScrollForward) {
+        // Not counting every page: far enough to know the page that was shown.
+        val first = if (countAllPages) null else records.getOrNull(firstIndex)
+        if (first != null && measuredEnd() >= first.top + firstOffset + height) break
+        val moved = listState.dispatchRawDelta(height.toFloat())
+        if (moved <= 0f) break
+        top += moved
+        // With the same items shown, the list may only have moved them, and their rows would
+        // not be placed until the next frame; they were all measured already.
+        val now = listState.layoutInfo.visibleItemsInfo.map { it.index }
+        if (now != shown) record(top.roundToInt())
+        shown = now
+      }
+    } finally {
+      // Back exactly where it was, in this same pass, measured and placed; even if cancelled.
+      withContext(NonCancellable) { listState.scrollToItem(firstIndex, firstOffset) }
     }
-    // Back exactly where it was, in this same pass, measured and placed.
-    listState.scrollToItem(firstIndex, firstOffset)
   }
 
   private fun measuredEnd(): Int {
@@ -582,6 +639,7 @@ internal constructor(
   }
 
   override suspend fun turn(direction: PageDirection): Boolean {
+    restore = null
     ensureMeasured()
     val height = listState.layoutInfo.viewportSize.height
     val top = (scrollTop() ?: return false) + shift
@@ -636,6 +694,19 @@ internal constructor(
     val partition = math.partition(height, known = measuredEnd())
     val next = math.nextStart(top + shift, height)
     publish(partition, top + shift, mayHaveMore = next != null, next = next)
+    save(top + shift, last = partition.complete && partition.after(top + shift) == null)
+  }
+
+  /** Saves the page starting at content pixel [top] in [saved], once it is known. */
+  private fun save(top: Int, last: Boolean) {
+    if (!isPaged || restore != null || listState.layoutInfo.totalItemsCount == 0) return
+    val n = measuredCount
+    var index = 0
+    while (index < n - 1 && records[index]!!.bottom <= top) index++
+    val record = records.getOrNull(index) ?: return
+    saved.index = index
+    saved.offset = top - record.top
+    saved.last = last
   }
 
   override suspend fun observe() {
@@ -685,18 +756,33 @@ internal constructor(
    * changed above it) to the start of the page it is on, so each page always shows the same rows.
    */
   private suspend fun snapToPage(held: Pair<Any, Int>? = null) {
-    val heldTop = held?.let { (key, offset) ->
-      records.firstOrNull { it?.key == key }?.top?.plus(offset)
-    }
-    val top = heldTop ?: ((scrollTop() ?: return) + shift)
     val height = listState.layoutInfo.viewportSize.height
     val partition = math().partition(height, known = measuredEnd())
+    val restored = restoredTop(partition)
+    val heldTop =
+      restored
+        ?: held?.let { (key, offset) -> records.firstOrNull { it?.key == key }?.top?.plus(offset) }
+    val top = heldTop ?: ((scrollTop() ?: return) + shift)
     val start = partition.settledStart(top, atEnd = heldTop == null && !listState.canScrollForward)
     // A last page drawn shifted whose list has grown (a group expanded on it) is shifted no more:
     // the list can now scroll there, and rows below the old end are composed only once it has.
     if (start != top || heldTop != null || (shift > 0 && listState.canScrollForward)) {
       scrollTo(start)
     }
+  }
+
+  /**
+   * Where the page saved before the list left composition starts, now that the list has been
+   * measured, or null if there is none to go back to; it is gone either way once the list has
+   * items. The last page stays the last page, however the rows above it have changed.
+   */
+  private fun restoredTop(partition: Partition): Int? {
+    val restore = restore ?: return null
+    if (listState.layoutInfo.totalItemsCount == 0) return null
+    this.restore = null
+    if (restore.last && partition.complete) return partition.starts.last()
+    val record = records.getOrNull(restore.index) ?: return null
+    return record.top + restore.offset.coerceIn(0, record.size)
   }
 
   private data class Signature(
@@ -715,17 +801,23 @@ internal constructor(
    * on an item (an article list returning from its article) lands on a page edge. Does nothing if
    * that page is already shown.
    */
-  public suspend fun showItem(index: Int): Unit = turning.withLock {
-    listState.scrollToItem(index)
-    ensureMeasured()
-    val record = records.getOrNull(index) ?: return@withLock
-    val height = listState.layoutInfo.viewportSize.height
-    val partition = math().partition(height, known = measuredEnd())
-    val start = partition.starts[partition.pageIndex(record.top)]
-    val top = scrollTop() ?: return@withLock
-    if (start != top) scrollTo(start)
-    refresh()
-  }
+  public suspend fun showItem(index: Int): Unit =
+    // Not cancelled halfway, as by the caller's next change: measuring moves the list and puts it
+    // back.
+    withContext(NonCancellable) {
+      turning.withLock {
+        restore = null
+        listState.scrollToItem(index)
+        ensureMeasured()
+        val record = records.getOrNull(index) ?: return@withLock
+        val height = listState.layoutInfo.viewportSize.height
+        val partition = math().partition(height, known = measuredEnd())
+        val start = partition.starts[partition.pageIndex(record.top)]
+        val top = scrollTop() ?: return@withLock
+        if (start != top) scrollTo(start)
+        refresh()
+      }
+    }
 }
 
 /**
@@ -745,6 +837,12 @@ internal constructor(
   internal var layouts: Int by mutableIntStateOf(0)
 
   private var turnedTo: Int? = null
+
+  /** [layouts] when [pageEnd] was last set; see [pageEndIsStale]. */
+  private var publishedLayouts = -1
+
+  override val pageEndIsStale: Boolean
+    get() = layouts != publishedLayouts
 
   private fun math(): PageMath? {
     val content = content ?: return null
@@ -773,6 +871,7 @@ internal constructor(
   }
 
   override fun refresh() {
+    publishedLayouts = layouts
     val math = math()
     if (math == null || viewport <= 0) {
       publish(null, 0, scrollState.canScrollForward)
@@ -876,6 +975,8 @@ private val NoInsets = WindowInsets(0, 0, 0, 0)
  * drawing: the start of the next page's first row is neither drawn at the foot of this one nor
  * tapped there, as it looks like empty paper. It goes inside the paged node, which still sees a
  * swipe that starts there, and inside the shift, so its edge is [PagedState.shift] further down.
+ * Until the page has been measured, only drawing is clipped ([ProvisionalPageEndNode]): for that
+ * frame or so a tap below the last whole row still reaches the row there.
  */
 private fun Modifier.pageEndClip(state: PagedState): Modifier = graphicsLayer {
   val end = state.pageEnd
@@ -1073,12 +1174,31 @@ private class PagedInputElement(val state: PagedState) : ModifierNodeElement<Pag
  * The paged list's node outside its shift, over the list's whole bounds: turns pages on swipes and
  * page keys. Outside, so a swipe that starts on the paper below a last page drawn shifted up still
  * turns back.
+ *
+ * While paged it also takes every drag and fling the list's own scrolling would make, as their
+ * nested-scroll parent: a drag that [detectPageSwipes] leaves alone (one that starts after a long
+ * hold, or under two fingers at once) does not scroll the list either. Turns jump with
+ * `scrollToItem` and `scrollTo`, which do not go through nested scrolling.
  */
 private class PagedInputNode(var state: PagedState) :
   DelegatingNode(), CompositionLocalConsumerModifierNode, PageKeyReceiver {
   private var router: PageKeyRouter? = null
 
+  private val holdStill =
+    object : NestedScrollConnection {
+      override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+        if (state.isPaged && source == NestedScrollSource.UserInput) {
+          available.copy(x = 0f)
+        } else {
+          Offset.Zero
+        }
+
+      override suspend fun onPreFling(available: Velocity): Velocity =
+        if (state.isPaged) available.copy(x = 0f) else Velocity.Zero
+    }
+
   init {
+    delegate(nestedScrollModifierNode(holdStill, null))
     delegate(
       SuspendingPointerInputModifierNode {
         detectPageSwipes(
