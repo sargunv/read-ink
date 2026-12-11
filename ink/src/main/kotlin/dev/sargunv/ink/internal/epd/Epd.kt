@@ -25,6 +25,13 @@ internal interface Epd {
   fun applyGcOnce(reason: String)
 
   /**
+   * Refreshes one rectangle of the screen now with a full flashing (GC) update, from what is
+   * already on screen, and leaves the rest of the panel alone. [left], [top], [width] and [height]
+   * are in screen pixels, in the display's current orientation.
+   */
+  fun refreshRegion(left: Int, top: Int, width: Int, height: Int, reason: String)
+
+  /**
    * Turns the low-ghosting REGAL waveform for partial updates on or off. Onyx's own dialogs turn it
    * off while they show and back on when they close. It only changes anything for apps whose Boox
    * refresh mode uses REGAL.
@@ -61,6 +68,14 @@ internal interface Epd {
  */
 internal enum class PanelOp(val methodName: String, vararg val parameterTypes: Class<*>) {
   ApplyGcOnce("applyGCOnce"),
+  RefreshScreen(
+    "refreshScreen",
+    Int::class.javaPrimitiveType!!,
+    Int::class.javaPrimitiveType!!,
+    Int::class.javaPrimitiveType!!,
+    Int::class.javaPrimitiveType!!,
+    Int::class.javaPrimitiveType!!,
+  ),
   EnableRegal("enableRegal", Boolean::class.javaPrimitiveType!!),
   WaitForUpdateFinished("waitForUpdateFinished"),
   GetFastModeIndex("getFastModeIndex"),
@@ -138,6 +153,17 @@ internal class OnyxEpd(
       true
     }
 
+  override fun refreshRegion(left: Int, top: Int, width: Int, height: Int, reason: String) =
+    call(PanelOp.RefreshScreen, "refreshScreen GC [$left,$top ${width}x$height]", reason) {
+      // The framework's rectangle overload, called directly as for getFastModeIndex: its View
+      // overload measures the view in its own window's coordinates, which would put a popup's
+      // rectangle at the screen's corner.
+      Class.forName(ViewUpdateHelperClass)
+        .getMethod(PanelOp.RefreshScreen.methodName, *PanelOp.RefreshScreen.parameterTypes)
+        .invoke(null, left, top, width, height, GcUpdateMode)
+      true
+    }
+
   override fun setRegal(enabled: Boolean, reason: String) =
     call(PanelOp.EnableRegal, if (enabled) "enableRegal" else "disableRegal", reason) {
       if (enabled) EpdController.enableRegal() else EpdController.disableRegal()
@@ -185,6 +211,9 @@ internal class OnyxEpd(
 
   companion object {
     private const val ViewUpdateHelperClass = "android.onyx.ViewUpdateHelper"
+
+    /** `ViewUpdateHelper.UI_GC_MODE`: a full GC16 update (waveform 2, full and wait flags). */
+    private const val GcUpdateMode = 98
 
     /**
      * The result of [detect] for this device, computed once. [EpdDetectProvider] computes it on a

@@ -19,6 +19,7 @@ import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.internal.LocalEpdSession
+import dev.sargunv.ink.internal.PopupFlashSettleMillis
 import dev.sargunv.ink.internal.PopupHost
 import dev.sargunv.ink.internal.epd.EpdSession
 import org.junit.Assert.assertEquals
@@ -32,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * What popups ask of the panel: REGAL off while one shows and back on after it closes, nothing else
- * by default, and with [PopupPolicy.flashOnShow] one GC for the popup's own window once it has
+ * by default, and with [PopupPolicy.flashOnShow] one GC of the popup's own rectangle once it has
  * drawn.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -124,15 +125,24 @@ class PopupPolicyTest {
     rule.runOnUiThread {
       host.draw(Canvas(Bitmap.createBitmap(host.width, host.height, Bitmap.Config.ARGB_8888)))
     }
-    // The flash waits for the panel on a background thread, then posts to the main thread.
+    // The flash lets the compositor start putting the window on the panel, waits for the panel on
+    // a background thread, then refreshes the popup's rectangle from the main thread.
+    rule.mainClock.advanceTimeBy(PopupFlashSettleMillis)
     repeat(100) {
-      if ("applyGCOnce" in test.epd.calls) return@repeat
+      if ("refreshScreen" in test.epd.calls) return@repeat
       Thread.sleep(10)
       shadowOf(Looper.getMainLooper()).idle()
+      rule.mainClock.advanceTimeByFrame()
     }
     assertEquals(
-      listOf("disableRegal", "waitForUpdateFinished", "applyGCOnce"),
+      listOf("disableRegal", "waitForUpdateFinished", "refreshScreen"),
       test.epd.calls.toList(),
+    )
+    // Only the popup's own rectangle, where it is on the screen: no full-screen GC.
+    val location = IntArray(2).also { host.getLocationOnScreen(it) }
+    assertEquals(
+      listOf("[${location[0]},${location[1]} ${host.width}x${host.height}]"),
+      test.epd.regions.toList(),
     )
   }
 

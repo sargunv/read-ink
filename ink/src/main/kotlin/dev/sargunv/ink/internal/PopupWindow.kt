@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -53,6 +54,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.sargunv.ink.AreaPositionProvider
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -112,8 +114,8 @@ internal class PopupWindowProperties(
  * window-scoped ones [InkWindow] provides ([dev.sargunv.ink.LocalRowBoundaries] and
  * [dev.sargunv.ink.LocalInkDisplay]), which belong to the popup's own window.
  *
- * @param flashOnShow whether to clear ghosts from the popup's area once it has drawn: one full (GC)
- *   refresh limited to the popup window (see [dev.sargunv.ink.PopupPolicy]).
+ * @param flashOnShow whether to clear ghosts from the popup's area once it has reached the panel:
+ *   one full (GC) refresh of the popup window's rectangle (see [dev.sargunv.ink.PopupPolicy]).
  */
 @Composable
 internal fun PopupWindow(
@@ -155,13 +157,35 @@ internal fun PopupWindow(
     val session = LocalEpdSession.current
     LaunchedEffect(host) {
       host.firstDraw.await()
-      // Let the panel finish drawing the popup, then flash only the popup's window: a GC applies
-      // to the panel's next update, and redrawing the popup's window alone makes that update its
-      // rectangle.
-      withContext(Dispatchers.IO) { session.waitForUpdateFinished("${properties.kind} flash") }
-      // The session and the window are main-thread only.
-      host.post {
-        if (host.isAttachedToWindow) session.fullRefresh("${properties.kind} flash", host::redraw)
+      // The popup has drawn into its window, but the compositor puts a new window on the panel
+      // later, in a few full-screen partial updates; until then the panel looks idle. Let those
+      // start, wait for the panel to finish them, then refresh the popup's own rectangle from
+      // what is on screen. A GC for the panel's next update instead (applyGCOnce) lands on the
+      // window change, which covers the whole screen, before the popup has reached the panel.
+      // A window that moves, or is about to (a dialog with a focused field, which makes room for
+      // the keyboard once it comes up), starts over: the flash is for where the popup comes to
+      // rest. A keyboard that never comes is waited for only so long.
+      val keyboardDeadline = SystemClock.uptimeMillis() + PopupFlashKeyboardWaitMillis
+      fun moving(placement: Int) =
+        host.placements != placement ||
+          host.insetsAnimating ||
+          host.awaitingKeyboard && SystemClock.uptimeMillis() < keyboardDeadline
+      while (true) {
+        val placement = host.placements
+        delay(PopupFlashSettleMillis)
+        if (moving(placement)) continue
+        withContext(Dispatchers.IO) { session.waitForUpdateFinished("${properties.kind} flash") }
+        if (!moving(placement)) break
+      }
+      if (host.isAttachedToWindow) {
+        val bounds = host.screenBounds()
+        session.refreshRegion(
+          bounds.left,
+          bounds.top,
+          bounds.width,
+          bounds.height,
+          "${properties.kind} flash",
+        )
       }
     }
   }
@@ -215,6 +239,23 @@ internal class PopupHost(private val parentView: View, initial: PopupWindowPrope
   /** Completes after the window first draws at its final size. */
   val firstDraw: CompletableDeferred<Unit> = CompletableDeferred()
 
+  /** How many times the window has been sized or moved; read on the main thread. */
+  var placements: Int = 0
+    private set
+
+  /** Whether the window's insets are animating (the keyboard coming or going). */
+  var insetsAnimating: Boolean = false
+    private set
+
+  /** Whether a text field in the window has focus but the keyboard has not come up yet. */
+  val awaitingKeyboard: Boolean
+    get() {
+      val focused = findFocus() ?: return false
+      if (!focused.onCheckIsTextEditor()) return false
+      val insets = ViewCompat.getRootWindowInsets(this) ?: return false
+      return !insets.isVisible(WindowInsetsCompat.Type.ime())
+    }
+
   /** Re-places the popup when the anchor window's layout or insets change (keyboard, rotation). */
   private val parentLayoutListener = ViewTreeObserver.OnGlobalLayoutListener { requestLayout() }
 
@@ -236,12 +277,17 @@ internal class PopupHost(private val parentView: View, initial: PopupWindowPrope
     ViewCompat.setWindowInsetsAnimationCallback(
       this,
       object : WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_STOP) {
+        override fun onPrepare(animation: WindowInsetsAnimationCompat) {
+          insetsAnimating = true
+        }
+
         override fun onProgress(
           insets: WindowInsetsCompat,
           running: List<WindowInsetsAnimationCompat>,
         ) = insets
 
         override fun onEnd(animation: WindowInsetsAnimationCompat) {
+          insetsAnimating = false
           requestLayout()
         }
       },
@@ -337,10 +383,10 @@ internal class PopupHost(private val parentView: View, initial: PopupWindowPrope
     firstDraw.cancel()
   }
 
-  /** Redraws the whole popup window, so the panel's next update covers exactly its rectangle. */
-  fun redraw() {
-    invalidate()
-    composeView.invalidate()
+  /** The popup window's rectangle on the screen, in pixels. */
+  fun screenBounds(): IntRect {
+    getLocationOnScreen(tmpLocation)
+    return IntRect(tmpLocation[0], tmpLocation[1], tmpLocation[0] + width, tmpLocation[1] + height)
   }
 
   /**
@@ -409,6 +455,7 @@ internal class PopupHost(private val parentView: View, initial: PopupWindowPrope
     params.height = size.height
     params.x = x
     params.y = y
+    placements++
     updateWindow()
   }
 
@@ -527,3 +574,16 @@ internal val ToastWindow =
     dismissOnBackPress = false,
     dismissOnClickOutside = false,
   )
+
+/**
+ * How long after a popup first draws its flash waits before asking whether the panel is idle: long
+ * enough for the compositor to start putting the new window on the panel. On a BOOX Palma a menu's
+ * window reached the panel about 120 to 190 ms after it was shown.
+ */
+internal const val PopupFlashSettleMillis: Long = 250
+
+/**
+ * The longest a popup's flash waits for the keyboard a focused text field asks for. On a BOOX Palma
+ * the keyboard came up about 600 ms after a dialog with a focused field was shown.
+ */
+internal const val PopupFlashKeyboardWaitMillis: Long = 2_000

@@ -127,7 +127,9 @@ and back on shortly after the last one closes, as Onyx's own dialogs do.
   activity's toasts are drawn over it, clear of its bar.
 
 `LocalPopupPolicy` can turn on `flashOnShow`, an experiment for Boox's Speed
-mode: one full refresh limited to a new popup's rectangle once it has drawn.
+mode: one full refresh limited to a new popup's rectangle once it is on the
+panel and at rest (after it has drawn, moved for the keyboard, and the panel has
+finished drawing it).
 
 ## E-ink behavior
 
@@ -252,6 +254,7 @@ adb logcat -s InkEpd SDM
 # InkEpd: enableRegal -> ok reason=menu dismissed
 # InkEpd: waitForUpdateFinished -> ok reason=full refresh requested
 # InkEpd: applyGCOnce -> ok reason=app request
+# InkEpd: refreshScreen GC [23,156 778x545] -> ok reason=dialog flash
 # InkEpd: getFastModeIndex -> ok 2 reason=refresh mode
 # InkEpd: supportNightMode -> ok true reason=night mode
 # InkEpd: enableNightMode -> ok reason=dark window resumed

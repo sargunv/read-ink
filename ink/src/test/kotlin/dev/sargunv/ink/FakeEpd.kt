@@ -13,12 +13,24 @@ internal class FakeEpd : Epd {
     calls += "applyGCOnce"
   }
 
+  /** The rectangles [refreshRegion] was asked for, as `[left,top widthxheight]`. */
+  val regions: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+
+  override fun refreshRegion(left: Int, top: Int, width: Int, height: Int, reason: String) {
+    calls += "refreshScreen"
+    regions += "[$left,$top ${width}x$height]"
+  }
+
   override fun setRegal(enabled: Boolean, reason: String) {
     calls += if (enabled) "enableRegal" else "disableRegal"
   }
 
+  /** How long [waitForUpdateFinished] blocks, as a busy panel would. */
+  var waitMillis: Long = 0
+
   override fun waitForUpdateFinished(reason: String) {
     calls += "waitForUpdateFinished"
+    if (waitMillis > 0) Thread.sleep(waitMillis)
   }
 
   override fun setNightMode(enabled: Boolean, reason: String) {

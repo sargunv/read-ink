@@ -113,6 +113,15 @@ internal class EpdSession(
     redraw()
   }
 
+  /**
+   * Refreshes one rectangle of the screen, in screen pixels, with a full GC update of what is on
+   * screen there now, and nothing else ([Epd.refreshRegion]). Call it once the content it is for
+   * has reached the panel.
+   */
+  fun refreshRegion(left: Int, top: Int, width: Int, height: Int, reason: String) {
+    if (width > 0 && height > 0) epd.refreshRegion(left, top, width, height, reason)
+  }
+
   /** Blocks until the panel finishes its current update. Safe to call off the main thread. */
   @AnyThread fun waitForUpdateFinished(reason: String) = epd.waitForUpdateFinished(reason)
 
