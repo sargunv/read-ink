@@ -186,10 +186,12 @@ LazyColumn(Modifier.cleanUpAfterLongScroll(listState, cleanup = cleanUp), listSt
 FullRefreshEveryEffect(screens = everyN, screenKey = drawnArticleId)
 ```
 
-- `requestFullRefresh()` waits until the current content has been drawn and the
-  panel is idle, then flashes once (`applyGCOnce` plus a window redraw), so it
-  never flashes a screen that is going away. Requests made while one waits share
-  it.
+- `requestFullRefresh()` waits until the current content has been drawn, the
+  pressed control's hold has ended, any menu or dialog that just closed has gone
+  from the panel, and the panel is idle, then flashes once (`applyGCOnce` plus a
+  window redraw), so it never flashes a screen that is going away or a menu
+  whose removal would then be drawn over the clean screen. Call it straight from
+  a menu item. Requests made while one waits share it.
 - `refreshMode()` reads the app's Boox refresh mode now: `Standard` (HD, Regal),
   `Speed` (the app's own fast mode, 1-bit A2 for every update), `SystemSpeed`,
   or `Unknown`. Read it again when it matters (it is the user's setting), not

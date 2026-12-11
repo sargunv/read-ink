@@ -35,6 +35,23 @@ class EpdSessionTest {
   }
 
   @Test
+  fun dismissalsSettleOnceTheLastClosingWindowHasGone() {
+    val test = TestSession()
+    var settled = 0
+    test.session.whenDismissalsSettled { settled++ }
+    assertEquals(1, settled)
+
+    test.session.transientWindowShown("menu")
+    test.session.transientWindowDismissed("menu")
+    test.session.whenDismissalsSettled { settled++ }
+    test.advanceBy(EpdSession.RegalRestoreDelayMillis - 1)
+    assertEquals(1, settled)
+    test.advanceBy(1)
+    assertEquals(2, settled)
+    assertEquals(listOf("disableRegal", "enableRegal"), test.epd.calls)
+  }
+
+  @Test
   fun aFullRefreshFlashesThenRedraws() {
     val test = TestSession()
     test.session.fullRefresh("refresh button") { test.epd.calls += "redraw" }

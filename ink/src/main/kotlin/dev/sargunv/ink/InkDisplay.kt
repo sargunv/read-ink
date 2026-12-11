@@ -9,10 +9,13 @@ import androidx.compose.ui.platform.AndroidUiDispatcher
 import dev.sargunv.ink.internal.epd.Epd
 import dev.sargunv.ink.internal.epd.EpdSession
 import dev.sargunv.ink.internal.epd.RefreshSettings
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /**
@@ -131,10 +134,18 @@ internal class WindowInkDisplay(
       if (refreshPending) return@launch
       refreshPending = true
       try {
-        // Let the content that prompted the request (and the release of a pressed button) draw,
-        // then let the panel finish drawing it, so the flash lands on the screen as it now is.
+        // Let the content that prompted the request draw, the pressed item's hold end and its
+        // release draw, and a menu that the request closed go away, then let the panel finish
+        // drawing all that, so the flash lands on the screen as it now is. Waiting only for this
+        // window's frames is not enough: the panel looks idle until the compositor pushes the
+        // popup's removal, so the flash would come first and the removal be drawn over it.
         withFrameNanos {}
         withFrameNanos {}
+        delay(RefreshSettleMillis)
+        withFrameNanos {}
+        suspendCancellableCoroutine { cont ->
+          session.whenDismissalsSettled { if (cont.isActive) cont.resume(Unit) }
+        }
         withContext(Dispatchers.IO) { session.waitForUpdateFinished("full refresh requested") }
         session.fullRefresh("app request", ::invalidateWindow)
       } finally {
@@ -187,6 +198,15 @@ internal fun refreshModeOf(fastModeIndex: Int?): InkRefreshMode =
     2 -> InkRefreshMode.Speed
     else -> InkRefreshMode.Unknown
   }
+
+/**
+ * How long a full refresh request waits before checking that the panel is idle: the pressed state's
+ * minimum hold ([dev.sargunv.ink.internal.InkIndication.MinPressMillis], which can start at the
+ * release, since a tap in a scrolling container shows its press late) plus the frames for the
+ * release to reach the panel. On a BOOX Palma a tapped settings row's release reached the panel
+ * about 210 ms after the click, so 150 ms raced it.
+ */
+internal const val RefreshSettleMillis: Long = 250
 
 /** The fast mode index while a transient update (such as the system's scroll handling) draws. */
 private const val TransientFastModeIndex = 3

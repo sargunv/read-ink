@@ -29,6 +29,8 @@ internal class EpdSession(
 ) {
   private var transientWindows = 0
   private var darkWindows = 0
+  private var pendingDismissals = 0
+  private val onDismissalsSettled = mutableListOf<() -> Unit>()
 
   val isEink: Boolean
     get() = epd.isEink
@@ -49,14 +51,31 @@ internal class EpdSession(
    * twice.
    */
   fun transientWindowDismissed(reason: String) {
+    pendingDismissals++
     postDelayed(RegalRestoreDelayMillis) {
       if (transientWindows <= 0) {
         warn("transientWindowDismissed without transientWindowShown")
         transientWindows = 0
-        return@postDelayed
+      } else if (--transientWindows == 0) {
+        epd.setRegal(true, reason)
       }
-      if (--transientWindows == 0) epd.setRegal(true, reason)
+      if (--pendingDismissals == 0) {
+        val actions = onDismissalsSettled.toList()
+        onDismissalsSettled.clear()
+        actions.forEach { it() }
+      }
     }
+  }
+
+  /**
+   * Runs [action] once every transient window that went away has finished going
+   * ([transientWindowDismissed]'s delay has passed, so the frame that uncovered the content below
+   * it has been drawn and REGAL is back as it was): at once if none is going away. A full refresh
+   * waits for this so that it cleans the screen without the menu that requested it, rather than
+   * flashing the menu and then drawing its removal as a partial update.
+   */
+  fun whenDismissalsSettled(action: () -> Unit) {
+    if (pendingDismissals == 0) action() else onDismissalsSettled += action
   }
 
   /**
