@@ -46,6 +46,22 @@ class WebViewClient(
         val url = request?.url?.toString()
         if (url != null && url.startsWith(WebViewStyle.FONT_URL_PREFIX)) {
             return fontLoader.shouldInterceptRequest(url.toUri())
+        } else if (url != null && url.isUrl() && request.isImage()) {
+            // Read Ink: images are fetched here so an animated one shows its first frame only.
+            try {
+                var connection = URI.create(url).toURL().openConnection() as HttpURLConnection
+                if (connection.responseCode == 403) {
+                    connection.disconnect()
+                    connection = URI.create(url).toURL().openConnection() as HttpURLConnection
+                    connection.setRequestProperty("Referer", refererDomain)
+                }
+                if (connection.responseCode in 200..299) {
+                    return WebViewImages.response(connection.contentType, connection.inputStream)
+                }
+                connection.disconnect()
+            } catch (e: Exception) {
+                Log.e("RLog", "shouldInterceptRequest image url: $e")
+            }
         } else if (url != null && url.isUrl()) {
             try {
                 var connection = URI.create(url).toURL().openConnection() as HttpURLConnection
@@ -87,6 +103,12 @@ class WebViewClient(
     override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
         handler?.cancel()
     }
+
+    /** Read Ink: whether the page asked for this as an image (an `img`, say). */
+    private fun WebResourceRequest.isImage(): Boolean =
+        requestHeaders?.entries?.any { (name, value) ->
+            name.equals("Accept", ignoreCase = true) && value.startsWith("image/")
+        } == true
 
     companion object {
         /** The path of [WebViewStyle.FONT_URL_PREFIX] on the asset loader's domain. */
