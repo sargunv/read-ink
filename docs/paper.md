@@ -1063,11 +1063,14 @@ Where the `:ink` code differs from the text above, and why:
   same share of it, as a setting changed there (the text size) reflows it. A
   page turned while it waits cancels it. The native renderer's list keeps its
   own, and its page with it (see the saved page above), so a reader left on its
-  last page comes back on it, not on a view between pages. Switching renderers
-  starts the article on its first page, as the two lay it out differently.
-  Coming back to the article it shows, the reader keeps its content as it was
-  left (full text toggled on a summary feed, or off on a full-text one), where
-  upstream renders it again from the feed's setting.
+  last page comes back on it, not on a view between pages. Both renderers
+  therefore reopen the article just left where it was left (the reader pane's
+  state is saved per pane, so only the last article read keeps its place; others
+  open on their first page). Switching renderers starts the article on its first
+  page, as the two lay it out differently. Coming back to the article it shows,
+  the reader keeps its content as it was left (full text toggled on a summary
+  feed, or off on a full-text one), where upstream renders it again from the
+  feed's setting.
 - The bars' heights are saved with the reader, so with "Automatically hide
   toolbars" off a reader coming back from the Aa page lays its page out between
   them from its first frame. Opened for the first time, it measures them in its
