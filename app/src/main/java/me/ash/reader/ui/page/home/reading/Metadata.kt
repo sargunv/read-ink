@@ -59,7 +59,12 @@ fun Metadata(
     val minutes =
         readingMinutes?.let { pluralStringResource(R.plurals.read_ink_reader_minutes_read, it, it) }
     val byline =
-        listOfNotNull(author?.takeIf { it.isNotBlank() }, dateString, minutes)
+        // Feeds often indent dc:creator over several lines; collapse that to one line.
+        listOfNotNull(
+            author?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() },
+            dateString,
+            minutes,
+        )
             .joinToString(separator)
 
     Column(modifier = modifier.fillMaxWidth()) {
