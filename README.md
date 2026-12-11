@@ -1,86 +1,76 @@
 # Read Ink
 
-An RSS reader for [Boox](https://www.boox.com/) e-ink Android devices.
+An RSS reader for e-ink Android devices, made for BOOX.
 
-Read Ink is a fork of [Read You](https://github.com/ReadYouApp/ReadYou), the
-Material You RSS reader by Ashinch and contributors. It keeps Read You's feed
-handling, sync, and reading features, and replaces the Material UI with Paper, a
-calm black-and-white design for e-paper, in the spirit of Kindle and Kobo:
+<p>
+  <img src="docs/screenshots/feeds.png" width="32%" alt="The feed list, grouped by category with unread counts">
+  <img src="docs/screenshots/articles.png" width="32%" alt="A category's articles, with their sources, headlines and summaries">
+  <img src="docs/screenshots/reader.png" width="32%" alt="An article in the reader">
+</p>
 
-- Type and whitespace carry the hierarchy; content is never boxed. Popups are a
-  2 px border on paper, with no shadow, dim, or halo.
-- No ripples, animated transitions, animated images, spinners, or overscroll
-  effects. A pressed control inverts.
-- Refreshing is left to the Boox system, as Boox's own apps do: no full refresh
-  on navigation, dialogs, or menus. The only full refreshes are ones you ask
-  for: "Refresh screen", "Full refresh every N screens", and "Clean up after
-  long scrolls" in Boox's Speed mode.
-- HD is the recommended refresh mode; the E-ink display settings say which mode
-  Read Ink is in.
+Read Ink is a fork of [Read You](https://github.com/ReadYouApp/ReadYou). It
+keeps Read You's feeds and sync (local feeds, Fever, Google Reader, FreshRSS and
+OPML) and replaces its Material You interface with one drawn for e-ink: black
+type on white with no animation, and lists and articles that turn a page at a
+time instead of scrolling.
 
-It still runs on ordinary Android devices; the Boox-specific panel calls are
-skipped there.
+On BOOX devices it uses the BOOX SDK to keep menus and dialogs from ghosting, to
+switch the panel to night mode in the dark theme, and to fully refresh the
+screen when you ask. It turns off the swipe flash while you turn pages. Other
+refreshes are left to the system, as BOOX's own apps leave them.
 
-See [docs/paper.md](docs/paper.md) for the design system and
-[docs/boox-epd.md](docs/boox-epd.md) for how Boox devices drive the e-ink panel
-and which refresh idioms Read Ink follows.
+It works on other Android devices too.
 
-## Features
+## Download
 
-Inherited from Read You:
+Get the APK from [Releases](https://github.com/sargunv/read-ink/releases). `v*`
+tags publish stable releases, and `snapshot` is a floating prerelease replaced
+on every push to `main`.
 
-- Subscribe to RSS links, and import or export OPML files
-- Notifications for new articles
-- Readability optimization and full-content parsing of original articles
-- Multiple accounts, with Fever, Google Reader, and FreshRSS sync
-- Read aloud
+To receive automatic updates:
 
-## Build
+- **F-Droid client:** add the repo
+  `https://code.sargunv.dev/read-ink/repo?fingerprint=a88e601b5af550b7dd2837f70b2c3c1554a8a06c9a90ccd8d5ca59867c95d7d0`.
+- **Obtainium (releases):**
+  [add Read Ink](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.sargunv.readink%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsargunv%2Fread-ink%22%2C%22author%22%3A%22sargunv%22%2C%22name%22%3A%22Read%20Ink%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22releaseTitleAsVersion%5C%22%3Atrue%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ERead-Ink-%28%3F%21F-Droid-%29.%2A%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22trackOnly%5C%22%3Afalse%7D%22%2C%22overrideSource%22%3Anull%7D).
+- **Obtainium (snapshots):**
+  [add Read Ink (snapshots)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.sargunv.readink%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsargunv%2Fread-ink%22%2C%22author%22%3A%22sargunv%22%2C%22name%22%3A%22Read%20Ink%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Atrue%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22releaseTitleAsVersion%5C%22%3Atrue%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ERead-Ink-%28%3F%21F-Droid-%29.%2A%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22trackOnly%5C%22%3Afalse%7D%22%2C%22overrideSource%22%3Anull%7D).
 
-Read Ink uses [mise](https://mise.jdx.dev) to pin its toolchain (JDK, linters,
-and formatters). With mise installed and an Android SDK available through
-`ANDROID_HOME`:
+Read Ink installs as `dev.sargunv.readink`, so it can sit next to Read You.
 
-```shell
-git clone https://github.com/sargunv/read-ink.git
-cd read-ink
+## Development
+
+Building needs [mise](https://mise.jdx.dev) and the Android SDK:
+
+```sh
 mise install
+
+# Run lints and format checks
+mise run check
+
+# Build or install the debug APK
 mise x -- ./gradlew :app:assembleGithubDebug
+mise x -- ./gradlew :app:installGithubDebug
 ```
 
-The APK is written to `app/build/outputs/apk/github/debug/`. Read Ink installs
-as `dev.sargunv.readink`, so it can sit next to Read You on the same device.
+[docs/paper.md](docs/paper.md) describes the design system, and
+[docs/boox-epd.md](docs/boox-epd.md) how BOOX devices drive the e-ink panel.
 
-Run `mise run check` before sending changes; it runs the linters and format
-checks that CI runs.
+To release, push a `vX.Y.Z` tag: CI builds the signed APKs, publishes a GitHub
+release and updates the F-Droid repo. The signing keys are age-encrypted in
+[`fnox.toml`](./fnox.toml); `mise run secrets:push` copies them to the
+repository's Actions secrets, and `mise run build:android:release` builds a
+signed release APK locally.
 
 ## Credits
 
-Read Ink exists because of [Read You](https://github.com/ReadYouApp/ReadYou) and
-everyone who built it. Please support the upstream project:
-
-- [Sponsor Read You](https://ash7.io/sponsor)
-- [Translate Read You on Weblate](https://hosted.weblate.org/engage/readyou/);
-  Read Ink uses Read You's translations.
-
-Read You credits these open source projects:
-[MusicYou](https://github.com/Kyant0/MusicYou),
-[ParseRSS](https://github.com/muhrifqii/ParseRSS),
-[Readability4J](https://github.com/dankito/Readability4J),
-[opml-parser](https://github.com/mdewilde/opml-parser),
-[compose-html](https://github.com/ireward/compose-html),
-[Rome](https://github.com/rometools/rome),
-[Feeder](https://gitlab.com/spacecowboy/Feeder),
-[Seal](https://github.com/JunkFood02/Seal),
-[news-flash](https://gitlab.com/news-flash),
-[besticon](https://github.com/mat/besticon), and
-[Jiffy Reader](https://github.com/ansh/jiffyreader.com). It also thanks
-[Kyant0](https://github.com/Kyant0) for its design inspiration and Monet engine,
-JetBrains for open-source IDE licenses, and Weblate for hosting its
-translations.
+Read Ink exists because of Read You and everyone who built it. Please
+[sponsor Read You](https://ash7.io/sponsor). Most of Read Ink's text comes from
+Read You's translations, so
+[translating Read You on Weblate](https://hosted.weblate.org/engage/readyou/)
+helps both apps; text new to Read Ink is in English only for now.
 
 ## License
 
-GNU GPL v3.0. Read Ink is a modified version of
-[Read You](https://github.com/ReadYouApp/ReadYou), © Read You contributors, also
-licensed under the [GNU GPL v3.0](LICENSE).
+Licensed under the [GNU General Public License v3.0](./LICENSE). Read Ink is a
+modified version of Read You, © Read You contributors, under the same license.

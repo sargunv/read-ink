@@ -24,7 +24,7 @@ app/                      Android app (upstream Read You, Kotlin package me.ash.
 ink/                      e-ink design system (Android library, package dev.sargunv.ink)
   src/main/kotlin/dev/sargunv/ink/            public theme and components
   src/main/kotlin/dev/sargunv/ink/internal/   EPD wrapper, window setup, indication
-docs/                     Read Ink design notes (boox-epd.md, paper.md)
+docs/                     Read Ink design notes (boox-epd.md, paper.md) and README screenshots
 fdroid/                   fdroidserver config for the F-Droid repo on GitHub Pages
 fnox.toml                 release and F-Droid signing keys, age-encrypted
 gradle/libs.versions.toml dependency versions
