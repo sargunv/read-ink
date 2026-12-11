@@ -18,14 +18,13 @@ import dev.sargunv.ink.InkRefreshMode
 import dev.sargunv.ink.LocalInkDisplay
 import dev.sargunv.ink.cleanUpAfterLongScroll
 import me.ash.reader.R
-import me.ash.reader.infrastructure.preference.EinkScrollCleanupPreference
 import me.ash.reader.infrastructure.preference.LocalEinkFullRefreshEvery
 import me.ash.reader.infrastructure.preference.LocalEinkScrollCleanup
 
 /**
  * Applies the "Clean up after long scrolls" setting to a scrollable: one full refresh once the
- * panel is idle after the user scrolls it by more than its own size. Ink only acts in Boox's
- * app-scope Speed mode, so this does nothing in HD or on other devices.
+ * panel is idle after the user scrolls it by more than its own size. Until the user sets it, ink
+ * only acts in Boox's app-scope Speed mode; it does nothing on other devices.
  *
  * Apply it to the scrollable itself (the `LazyColumn`, or the element with `verticalScroll`):
  * ```
@@ -34,7 +33,7 @@ import me.ash.reader.infrastructure.preference.LocalEinkScrollCleanup
  */
 @Composable
 fun Modifier.einkScrollCleanup(state: ScrollableState): Modifier =
-    cleanUpAfterLongScroll(state, enabled = LocalEinkScrollCleanup.current.value)
+    cleanUpAfterLongScroll(state, cleanup = LocalEinkScrollCleanup.current.cleanup)
 
 /**
  * Applies the "Full refresh every N screens" setting: each time [screenKey] changes (a new page, a
@@ -87,11 +86,11 @@ fun einkDisplaySummary(): String {
     val context = LocalContext.current
     val isEink = LocalInkDisplay.current.isEink
     val mode = rememberInkRefreshMode()
-    val cleanUp = LocalEinkScrollCleanup.current == EinkScrollCleanupPreference.ON
+    val scrollCleanup = LocalEinkScrollCleanup.current
     return when {
         !isEink -> context.getString(R.string.read_ink_display_not_eink_short)
         mode == null -> ""
-        mode == InkRefreshMode.Speed && cleanUp ->
+        scrollCleanup.isOnIn(mode) ->
             context.getString(R.string.read_ink_display_summary_cleanup, mode.toName(context))
         else -> mode.toName(context)
     }

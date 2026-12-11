@@ -169,10 +169,10 @@ if (display.canOpenRefreshSettings) {
   Text("Control Center › EinkWise › Refresh Mode")
 }
 
-// Opt-in settings: clean up after long scrolls in Speed, and a full refresh
-// every N screens, counted when a new screen's content has drawn (here, the id
-// of the article whose page last finished loading).
-LazyColumn(Modifier.cleanUpAfterLongScroll(listState, enabled = cleanUp), listState) { … }
+// Opt-in settings: clean up after long scrolls (by default in Speed only), and
+// a full refresh every N screens, counted when a new screen's content has drawn
+// (here, the id of the article whose page last finished loading).
+LazyColumn(Modifier.cleanUpAfterLongScroll(listState, cleanup = cleanUp), listState) { … }
 FullRefreshEveryEffect(screens = everyN, screenKey = drawnArticleId)
 ```
 

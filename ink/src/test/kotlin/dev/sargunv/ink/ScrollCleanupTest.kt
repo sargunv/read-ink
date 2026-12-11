@@ -48,7 +48,10 @@ class ScrollCleanupTest {
     }
   }
 
-  private fun setScrollable(panel: FakePanel, enabled: () -> Boolean = { true }) {
+  private fun setScrollable(
+    panel: FakePanel,
+    cleanup: () -> LongScrollCleanup = { LongScrollCleanup.InSpeedMode },
+  ) {
     rule.setContent {
       CompositionLocalProvider(LocalRefreshPanel provides panel) {
         InkTheme {
@@ -57,7 +60,7 @@ class ScrollCleanupTest {
             Column(
               Modifier.fillMaxSize()
                 .testTag("list")
-                .cleanUpAfterLongScroll(state, enabled = enabled())
+                .cleanUpAfterLongScroll(state, cleanup = cleanup())
                 .verticalScroll(state),
             ) {
               Box(Modifier.height(5000.dp))
@@ -107,9 +110,17 @@ class ScrollCleanupTest {
   }
 
   @Test
+  fun alwaysRefreshesInOtherModes() {
+    val panel = FakePanel(speed = false)
+    setScrollable(panel, cleanup = { LongScrollCleanup.Always })
+    swipe(3)
+    assertEquals(1, panel.refreshes)
+  }
+
+  @Test
   fun disabledNeverRefreshes() {
     val panel = FakePanel(speed = true)
-    setScrollable(panel, enabled = { false })
+    setScrollable(panel, cleanup = { LongScrollCleanup.Off })
     swipe(3)
     assertEquals(0, panel.refreshes)
     assertEquals(0, panel.idleWaits)

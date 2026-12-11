@@ -21,6 +21,7 @@ import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.EinkFullRefreshEveryPreference
+import me.ash.reader.infrastructure.preference.EinkScrollCleanupPreference
 import me.ash.reader.infrastructure.preference.LocalEinkFlashPopups
 import me.ash.reader.infrastructure.preference.LocalEinkFullRefreshEvery
 import me.ash.reader.infrastructure.preference.LocalEinkScrollCleanup
@@ -39,8 +40,8 @@ import me.ash.reader.ui.ext.showToastLong
  * "Full refresh every N screens", "Refresh screen"); and the "Flash new popups once" experiment.
  *
  * Nothing here refreshes the panel on its own except the settings the reader turns on and the
- * "Refresh screen" row. Off Boox, and for the long-scroll clean-up outside Speed, the rows are
- * drawn disabled (and switches off) with the reason, since they would change nothing.
+ * "Refresh screen" row. Off Boox, the rows are drawn disabled (and switches off) with the reason,
+ * since they would change nothing.
  */
 @Composable
 fun EinkDisplayPage(onBack: () -> Unit) {
@@ -113,20 +114,21 @@ fun EinkDisplayPage(onBack: () -> Unit) {
             }
 
             SectionHeading(text = stringResource(R.string.read_ink_refresh))
-            // The clean-up only runs in Speed; elsewhere the row is off. Its description already
-            // says so, and stays as the reason, so the row keeps its height when the mode arrives
-            // a frame after the page opens: only the switch and the text's tone change.
-            val isSpeed = mode == InkRefreshMode.Speed
-            val cleanUpDesc = stringResource(R.string.read_ink_clean_up_after_long_scrolls_desc)
+            // Until the reader sets it, the clean-up follows the mode: on in Speed, off in every
+            // other mode. Toggling it sets it for every mode.
+            val cleansUp = scrollCleanup.isOnIn(mode)
             SettingsRow(
                 title = stringResource(R.string.read_ink_clean_up_after_long_scrolls),
-                onClick = { (!scrollCleanup).put(context, scope) },
-                description = cleanUpDesc,
-                end = SettingsRowEnd.Switch(isSpeed && scrollCleanup.value),
-                enabled = isSpeed,
-                disabledReason =
-                    if (display.isEink) cleanUpDesc
-                    else stringResource(R.string.read_ink_display_not_eink_short),
+                onClick = {
+                    val next =
+                        if (cleansUp) EinkScrollCleanupPreference.OFF
+                        else EinkScrollCleanupPreference.ON
+                    next.put(context, scope)
+                },
+                description = stringResource(R.string.read_ink_clean_up_after_long_scrolls_desc),
+                end = SettingsRowEnd.Switch(display.isEink && cleansUp),
+                enabled = display.isEink,
+                disabledReason = stringResource(R.string.read_ink_display_not_eink_short),
             )
             ChoiceMenuRow(
                 title = stringResource(R.string.read_ink_full_refresh_every),

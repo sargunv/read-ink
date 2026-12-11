@@ -373,11 +373,13 @@ The policy ink follows, grounded in the traces above:
   with a border. No refresh on show or dismiss. REGAL off while they show, as
   kui dialogs do; harmless, and only effective in a REGAL mode. There are no
   sheets.
-- **Scrolling:** nothing in HD or Regal, where the framework's scroll handling
-  covers every touch scroll. In app-scope Speed (`getFastModeIndex() == 2`),
-  where nothing else cleans up, "Clean up after long scrolls" (on by default,
-  and acting only in that mode) asks for one full refresh once the panel is idle
-  after a scroll of more than a screen (`Modifier.cleanUpAfterLongScroll`).
+- **Scrolling:** nothing by default in HD or Regal, where the framework's scroll
+  handling covers every touch scroll. In app-scope Speed
+  (`getFastModeIndex() == 2`), where nothing else cleans up, "Clean up after
+  long scrolls" defaults on: one full refresh once the panel is idle after a
+  scroll of more than a screen (`Modifier.cleanUpAfterLongScroll`). It defaults
+  off in every other mode; a user who turns it on gets it in every mode
+  (`LongScrollCleanup.Always`).
 - **Switches, radios, text entry, pressed states:** nothing.
 - **An explicit full refresh** ("Refresh screen" in an overflow menu or the
   E-ink display settings, or the opt-in "Full refresh every N screens" counter,

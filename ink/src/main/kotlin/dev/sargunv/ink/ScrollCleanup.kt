@@ -26,37 +26,54 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
+/** When [cleanUpAfterLongScroll] cleans up after a long scroll. */
+public enum class LongScrollCleanup {
+  /** Never. */
+  Off,
+
+  /**
+   * Only while the app runs in Boox's app-scope Speed mode ([InkRefreshMode.Speed]), where every
+   * update is drawn with the fast 1-bit waveform and nothing clears the ghosts a scroll leaves.
+   * Paper's default for a "Clean up after long scrolls" setting the user has not changed.
+   */
+  InSpeedMode,
+
+  /**
+   * In every refresh mode, for a user who turned the setting on themselves. In HD and the other
+   * modes the system already redraws the screen after a scroll, so this mostly adds a flash; it
+   * still clears what that redraw leaves.
+   */
+  Always,
+}
+
 /**
- * Cleans up the ghosting a long scroll leaves in Boox's Speed refresh mode: once the user has
- * scrolled this scrollable by more than its own size and the scrolling has stopped, it waits for
- * the panel to go idle and requests one full refresh ([InkDisplay.requestFullRefresh]).
- *
- * It only acts while the app runs in Boox's app-scope Speed mode ([InkRefreshMode.Speed]), where
- * every update is drawn with the fast 1-bit waveform and nothing clears the ghosts a scroll leaves.
- * In HD and the other modes the system already redraws the screen cleanly after a scroll, so the
- * modifier does nothing; on devices without an Onyx panel it does nothing either.
+ * Cleans up the ghosting a long scroll leaves on an e-ink panel: once the user has scrolled this
+ * scrollable by more than its own size and the scrolling has stopped, it waits for the panel to go
+ * idle and requests one full refresh ([InkDisplay.requestFullRefresh]). [cleanup] says in which
+ * refresh modes it acts; on devices without an Onyx panel it does nothing.
  *
  * It is opt-in, behind a user setting ("Clean up after long scrolls", which Paper turns on by
- * default in Speed mode): apply it and pass the setting as [enabled]. Ink never applies it on its
- * own. Distance accumulates across scrolls until a clean-up, so many short scrolls that together
- * pass a screen's worth of content clean up once too. Only scrolls the user makes count, not
- * programmatic ones such as `scrollToItem`.
+ * default in Speed mode only): apply it and pass the setting as [cleanup]. Ink never applies it on
+ * its own. Distance accumulates across scrolls until a clean-up, so many short scrolls that
+ * together pass a screen's worth of content clean up once too. Only scrolls the user makes count,
+ * not programmatic ones such as `scrollToItem`.
  *
  * Apply it to the scrollable itself (a lazy list, or the element with `verticalScroll`), so it
  * measures that element's size and sees its scrolls:
  * ```
- * LazyColumn(Modifier.cleanUpAfterLongScroll(listState, enabled = cleanUpSetting), listState) {
+ * LazyColumn(Modifier.cleanUpAfterLongScroll(listState, cleanup = cleanUpSetting), listState) {
  *   ...
  * }
  * ```
  *
  * @param state the scrollable's state, to tell when scrolling stops.
- * @param enabled whether clean-up is on; pass the user's setting.
+ * @param cleanup when to clean up; pass the user's setting, or [LongScrollCleanup.InSpeedMode]
+ *   while they have not changed it.
  */
 public fun Modifier.cleanUpAfterLongScroll(
   state: ScrollableState,
-  enabled: Boolean = true,
-): Modifier = this then LongScrollCleanupElement(state, enabled)
+  cleanup: LongScrollCleanup = LongScrollCleanup.InSpeedMode,
+): Modifier = this then LongScrollCleanupElement(state, cleanup)
 
 /**
  * Requests one full refresh ([InkDisplay.requestFullRefresh]) every [screens] screens, for a "Full
@@ -172,20 +189,22 @@ private class DisplayRefreshPanel(private val display: InkDisplay) : RefreshPane
   override fun requestFullRefresh() = display.requestFullRefresh()
 }
 
-private data class LongScrollCleanupElement(val state: ScrollableState, val enabled: Boolean) :
-  ModifierNodeElement<LongScrollCleanupNode>() {
-  override fun create() = LongScrollCleanupNode(state, enabled)
+private data class LongScrollCleanupElement(
+  val state: ScrollableState,
+  val cleanup: LongScrollCleanup,
+) : ModifierNodeElement<LongScrollCleanupNode>() {
+  override fun create() = LongScrollCleanupNode(state, cleanup)
 
-  override fun update(node: LongScrollCleanupNode) = node.update(state, enabled)
+  override fun update(node: LongScrollCleanupNode) = node.update(state, cleanup)
 
   override fun InspectorInfo.inspectableProperties() {
     name = "cleanUpAfterLongScroll"
     properties["state"] = state
-    properties["enabled"] = enabled
+    properties["cleanup"] = cleanup
   }
 }
 
-private class LongScrollCleanupNode(var state: ScrollableState, var enabled: Boolean) :
+private class LongScrollCleanupNode(var state: ScrollableState, var cleanup: LongScrollCleanup) :
   DelegatingNode(),
   NestedScrollConnection,
   LayoutAwareModifierNode,
@@ -204,8 +223,11 @@ private class LongScrollCleanupNode(var state: ScrollableState, var enabled: Boo
     tracker.reset()
   }
 
-  fun update(state: ScrollableState, enabled: Boolean) {
-    this.enabled = enabled
+  private val enabled: Boolean
+    get() = cleanup != LongScrollCleanup.Off
+
+  fun update(state: ScrollableState, cleanup: LongScrollCleanup) {
+    this.cleanup = cleanup
     if (!enabled) tracker.reset()
     if (state !== this.state) {
       this.state = state
@@ -240,7 +262,7 @@ private class LongScrollCleanupNode(var state: ScrollableState, var enabled: Boo
           // Let the panel finish drawing the scroll's last frames; a new scroll cancels this.
           panel.awaitUpdateFinished()
           tracker.reset()
-          if (panel.isSpeedMode()) panel.requestFullRefresh()
+          if (cleanup == LongScrollCleanup.Always || panel.isSpeedMode()) panel.requestFullRefresh()
         }
     }
   }
