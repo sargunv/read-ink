@@ -27,6 +27,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -53,7 +54,6 @@ import dev.sargunv.ink.ErrorState
 import dev.sargunv.ink.Hairline
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.LazyListPagedState
-import dev.sargunv.ink.LocalPageTurns
 import dev.sargunv.ink.LocalPagingPolicy
 import dev.sargunv.ink.PagedState
 import dev.sargunv.ink.ScrollPagedState
@@ -148,19 +148,13 @@ fun ReadingPage(
 
     val chromeSummons = rememberReaderChromeSummons(readerState.articleId)
     val isChromeVisible = !hideToolbars || chromeSummons.isSummonedOver(readerState.articleId)
-    // The bars' heights, so that a page with the bars kept up ends between them.
-    var topBarHeight by remember { mutableStateOf(0.dp) }
-    var toolbarHeight by remember { mutableStateOf(0.dp) }
+    // The bars' heights, so that a page with the bars kept up ends between them. Saved, so the
+    // reader coming back from the Aa page lays its page out between them from its first frame.
+    var topBarHeightValue by rememberSaveable { mutableFloatStateOf(0f) }
+    var toolbarHeightValue by rememberSaveable { mutableFloatStateOf(0f) }
+    val topBarHeight = topBarHeightValue.dp
+    val toolbarHeight = toolbarHeightValue.dp
     val density = LocalDensity.current
-
-    // Paper 4.18: a page turn, from a key, a swipe or a tap, dismisses the summoned bars with it,
-    // as on Kindle, so no line passes under them unread.
-    val pageTurns = LocalPageTurns.current
-    LaunchedEffect(pageTurns, hideToolbars) {
-        snapshotFlow { pageTurns.count }.drop(1).collect {
-            if (hideToolbars) chromeSummons.dismiss()
-        }
-    }
 
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
     // A tap on the top bar (not on its buttons) jumps back to the top of the article, as upstream.
@@ -181,6 +175,16 @@ fun ReadingPage(
     val layoutDirection = LocalLayoutDirection.current
     val scope = rememberCoroutineScope()
 
+    // While it reads aloud (or gets ready to), the volume keys set the speech's volume, as in
+    // Boox's Reader: on the page and in the image viewer over it.
+    val pagingPolicy = LocalPagingPolicy.current
+    val readerPagingPolicy =
+        when (ttsState) {
+            is TextToSpeechManager.State.Reading, TextToSpeechManager.State.Preparing ->
+                pagingPolicy.copy(volumeKeys = false)
+            else -> pagingPolicy
+        }
+
     Box(modifier = Modifier.fillMaxSize().background(InkTheme.colors.paper)) {
         if (readerState.articleId == null) return@Box
 
@@ -190,7 +194,7 @@ fun ReadingPage(
                 TopBar(
                     modifier =
                         Modifier.onSizeChanged {
-                            topBarHeight = with(density) { it.height.toDp() }
+                            topBarHeightValue = with(density) { it.height.toDp() }.value
                         }.clickable(
                             onClick = { bringToTop = true },
                             indication = null,
@@ -208,7 +212,7 @@ fun ReadingPage(
             toolbar = {
                 BottomBar(
                     modifier = Modifier.onSizeChanged {
-                        toolbarHeight = with(density) { it.height.toDp() }
+                        toolbarHeightValue = with(density) { it.height.toDp() }.value
                     },
                     isUnread = readingUiState.isUnread,
                     isStarred = readingUiState.isStarred,
@@ -257,17 +261,7 @@ fun ReadingPage(
             // A new article or content state replaces the page at once, like a page turn, and
             // gets a fresh scroll position.
             key(readerState.articleId, readerState.content) {
-                // While it reads aloud, the volume keys set the speech's volume, as in Boox's
-                // Reader.
-                val pagingPolicy = LocalPagingPolicy.current
-                CompositionLocalProvider(
-                    LocalPagingPolicy provides
-                        if (ttsState is TextToSpeechManager.State.Reading) {
-                            pagingPolicy.copy(volumeKeys = false)
-                        } else {
-                            pagingPolicy
-                        }
-                ) {
+                CompositionLocalProvider(LocalPagingPolicy provides readerPagingPolicy) {
                 with(readerState) {
                     val listState =
                         rememberSaveable(inputs = arrayOf(content), saver = LazyListState.Saver) {
@@ -280,6 +274,14 @@ fun ReadingPage(
                             ReadingRendererPreference.NativeComponent ->
                                 rememberPagedState(listState)
                         }
+                    // Paper 4.18: a page turn, from a key, a swipe or a tap, dismisses the
+                    // summoned bars with it, as on Kindle, so no line passes under them unread.
+                    // The reader's own turns only: not the article list's in the other pane.
+                    LaunchedEffect(pagedState, hideToolbars) {
+                        snapshotFlow { pagedState.turnCount }.drop(1).collect {
+                            if (hideToolbars) chromeSummons.dismiss()
+                        }
+                    }
                     val text = content.text ?: ""
                     val readingMinutes = rememberReadingMinutes(text)
                     val images = rememberArticleImages(text, link)
@@ -432,7 +434,9 @@ fun ReadingPage(
         }
     }
 
-    if (showFullScreenImageViewer) {
+    if (showFullScreenImageViewer) CompositionLocalProvider(
+        LocalPagingPolicy provides readerPagingPolicy
+    ) {
         ReaderImageViewer(
             imageData = currentImageData,
             images = currentImages,
@@ -510,10 +514,12 @@ private fun contentPadding(isPaged: Boolean, top: Dp): PaddingValues {
 /**
  * Keeps the WebView renderer's place when the reader leaves and comes back (the Aa page and back):
  * the WebView loads its page again and is short until it has, so the column's own saved position
- * would be cut to its top. The place is saved as the reader settles, and scrolled back to once the
- * page is tall enough again and its lines are measured (the page count has stopped changing), or
- * after a few seconds, as far as it goes; the column then settles on the page there. The native
- * renderer's list keeps its own place.
+ * would be cut to its top. The place is saved as the reader settles, with the article's height at
+ * the time, and restored once the page's height and count have held still (or after a few seconds):
+ * at the same pixel if the article is as tall as it was, otherwise at the same share of it, as a
+ * change made on the Aa page (a larger text size, say) reflows it. The column then settles on the
+ * page there. A page turned while it waits cancels it, so a late restore never overrides the user.
+ * The native renderer's list keeps its own place.
  */
 @OptIn(FlowPreview::class)
 @Composable
@@ -524,23 +530,39 @@ private fun RestorePageAcrossVisits(
 ) {
     if (renderer != ReadingRendererPreference.WebView) return
     val saved = rememberSaveable { mutableIntStateOf(0) }
+    val savedMax = rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(scrollState) {
         val target = saved.intValue
-        if (target > 0) {
+        val max = savedMax.intValue
+        if (target > 0 && max > 0) {
+            val turns = pagedState.turnCount
             withTimeoutOrNull(RestoreTimeoutMillis) {
-                snapshotFlow { scrollState.maxValue to pagedState.pageCount }
+                snapshotFlow {
+                    Triple(scrollState.maxValue, pagedState.pageCount, pagedState.turnCount)
+                }
                     .debounce(RestoreQuietMillis)
-                    .first { (max, _) -> max >= target }
+                    .first { (height, count, turned) ->
+                        turned != turns || (height > 0 && count != null)
+                    }
             }
-            scrollState.scrollTo(target.coerceAtMost(scrollState.maxValue))
+            val height = scrollState.maxValue
+            if (pagedState.turnCount == turns && height > 0) {
+                val to = if (height == max) target else (target.toLong() * height / max).toInt()
+                scrollState.scrollTo(to.coerceAtMost(height))
+            }
         }
-        snapshotFlow { if (scrollState.isScrollInProgress) null else scrollState.value }
+        snapshotFlow {
+            if (scrollState.isScrollInProgress) null else scrollState.value to scrollState.maxValue
+        }
             .filterNotNull()
-            .collect { saved.intValue = it }
+            .collect { (value, height) ->
+                saved.intValue = value
+                savedMax.intValue = height
+            }
     }
 }
 
-/** How long a reader coming back waits for its WebView's page to be tall enough to restore. */
+/** How long a reader coming back waits for its WebView's page to settle before it restores. */
 private const val RestoreTimeoutMillis = 5_000L
 
 /** How long the page's height and count must hold still before a returning reader restores. */

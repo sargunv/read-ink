@@ -241,6 +241,7 @@ fun Content(
                                 },
                                 pageEnd = pageEnd,
                                 pageHeight = pageHeight,
+                                pagedState = scrollPagedState,
                                 onPageDrawn = { currentOnBodyDrawn() },
                                 content = content,
                                 refererDomain = link.extractDomain(),

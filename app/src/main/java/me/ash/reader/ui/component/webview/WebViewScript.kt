@@ -161,7 +161,8 @@ function inkPageEnd(limit, top) {
 // A text box spans its font's whole height, which at a tight line height reaches into the lines
 // above and below, so text boxes are grouped into lines by where they start: a box that starts
 // above the middle of the line before it is on that line (a word of it), and one that starts below
-// starts a line of its own. Each line then ends where the next begins.
+// starts a line of its own. Each line then ends where the next begins, if it reaches less than a
+// quarter of a line into it; lines that overlap more are text side by side, and are merged.
 function inkLines() {
     if (document.fonts && document.fonts.status !== "loaded") return null;
     inkFitImages();
@@ -192,10 +193,20 @@ function inkLines() {
             textLines.push([texts[j][0], texts[j][1]]);
         }
     }
-    for (var k = 0; k + 1 < textLines.length; k++) {
-        if (textLines[k][1] > textLines[k + 1][0]) textLines[k][1] = textLines[k + 1][0];
+    var boxes = [];
+    for (var k = 0; k < textLines.length; k++) {
+        var prev = boxes.length ? boxes[boxes.length - 1] : null;
+        var next = textLines[k];
+        var overlap = prev ? prev[1] - next[0] : 0;
+        if (overlap > 0 && overlap * 4 >= Math.min(prev[1] - prev[0], next[1] - next[0])) {
+            // Not one line's font reaching into the next, but text side by side on other
+            // baselines (table cells, a float): one line, never cut between them.
+            if (next[1] > prev[1]) prev[1] = next[1];
+        } else {
+            if (overlap > 0) prev[1] = next[0];
+            boxes.push([next[0], next[1]]);
+        }
     }
-    var boxes = textLines;
     document.querySelectorAll("img, svg, canvas, .ink-video, hr").forEach(function(el) {
         var b = box(el.getBoundingClientRect());
         if (b) boxes.push(b);

@@ -270,6 +270,10 @@ constructor(
         get() = readingUiState.value.articleWithFeed?.feed
 
     fun initData(articleId: String, listIndex: Int? = null) {
+        // Read Ink: the reader coming back to the article it already shows (from the Aa page)
+        // keeps it as the user left it, full text or summary, and so its place, rather than
+        // rendering it again from the feed's setting.
+        if (_readerState.value.articleId == articleId) return
         viewModelScope.launch {
             val snapshotList = articleListUseCase.itemSnapshotList
 

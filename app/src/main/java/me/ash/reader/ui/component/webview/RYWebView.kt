@@ -12,7 +12,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.snapshotFlow
-import dev.sargunv.ink.LocalPageTurns
+import dev.sargunv.ink.PagedState
 import dev.sargunv.ink.pageLines
 import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.remember
@@ -59,6 +59,7 @@ import me.ash.reader.ui.ext.openURL
  *   it scrolls. Turning pages, an image taller than a page is scaled to fit one, and the article's
  *   lines are rows of the paged column around the WebView ([pageLines]), so pages end on whole
  *   lines.
+ * @param pagedState the paged column the page is in, whose turns clear a text selection.
  * @param onPageDrawn called once each loaded page has drawn.
  */
 @Suppress("DEPRECATION")
@@ -72,6 +73,7 @@ fun RYWebView(
     onPageTap: ((xFraction: Float) -> Unit)? = null,
     pageEnd: WebViewPageEnd? = null,
     pageHeight: Dp? = null,
+    pagedState: PagedState? = null,
     onPageDrawn: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -152,10 +154,11 @@ fun RYWebView(
 
     // Read Ink: a page turn takes a text selection away with the page it was on, so the next tap
     // on the new page is a tap, not one that only clears a selection no longer shown.
-    val pageTurns = LocalPageTurns.current
-    LaunchedEffect(webView, pageTurns) {
-        snapshotFlow { pageTurns.count }.drop(1).collect {
-            webView.evaluateJavascript("window.getSelection().removeAllRanges();", null)
+    if (pagedState != null) {
+        LaunchedEffect(webView, pagedState) {
+            snapshotFlow { pagedState.turnCount }.drop(1).collect {
+                webView.evaluateJavascript("window.getSelection().removeAllRanges();", null)
+            }
         }
     }
 
