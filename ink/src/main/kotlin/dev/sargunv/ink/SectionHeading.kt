@@ -46,9 +46,11 @@ public object SectionHeadingDefaults {
   public val ContentPadding: PaddingValues =
     PaddingValues(start = 24.dp, top = 30.dp, end = 24.dp, bottom = 4.dp)
 
-  /** 18 dp above, for the first heading right under a top bar. */
-  public val FirstContentPadding: PaddingValues =
-    PaddingValues(start = 24.dp, top = 18.dp, end = 24.dp, bottom = 4.dp)
+  /**
+   * For the first heading right under a top bar: the same 30 dp above as any other heading, which
+   * Paper's mockups keep under the bar too.
+   */
+  public val FirstContentPadding: PaddingValues = ContentPadding
 }
 
 /**
