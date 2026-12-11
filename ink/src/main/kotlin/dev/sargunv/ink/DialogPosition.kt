@@ -10,7 +10,9 @@ import androidx.compose.ui.window.PopupPositionProvider
  * Places a [Dialog] on the page behind it: centred horizontally, and vertically at the centre of
  * the space the system bars leave, then moved up to the nearest boundary between the page's rows
  * ([RowBoundaries.snapUp]), so the dialog's top border never cuts a row's text in half. The page
- * around the dialog stays as it was, and lines up with the dialog's edge.
+ * around the dialog stays as it was, and lines up with the dialog's edge. Where that boundary is
+ * right under a bar's rule (the top bar's or the tabs'), the top border lies on the rule rather
+ * than below it.
  *
  * The window size it is given is the space the page leaves visible, so with the keyboard up the
  * same rule applies to the space above the keyboard. A dialog taller than that space starts at its
@@ -47,7 +49,10 @@ public class CenteredDialogPosition(private val rowBoundaries: RowBoundaries?) :
     val x = area.left + maxOf(0, area.width - popupContentSize.width) / 2
     val maxTop = maxOf(area.top, area.bottom - popupContentSize.height)
     val centred = area.top + maxOf(0, area.height - popupContentSize.height) / 2
-    val top = rowBoundaries?.snapUp(centred) ?: centred
+    val snapped = rowBoundaries?.snapUp(centred) ?: centred
+    // Right under a bar's rule, the border goes on the rule: side by side they read as one heavy
+    // line.
+    val top = snapped - (rowBoundaries?.ruleEndingAt(snapped) ?: 0)
     return IntOffset(x, top.coerceIn(area.top, maxTop))
   }
 

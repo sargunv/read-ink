@@ -363,6 +363,7 @@ internal fun BarLayout(
       .fillMaxWidth()
       .background(colors.paper)
       .windowInsetsPadding(windowInsets)
+      .then(if (rule == BarRule.Bottom) Modifier.rowBoundary(stroke.rulePx) else Modifier)
       .pixelSnap(height)
       .drawRule(rule, stroke.rulePx, colors.rule)
       .padding(

@@ -61,6 +61,25 @@ class CenteredDialogPositionTest {
   }
 
   @Test
+  fun underABarsRuleTheBorderLiesOnTheRule() {
+    // Tabs at 140..246 whose last 2 px are the rule, then list rows: the centre (300) falls in
+    // the first list row, whose top is right under the rule, so the dialog moves up onto it.
+    val page =
+      RowBoundaries().apply {
+        update("tabs", 140, 246, bottomRulePx = 2)
+        update("row0", 246, 351)
+        update("row1", 351, 456)
+      }
+    assertEquals(244, place(page, window = IntSize(824, 1200)).y)
+  }
+
+  @Test
+  fun aBoundaryWithoutARuleIsNotMoved() {
+    val page = rows(140, 246, 351, bottom = 456)
+    assertEquals(246, place(page, window = IntSize(824, 1200)).y)
+  }
+
+  @Test
   fun aDialogTallerThanTheSpaceStartsAtItsTop() {
     assertEquals(0, place(null, size = IntSize(764, 1700)).y)
   }

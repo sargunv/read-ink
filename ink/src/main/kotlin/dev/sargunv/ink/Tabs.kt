@@ -112,7 +112,7 @@ private fun Modifier.tabsFrame(
 ): Modifier =
   fillMaxWidth()
     .background(colors.paper)
-    .rowBoundary()
+    .rowBoundary(bottomRulePx = stroke.rulePx)
     .pixelSnap(height)
     .drawRule(BarRule.Bottom, stroke.rulePx, colors.rule)
     .padding(bottom = ruleWidth)

@@ -32,6 +32,9 @@ import kotlin.math.roundToInt
 public class RowBoundaries {
   private val rows = mutableMapOf<Any, () -> IntRange?>()
 
+  /** The thickness in pixels of the rule along the bottom of each row that ends in one. */
+  private val bottomRules = mutableMapOf<Any, Int>()
+
   /**
    * Moves [y] up to the top edge of the row it falls inside, or returns it unchanged if it falls on
    * a boundary between rows or outside every row. A row whose top is exactly [y] does not move it.
@@ -47,23 +50,39 @@ public class RowBoundaries {
     return best ?: y
   }
 
+  /**
+   * The thickness in pixels of the rule (a bar's or the tabs' 2 px line) that ends a visible row
+   * right above [y], or 0 if no row ending in a rule has its bottom at [y]. A dialog whose top
+   * lands there moves up by this much, so its top border lies on the rule instead of doubling it.
+   */
+  internal fun ruleEndingAt(y: Int): Int {
+    var widest = 0
+    for ((key, rulePx) in bottomRules) {
+      val row = rows[key]?.invoke() ?: continue
+      if (row.last + 1 == y) widest = maxOf(widest, rulePx)
+    }
+    return widest
+  }
+
   /** The visible rows as `top until bottom` pixel ranges, sorted by their top edge. */
   internal val rowRanges: List<IntRange>
     get() = rows.values.mapNotNull { it() }.sortedBy { it.first }
 
   /** Registers a row whose current range [range] computes, null while it is not visible. */
-  internal fun register(key: Any, range: () -> IntRange?) {
+  internal fun register(key: Any, bottomRulePx: Int = 0, range: () -> IntRange?) {
     rows[key] = range
+    if (bottomRulePx > 0) bottomRules[key] = bottomRulePx else bottomRules.remove(key)
   }
 
   /** Registers a fixed row, for tests. */
-  internal fun update(key: Any, top: Int, bottom: Int) {
+  internal fun update(key: Any, top: Int, bottom: Int, bottomRulePx: Int = 0) {
     val range = top until bottom
-    if (bottom > top) register(key) { range } else remove(key)
+    if (bottom > top) register(key, bottomRulePx) { range } else remove(key)
   }
 
   internal fun remove(key: Any) {
     rows.remove(key)
+    bottomRules.remove(key)
   }
 }
 
@@ -79,19 +98,33 @@ public val LocalRowBoundaries: ProvidableCompositionLocal<RowBoundaries?> =
  * whose text a popup's edge should not cut. It changes nothing about how the row looks, and does no
  * work while the page scrolls: the row is measured only when a popup asks.
  */
-public fun Modifier.rowBoundary(): Modifier = this then RowBoundaryElement
+public fun Modifier.rowBoundary(): Modifier = this then RowBoundaryElement(0)
 
-private data object RowBoundaryElement : ModifierNodeElement<RowBoundaryNode>() {
-  override fun create() = RowBoundaryNode()
+/**
+ * [rowBoundary] for a bar whose last [bottomRulePx] pixels are its rule (the top bar, the tabs): a
+ * dialog snapped to the boundary below it puts its top border on the rule.
+ */
+internal fun Modifier.rowBoundary(bottomRulePx: Int): Modifier =
+  this then RowBoundaryElement(bottomRulePx)
 
-  override fun update(node: RowBoundaryNode) = Unit
+private data class RowBoundaryElement(val bottomRulePx: Int) :
+  ModifierNodeElement<RowBoundaryNode>() {
+  override fun create() = RowBoundaryNode(bottomRulePx)
+
+  override fun update(node: RowBoundaryNode) {
+    if (node.bottomRulePx != bottomRulePx) {
+      node.bottomRulePx = bottomRulePx
+      node.reregister()
+    }
+  }
 
   override fun InspectorInfo.inspectableProperties() {
     name = "rowBoundary"
+    properties["bottomRulePx"] = bottomRulePx
   }
 }
 
-private class RowBoundaryNode :
+private class RowBoundaryNode(var bottomRulePx: Int) :
   Modifier.Node(), LayoutAwareModifierNode, CompositionLocalConsumerModifierNode {
   private var registry: RowBoundaries? = null
 
@@ -102,8 +135,12 @@ private class RowBoundaryNode :
     if (this.coordinates == null) {
       this.coordinates = coordinates
       registry = currentValueOf(LocalRowBoundaries)
-      registry?.register(this, ::visibleRange)
+      registry?.register(this, bottomRulePx, ::visibleRange)
     }
+  }
+
+  fun reregister() {
+    registry?.register(this, bottomRulePx, ::visibleRange)
   }
 
   private fun visibleRange(): IntRange? {
