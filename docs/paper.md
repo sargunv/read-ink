@@ -516,8 +516,8 @@ removed. "Bolder text" remains a reader setting for anyone who wants heavier
 strokes. Check on the device (section 9).
 
 Pressed rows still invert (briefly white); the row selected for options is the
-one lasting white block, and it is one row tall. If Boox's per-app dark mode is
-on, the app follows the system and does not double-invert.
+one lasting white block, and it is one row tall. (Boox turned out to have no
+per-app dark mode that could invert the app twice; see As built.)
 
 ### 4.16 Two-pane
 
@@ -808,6 +808,10 @@ Where the `:ink` code differs from the text above, and why:
   window switches the panel to its night-mode waveform (15, flag `0x1000`) while
   its activity is resumed, with no refresh. Details in
   [boox-epd.md](boox-epd.md#dark-mode).
+- Upstream's "Sticky publication date header" (off by default) pins the date
+  divider (4.7) under the tabs on paper. While rows scroll under it, 12 dp of
+  paper and a row hairline continue below it, drawn outside its bounds so
+  pinning never moves the list, and the row under it is cut cleanly.
 
 ---
 

@@ -1,10 +1,8 @@
 package me.ash.reader.ui.page.home.flow
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import dev.sargunv.ink.InkTheme
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
@@ -18,15 +16,17 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
  * (something follows the list).
  *
  * With [isShowStickyHeader] (upstream's "Sticky publication date header", off by default), each
- * date divider stays at the top of the list, on paper, until the next day's pushes it off. As
- * upstream warns, that needs every loaded item peeked to place the headers. Otherwise dividers
- * scroll with the list. [articleListTonalElevation] is ignored, as e-ink has no tonal surfaces,
+ * date divider stays at the top of the list, on paper, until the next day's pushes it off (see
+ * [StickyHeader]). As upstream warns, that needs every loaded item peeked to place the headers.
+ * Otherwise dividers scroll with the list. [articleListTonalElevation] is ignored, as e-ink has no tonal surfaces,
  * and each row reads the feed icon preference itself, so dividers ignore [isShowFeedIcon].
  *
  * Either way there is one list item per paging item, so list and paging indices stay equal.
  *
  * @param selectedArticleId the article open beside the list in a two-pane layout, whose row stays
  *   inverted; null for none.
+ * @param listState the list's state, which tells a pinned date divider when rows scroll under it
+ *   (it then closes with a hairline); null for none.
  */
 @Suppress("FunctionName")
 fun LazyListScope.ArticleList(
@@ -36,6 +36,7 @@ fun LazyListScope.ArticleList(
     isShowStickyHeader: Boolean,
     articleListTonalElevation: Int,
     selectedArticleId: String? = null,
+    listState: LazyListState? = null,
     isLastHairlineShown: Boolean = false,
     isMenuEnabled: Boolean = true,
     onClick: (ArticleWithFeed, Int) -> Unit = { _, _ -> },
@@ -77,10 +78,14 @@ fun LazyListScope.ArticleList(
                     isShowFeedIcon = isShowFeedIcon,
                     articleListTonalElevation = articleListTonalElevation,
                     isFirst = !item.showSpacer,
-                    // A pinned divider covers the rows that scroll under it.
-                    modifier =
-                        if (isShowStickyHeader) Modifier.background(InkTheme.colors.paper)
-                        else Modifier,
+                    isSticky = isShowStickyHeader,
+                    // Rows scroll under it once the list's first row is past its own place.
+                    isPinned = {
+                        listState != null &&
+                            (listState.firstVisibleItemIndex > index ||
+                                listState.firstVisibleItemIndex == index &&
+                                listState.firstVisibleItemScrollOffset > 0)
+                    },
                 )
             }
 
