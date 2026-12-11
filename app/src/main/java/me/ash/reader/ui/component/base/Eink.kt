@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -84,14 +85,15 @@ fun InkRefreshMode.toName(context: Context): String =
 @Composable
 fun einkDisplaySummary(): String {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val isEink = LocalInkDisplay.current.isEink
     val mode = rememberInkRefreshMode()
     val scrollCleanup = LocalEinkScrollCleanup.current
     return when {
-        !isEink -> context.getString(R.string.read_ink_display_not_eink_short)
+        !isEink -> resources.getString(R.string.read_ink_display_not_eink_short)
         mode == null -> ""
         scrollCleanup.isOnIn(mode) ->
-            context.getString(R.string.read_ink_display_summary_cleanup, mode.toName(context))
+            resources.getString(R.string.read_ink_display_summary_cleanup, mode.toName(context))
         else -> mode.toName(context)
     }
 }

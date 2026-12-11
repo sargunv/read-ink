@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import dev.sargunv.ink.ConfirmDialog
@@ -69,6 +70,7 @@ fun AccountDetailsPage(
 ) {
     val uiState = viewModel.accountUiState.collectAsStateValue()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
     val pagedState = rememberPagedState(listState)
@@ -305,7 +307,7 @@ fun AccountDetailsPage(
                 selectedAccount?.let {
                     viewModel.clear(it) {
                         viewModel.hideClearDialog()
-                        context.showToastLong(context.getString(R.string.clear_all_articles_toast))
+                        context.showToastLong(resources.getString(R.string.clear_all_articles_toast))
                     }
                 }
             },
@@ -323,7 +325,7 @@ fun AccountDetailsPage(
                 selectedAccount?.id?.let {
                     viewModel.delete(it) {
                         onBack()
-                        context.showToastLong(context.getString(R.string.delete_account_toast))
+                        context.showToastLong(resources.getString(R.string.delete_account_toast))
                     }
                 }
             },

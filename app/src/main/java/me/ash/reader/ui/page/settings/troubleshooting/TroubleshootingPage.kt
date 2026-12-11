@@ -29,6 +29,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -70,6 +71,7 @@ import me.ash.reader.ui.ext.toString
 @Composable
 fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel = hiltViewModel()) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val hapticFeedback = LocalHapticFeedback.current
     val uiState = viewModel.troubleshootingUiState.collectAsStateValue()
     var byteArray by remember { mutableStateOf(ByteArray(0)) }
@@ -132,7 +134,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                     title = stringResource(R.string.bug_report),
                     onClick = {
                         context.openURL(
-                            context.getString(R.string.issue_tracer_url),
+                            resources.getString(R.string.issue_tracer_url),
                             OpenLinkPreference.AutoPreferCustomTabs,
                         )
                     },

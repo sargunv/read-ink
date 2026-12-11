@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,6 +48,7 @@ fun TipsAndSupportPage(
     navigateToLicenseList: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val currentVersion = remember { context.getCurrentVersion().toString() }
     var showSponsorDialog by remember { mutableStateOf(false) }
@@ -75,13 +77,13 @@ fun TipsAndSupportPage(
                             view.playSoundEffect(SoundEffectConstants.CLICK)
                             updateViewModel.checkUpdate(
                                 {
-                                    context.showToast(context.getString(R.string.checking_updates))
+                                    context.showToast(resources.getString(R.string.checking_updates))
                                     context.dataStore.put(DataStoreKey.skipVersionNumber, "")
                                 },
                                 {
                                     if (!it) {
                                         context.showToast(
-                                            context.getString(R.string.is_latest_version)
+                                            resources.getString(R.string.is_latest_version)
                                         )
                                     }
                                 },
@@ -111,7 +113,7 @@ fun TipsAndSupportPage(
             )
             SettingsRow(
                 title = stringResource(R.string.help),
-                onClick = { openLink(context.getString(R.string.wiki_link)) },
+                onClick = { openLink(resources.getString(R.string.wiki_link)) },
                 description = stringResource(R.string.read_ink_about_help_desc),
                 end = SettingsRowEnd.Chevron,
             )

@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -113,6 +114,7 @@ fun ReaderImageViewer(
 ) {
     FullScreenWindow(onDismissRequest = onDismissRequest) {
         val context = LocalContext.current
+        val resources = LocalResources.current
         val sharedContent = LocalSharedContent.current
         val gallery = remember(images, imageData) { images.ifEmpty { listOf(imageData) } }
         var index by
@@ -137,7 +139,7 @@ fun ReaderImageViewer(
                     if (result) {
                         onDownloadImage(image.imageUrl)
                     } else {
-                        context.showToast(context.getString(R.string.permission_denied))
+                        context.showToast(resources.getString(R.string.permission_denied))
                     }
                 },
             )

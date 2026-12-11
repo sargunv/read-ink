@@ -45,7 +45,9 @@ import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.ObserverModifierNode
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -1190,7 +1192,7 @@ private class PagedInputElement(val state: PagedState) : ModifierNodeElement<Pag
  * `scrollToItem` and `scrollTo`, which do not go through nested scrolling.
  */
 private class PagedInputNode(var state: PagedState) :
-  DelegatingNode(), CompositionLocalConsumerModifierNode, PageKeyReceiver {
+  DelegatingNode(), CompositionLocalConsumerModifierNode, ObserverModifierNode, PageKeyReceiver {
   private var router: PageKeyRouter? = null
 
   private val holdStill =
@@ -1223,9 +1225,18 @@ private class PagedInputNode(var state: PagedState) :
     )
   }
 
-  override fun onAttach() {
-    router = currentValueOf(LocalPageKeyRouter)
-    router?.add(this)
+  override fun onAttach() = followRouter()
+
+  override fun onObservedReadsChanged() = followRouter()
+
+  /** Registers with the window's [PageKeyRouter], again if it changes while attached. */
+  private fun followRouter() = observeReads {
+    val next = currentValueOf(LocalPageKeyRouter)
+    if (next !== router) {
+      router?.remove(this)
+      router = next
+      next?.add(this)
+    }
   }
 
   override fun onDetach() {
@@ -1295,7 +1306,7 @@ private class PageTurnKeysElement(val enabled: Boolean, val onTurn: (PageDirecti
 }
 
 private class PageTurnKeysNode(var enabled: Boolean, var onTurn: (PageDirection) -> Unit) :
-  DelegatingNode(), CompositionLocalConsumerModifierNode, PageKeyReceiver {
+  DelegatingNode(), CompositionLocalConsumerModifierNode, ObserverModifierNode, PageKeyReceiver {
   private var router: PageKeyRouter? = null
 
   init {
@@ -1314,9 +1325,18 @@ private class PageTurnKeysNode(var enabled: Boolean, var onTurn: (PageDirection)
     )
   }
 
-  override fun onAttach() {
-    router = currentValueOf(LocalPageKeyRouter)
-    router?.add(this)
+  override fun onAttach() = followRouter()
+
+  override fun onObservedReadsChanged() = followRouter()
+
+  /** Registers with the window's [PageKeyRouter], again if it changes while attached. */
+  private fun followRouter() = observeReads {
+    val next = currentValueOf(LocalPageKeyRouter)
+    if (next !== router) {
+      router?.remove(this)
+      router = next
+      next?.add(this)
+    }
   }
 
   override fun onDetach() {

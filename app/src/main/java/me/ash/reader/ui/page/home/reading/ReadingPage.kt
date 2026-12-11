@@ -43,6 +43,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
@@ -138,6 +139,7 @@ fun ReadingPage(
     onArticleDrawn: (articleId: String) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val readingUiState = viewModel.readingUiState.collectAsStateValue()
     val readerState = viewModel.readerStateStateFlow.collectAsStateValue()
     val flowUiState = viewModel.flowUiState.collectAsStateValue()
@@ -233,7 +235,7 @@ fun ReadingPage(
                                 when (it) {
                                     TextToSpeechManager.State.Error -> {
                                         context.showToast(
-                                            context.getString(R.string.read_ink_reader_tts_failed)
+                                            resources.getString(R.string.read_ink_reader_tts_failed)
                                         )
                                     }
 
@@ -443,7 +445,7 @@ fun ReadingPage(
             onDownloadImage = {
                 viewModel.downloadImage(
                     it,
-                    onSuccess = { context.showToast(context.getString(R.string.image_saved)) },
+                    onSuccess = { context.showToast(resources.getString(R.string.image_saved)) },
                     onFailure = {
                         // FIXME: crash the app for error report
                         th ->

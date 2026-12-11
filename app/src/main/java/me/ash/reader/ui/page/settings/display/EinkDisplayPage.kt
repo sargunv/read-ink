@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import dev.sargunv.ink.InkRefreshMode
 import dev.sargunv.ink.LocalInkDisplay
@@ -50,6 +51,7 @@ import me.ash.reader.ui.ext.showToastLong
 @Composable
 fun EinkDisplayPage(onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val display = LocalInkDisplay.current
     val mode = rememberInkRefreshMode()
@@ -101,7 +103,7 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                         onClick = {
                             if (!display.openRefreshSettings()) {
                                 context.showToastLong(
-                                    context.getString(R.string.read_ink_open_eink_center_unavailable)
+                                    resources.getString(R.string.read_ink_open_eink_center_unavailable)
                                 )
                             }
                         },

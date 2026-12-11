@@ -1,5 +1,6 @@
 package dev.sargunv.ink
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
 import androidx.annotation.FontRes
@@ -140,6 +141,9 @@ public object InkWebFonts {
    * Opens the font file named by the last segment of [path] (a [Face.fileName]), or returns null
    * for any other name. The caller closes the stream (a `WebResourceResponse` does).
    */
+  // A font resource is a file, which openRawResource opens as it opens a raw one; lint only knows
+  // that it expects a raw id.
+  @SuppressLint("ResourceType")
   public fun open(context: Context, path: String): InputStream? {
     val face = byFileName[path.substringAfterLast('/')] ?: return null
     return try {

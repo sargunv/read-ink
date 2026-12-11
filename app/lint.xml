@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Upstream's Weblate translations. Czech and Slovak use "many" only for fractions
+         ("10.0 dne"), and these plurals count whole items, so it is never selected. -->
+    <issue id="MissingQuantity">
+        <ignore path="src/main/res/values-cs-rCZ/strings.xml" />
+        <ignore path="src/main/res/values-sk/strings.xml" />
+    </issue>
+</lint>

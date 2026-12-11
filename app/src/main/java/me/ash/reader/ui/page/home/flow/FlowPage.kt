@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -124,6 +125,7 @@ fun FlowPage(
     val markAsReadOnScroll = LocalMarkAsReadOnScroll.current.value
     val sortUnreadArticles = LocalSortUnreadArticles.current
     val context = LocalContext.current
+    val resources = LocalResources.current
 
     val openLink = LocalOpenLink.current
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
@@ -212,12 +214,12 @@ fun FlowPage(
             diffMapHolder.updateDiff(*articles.toTypedArray(), isUnread = false)
             AppToasts.show(
                 message =
-                    context.resources.getQuantityString(
+                    resources.getQuantityString(
                         R.plurals.read_ink_flow_marked_as_read,
                         articles.size,
                         articles.size,
                     ),
-                actionLabel = context.getString(R.string.read_ink_flow_undo),
+                actionLabel = resources.getString(R.string.read_ink_flow_undo),
                 onAction = { diffMapHolder.updateDiff(*articles.toTypedArray(), isUnread = true) },
             )
         }
