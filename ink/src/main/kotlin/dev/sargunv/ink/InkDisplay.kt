@@ -66,11 +66,19 @@ public sealed class InkDisplay {
   public abstract suspend fun refreshMode(): InkRefreshMode
 
   /**
+   * Whether [openRefreshSettings] can open Boox's per-app E-ink settings on this device: false on
+   * devices without an Onyx panel, and where no known way to open them resolves. Check it before
+   * drawing a control that navigates there; when it is false, tell the user where to find the
+   * setting instead.
+   */
+  public abstract val canOpenRefreshSettings: Boolean
+
+  /**
    * Opens Boox's per-app E-ink settings for this app (E-ink Center), where the user picks its
-   * refresh mode, and returns true; returns false where the device offers no known way to open
-   * them, and on devices without an Onyx panel. When it returns false, tell the user where to find
-   * the setting instead (on a BOOX Palma: Control Center, EinkWise, Refresh Mode; or long-press the
-   * app's icon, Optimize).
+   * refresh mode, and returns true; returns false where the device offers no known way to open them
+   * ([canOpenRefreshSettings]), and on devices without an Onyx panel. When it returns false, tell
+   * the user where to find the setting instead (on a BOOX Palma: Control Center, EinkWise, Refresh
+   * Mode; or long-press the app's icon, Optimize).
    */
   public abstract fun openRefreshSettings(): Boolean
 }
@@ -100,7 +108,7 @@ public enum class InkRefreshMode {
 }
 
 /**
- * The [InkDisplay] for the current window. [InkTheme] and ink's dialogs, menus and sheets provide
+ * The [InkDisplay] for the current window. [InkTheme] and ink's dialogs, menus and toasts provide
  * it; outside of them it still works but cannot redraw the window after a refresh request.
  */
 public val LocalInkDisplay: CompositionLocal<InkDisplay>
@@ -158,6 +166,12 @@ internal class WindowInkDisplay(
       refreshModeOf(index)
     }
   }
+
+  override val canOpenRefreshSettings: Boolean
+    get() {
+      val context = view?.context ?: return false
+      return RefreshSettings.canOpen(context, session.isEink)
+    }
 
   override fun openRefreshSettings(): Boolean {
     val context = view?.context ?: return false

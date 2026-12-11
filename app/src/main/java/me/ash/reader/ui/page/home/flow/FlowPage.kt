@@ -594,10 +594,13 @@ internal fun FlowOverflowMenu(
                 onClick = choose { navigateToFeedSettings(feed.id) },
             )
         }
-        MenuItem(
-            text = stringResource(R.string.ink_refresh_screen),
-            onClick = choose { display.requestFullRefresh() },
-        )
+        // A full refresh does nothing off Boox, so the item is only offered on a Boox panel.
+        if (display.isEink) {
+            MenuItem(
+                text = stringResource(R.string.ink_refresh_screen),
+                onClick = choose { display.requestFullRefresh() },
+            )
+        }
     }
 }
 

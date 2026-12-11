@@ -18,6 +18,11 @@ internal object RefreshSettings {
   /** Intents that open the per-app E-ink settings for a package, in the order to try them. */
   private val candidates: List<(packageName: String) -> Intent> = emptyList()
 
+  /** Whether a candidate resolves, so [open] would start something. */
+  fun canOpen(context: Context, isEink: Boolean): Boolean =
+    isEink &&
+      candidates.any { it(context.packageName).resolveActivity(context.packageManager) != null }
+
   /** Starts the first candidate that resolves; returns whether one was started. */
   fun open(context: Context, isEink: Boolean): Boolean {
     if (!isEink) {

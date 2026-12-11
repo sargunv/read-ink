@@ -39,7 +39,8 @@ import me.ash.reader.ui.ext.showToastLong
  * "Full refresh every N screens", "Refresh screen"); and the "Flash new popups once" experiment.
  *
  * Nothing here refreshes the panel on its own except the settings the reader turns on and the
- * "Refresh screen" row.
+ * "Refresh screen" row. Off Boox, and for the long-scroll clean-up outside Speed, the rows are
+ * drawn disabled (and switches off) with the reason, since they would change nothing.
  */
 @Composable
 fun EinkDisplayPage(onBack: () -> Unit) {
@@ -85,31 +86,51 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                 showHairline = display.isEink,
             )
             if (display.isEink) {
-                SettingsRow(
-                    title = stringResource(R.string.ink_open_eink_center),
-                    onClick = {
-                        if (!display.openRefreshSettings()) {
-                            context.showToastLong(
-                                context.getString(R.string.ink_open_eink_center_unavailable)
-                            )
-                        }
-                    },
-                    description = stringResource(R.string.ink_open_eink_center_desc),
-                    end = SettingsRowEnd.Chevron,
-                    showHairline = false,
-                )
+                if (display.canOpenRefreshSettings) {
+                    SettingsRow(
+                        title = stringResource(R.string.ink_open_eink_center),
+                        onClick = {
+                            if (!display.openRefreshSettings()) {
+                                context.showToastLong(
+                                    context.getString(R.string.ink_open_eink_center_unavailable)
+                                )
+                            }
+                        },
+                        description = stringResource(R.string.ink_open_eink_center_desc),
+                        end = SettingsRowEnd.Chevron,
+                        showHairline = false,
+                    )
+                } else {
+                    // No known way to open E-ink Center on this device: say where it is instead of
+                    // drawing a row that looks like it navigates.
+                    SettingsRow(
+                        title = stringResource(R.string.ink_eink_center),
+                        onClick = null,
+                        description = stringResource(R.string.ink_open_eink_center_unavailable),
+                        showHairline = false,
+                    )
+                }
             }
 
             SectionHeading(text = stringResource(R.string.ink_refresh))
+            // The clean-up only runs in Speed; elsewhere the row is off and says so.
+            val isSpeed = mode == InkRefreshMode.Speed
             SettingsRow(
                 title = stringResource(R.string.ink_clean_up_after_long_scrolls),
                 onClick = { (!scrollCleanup).put(context, scope) },
                 description = stringResource(R.string.ink_clean_up_after_long_scrolls_desc),
-                end = SettingsRowEnd.Switch(scrollCleanup.value),
+                end = SettingsRowEnd.Switch(isSpeed && scrollCleanup.value),
+                enabled = isSpeed,
+                disabledReason = stringResource(
+                    if (display.isEink) R.string.ink_clean_up_speed_only
+                    else R.string.ink_display_not_eink_short
+                ),
             )
             ChoiceMenuRow(
                 title = stringResource(R.string.ink_full_refresh_every),
                 description = stringResource(R.string.ink_full_refresh_every_desc),
+                enabled = display.isEink,
+                disabledReason = stringResource(R.string.ink_display_not_eink_short),
                 options = EinkFullRefreshEveryPreference.values.map {
                     RadioDialogOption(
                         text = it.toDesc(context),
@@ -123,6 +144,8 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                 title = stringResource(R.string.ink_refresh_screen),
                 onClick = { display.requestFullRefresh() },
                 description = stringResource(R.string.ink_refresh_screen_desc),
+                enabled = display.isEink,
+                disabledReason = stringResource(R.string.ink_display_not_eink_short),
                 showHairline = false,
             )
 
@@ -131,7 +154,9 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                 title = stringResource(R.string.ink_flash_new_popups),
                 onClick = { (!flashPopups).put(context, scope) },
                 description = stringResource(R.string.ink_flash_new_popups_desc),
-                end = SettingsRowEnd.Switch(flashPopups.value),
+                end = SettingsRowEnd.Switch(display.isEink && flashPopups.value),
+                enabled = display.isEink,
+                disabledReason = stringResource(R.string.ink_display_not_eink_short),
                 showHairline = false,
             )
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
