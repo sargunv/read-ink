@@ -39,7 +39,6 @@ import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.ui.component.base.AppToastHost
 import me.ash.reader.ui.ext.initialPage
-import me.ash.reader.ui.ext.isFirstLaunch
 import me.ash.reader.ui.ext.languages
 import me.ash.reader.ui.page.common.ExtraName
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeViewModel
@@ -106,38 +105,37 @@ class MainActivity : AppCompatActivity() {
 
                     ProvideCompositionLocals {
                         AppTheme(useDarkTheme = LocalDarkTheme.current.isDarkTheme()) {
-                            val isFirstLaunch = remember { isFirstLaunch }
                             val initialPage = remember { initialPage }
                             val launchAction = intent.getLaunchAction()
 
+                            // Read Ink: no welcome page with terms to agree to; the app
+                            // collects nothing, so the first launch opens the feeds.
                             val startDestination = remember {
-                                if (isFirstLaunch) listOf(Route.Startup)
-                                else
-                                    when (launchAction) {
-                                        is LaunchAction.OpenArticle -> {
-                                            filterUseCase.init(
-                                                launchAction.feedId,
-                                                launchAction.groupId,
-                                            )
-                                            listOf(
-                                                Route.Feeds,
-                                                Route.Reading(launchAction.articleId),
-                                            )
-                                        }
-                                        is LaunchAction.Subscribe -> {
-                                            subscribeViewModel.handleSharedUrlFromIntent(
-                                                launchAction.url
-                                            )
-                                            listOf(Route.Feeds)
-                                        }
-                                        else -> {
-                                            if (
-                                                initialPage == InitialPagePreference.FlowPage.value
-                                            ) {
-                                                listOf(Route.Feeds, Route.Reading(null))
-                                            } else listOf(Route.Feeds)
-                                        }
+                                when (launchAction) {
+                                    is LaunchAction.OpenArticle -> {
+                                        filterUseCase.init(
+                                            launchAction.feedId,
+                                            launchAction.groupId,
+                                        )
+                                        listOf(
+                                            Route.Feeds,
+                                            Route.Reading(launchAction.articleId),
+                                        )
                                     }
+                                    is LaunchAction.Subscribe -> {
+                                        subscribeViewModel.handleSharedUrlFromIntent(
+                                            launchAction.url
+                                        )
+                                        listOf(Route.Feeds)
+                                    }
+                                    else -> {
+                                        if (
+                                            initialPage == InitialPagePreference.FlowPage.value
+                                        ) {
+                                            listOf(Route.Feeds, Route.Reading(null))
+                                        } else listOf(Route.Feeds)
+                                    }
+                                }
                             }
 
                             val backStack = rememberNavBackStack(*startDestination.toTypedArray())

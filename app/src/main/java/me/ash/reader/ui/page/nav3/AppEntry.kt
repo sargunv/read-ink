@@ -47,7 +47,6 @@ import me.ash.reader.ui.page.settings.languages.LanguagesPage
 import me.ash.reader.ui.page.settings.tips.LicenseListPage
 import me.ash.reader.ui.page.settings.tips.TipsAndSupportPage
 import me.ash.reader.ui.page.settings.troubleshooting.TroubleshootingPage
-import me.ash.reader.ui.page.startup.StartupPage
 
 /**
  * Screens switch at once, with no slide or fade (including predictive back). Like Boox's own apps,
@@ -164,11 +163,6 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                 //                            )
                 //                        }
                 //                    }
-                Route.Startup -> {
-                    NavEntry(key) {
-                        StartupPage(onNavigateToFeeds = { backStack.add(Route.Feeds) })
-                    }
-                }
                 Route.Settings ->
                     NavEntry(key) {
                         SettingsPage(

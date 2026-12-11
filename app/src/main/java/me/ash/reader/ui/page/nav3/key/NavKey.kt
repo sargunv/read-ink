@@ -6,9 +6,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 sealed interface Route : NavKey {
-    // Startup
-    @Serializable data object Startup : Route
-
     // Home
     @Serializable data object Feeds : Route
 
