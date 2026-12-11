@@ -37,6 +37,10 @@ internal class FakeEpd : Epd {
     calls += if (enabled) "enableNightMode" else "disableNightMode"
   }
 
+  override fun setSystemScrollRefresh(view: android.view.View, enabled: Boolean, reason: String) {
+    calls += if (enabled) "restoreSystemScrollRefresh" else "suppressSystemScrollRefresh"
+  }
+
   /** What [fastModeIndex] reports, in turn; the last value repeats. */
   var fastModes: List<Int?> = listOf(0)
 

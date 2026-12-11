@@ -43,6 +43,32 @@ import dev.sargunv.ink.internal.epd.EpdSession
 internal val LocalEpdSession = staticCompositionLocalOf { EpdSession.Default }
 
 /**
+ * Counts the paged content ([dev.sargunv.ink.PagedState] with [dev.sargunv.ink.PagingPolicy.paged])
+ * composed in one window. While there is any, the framework's own scroll handling is off for the
+ * window ([EpdSession.systemScrollRefresh]): it would take a vertical swipe that turns a page for a
+ * scroll, draw it in fast mode and follow it with a full refresh, as no Onyx app's page turn does.
+ */
+internal class WindowScrollRefresh(private val session: EpdSession, private val view: View) {
+  private var pagedContent = 0
+
+  fun pagedContentShown() {
+    if (pagedContent++ == 0) session.systemScrollRefresh(view, false, "paged content shown")
+  }
+
+  fun pagedContentGone() {
+    if (pagedContent > 0 && --pagedContent == 0) {
+      session.systemScrollRefresh(view, true, "paged content gone")
+    }
+  }
+}
+
+/**
+ * The [WindowScrollRefresh] of the window in front at this point; null in a transient window, whose
+ * menus and dialogs still scroll.
+ */
+internal val LocalWindowScrollRefresh = staticCompositionLocalOf<WindowScrollRefresh?> { null }
+
+/**
  * The view of the window whose [InkWindow] is nearest above this point, or null. Composition locals
  * flow into `Dialog` and `Popup` content, so comparing it with `LocalView` tells whether the
  * current window has its own installation.
@@ -66,7 +92,8 @@ internal fun isInkWindowInstalled(): Boolean = LocalInkWindowView.current === Lo
  * Other windows (the activity's, a [dev.sargunv.ink.FullScreenWindow]) drawn in a dark theme turn
  * the panel's night mode on while their activity is resumed ([NightModeEffect]). They also route
  * page keys to the paged content in front ([PageKeyRouter], [PageKeysEffect]) and count page turns
- * ([PageTurns]); transient windows leave keys to the window behind them.
+ * ([PageTurns]); transient windows leave keys to the window behind them. While they show paged
+ * content, the framework's scroll handling is off for them ([WindowScrollRefresh]).
  *
  * @param transientKind for transient windows (dialogs, menus, toasts), a name for logs. While the
  *   window is showing REGAL is turned off, as Onyx's own dialogs do. Null for other windows. No
@@ -82,6 +109,10 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
   val rowBoundaries = remember(view) { RowBoundaries() }
   val pageKeys = remember(view) { if (transientKind == null) PageKeyRouter() else null }
   val pageTurns = remember(view) { PageTurns() }
+  val scrollRefresh =
+    remember(session, view) {
+      if (transientKind == null) WindowScrollRefresh(session, view) else null
+    }
   if (pageKeys != null) PageKeysEffect(view, pageKeys)
   // A menu or dialog over a page that turns on the volume keys takes them and does nothing, as
   // Boox's Reader does: neither a page turn behind it nor the system's volume panel over it.
@@ -105,6 +136,7 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
     LocalRowBoundaries provides rowBoundaries,
     LocalPageKeyRouter provides pageKeys,
     LocalWindowPageTurns provides pageTurns,
+    LocalWindowScrollRefresh provides scrollRefresh,
   ) {
     Box(propagateMinConstraints = true) {
       content()

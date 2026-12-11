@@ -17,7 +17,8 @@ import androidx.annotation.MainThread
  *
  * Everything else is left to the framework and the user's per-app E-ink settings, as Onyx's own
  * apps do: no refresh on navigation, dialogs, menus or content changes, and no fast mode or settle
- * refresh around scrolling (the framework's own scroll handling covers every touch scroll).
+ * refresh around scrolling (the framework's own scroll handling covers every touch scroll). A
+ * window whose content turns pages turns that scroll handling off ([systemScrollRefresh]).
  */
 @MainThread
 internal class EpdSession(
@@ -121,6 +122,14 @@ internal class EpdSession(
   fun refreshRegion(left: Int, top: Int, width: Int, height: Int, reason: String) {
     if (width > 0 && height > 0) epd.refreshRegion(left, top, width, height, reason)
   }
+
+  /**
+   * Turns the framework's scroll handling (its fast mode during a vertical drag and its full
+   * refresh after) off or back on for [view]'s window ([Epd.setSystemScrollRefresh]). Unlike the
+   * rest of the session this is per window.
+   */
+  fun systemScrollRefresh(view: android.view.View, enabled: Boolean, reason: String) =
+    epd.setSystemScrollRefresh(view, enabled, reason)
 
   /** Blocks until the panel finishes its current update. Safe to call off the main thread. */
   @AnyThread fun waitForUpdateFinished(reason: String) = epd.waitForUpdateFinished(reason)

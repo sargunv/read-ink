@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocal
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.internal.LocalPageKeyRouter
+import dev.sargunv.ink.internal.LocalWindowScrollRefresh
 import dev.sargunv.ink.internal.ModifierLocalPageRows
 import dev.sargunv.ink.internal.PageKeyReceiver
 import dev.sargunv.ink.internal.PageKeyRouter
@@ -395,6 +397,13 @@ private fun PagedState.Bind(countAllPages: Boolean) {
   navigationBars = WindowInsets.navigationBars
   turns = LocalPageTurns.current
   LaunchedEffect(this) { observe() }
+  val scrollRefresh = LocalWindowScrollRefresh.current
+  if (policy.paged && scrollRefresh != null) {
+    DisposableEffect(scrollRefresh) {
+      scrollRefresh.pagedContentShown()
+      onDispose { scrollRefresh.pagedContentGone() }
+    }
+  }
 }
 
 /**

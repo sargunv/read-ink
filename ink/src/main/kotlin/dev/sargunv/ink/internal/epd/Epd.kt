@@ -1,7 +1,9 @@
 package dev.sargunv.ink.internal.epd
 
+import android.graphics.Rect
 import android.os.Build
 import android.util.Log
+import android.view.View
 import com.onyx.android.sdk.api.device.epd.EpdController
 import com.onyx.android.sdk.device.BaseDevice
 import com.onyx.android.sdk.device.Device
@@ -58,6 +60,21 @@ internal interface Epd {
    * support it.
    */
   fun setNightMode(enabled: Boolean, reason: String)
+
+  /**
+   * Turns the framework's own scroll handling off or back on for [view]'s window. On Onyx firmware,
+   * `ViewRootImpl` passes every touch in a third-party app's window to `OnyxScrollRefreshManager`,
+   * which treats any vertical drag past the touch slop as a scroll: it puts the panel in a
+   * transient fast (A2) mode for the drag and has it issue a full GC refresh after the finger
+   * lifts. It skips Onyx's own apps by package name, which is why their paged views turn on a
+   * vertical swipe without either. It only looks at touches inside the window's
+   * `ViewRootImpl.topScrollBounds`, which the framework sets once, from the root view's visible
+   * rectangle, at the first focused traversal while the field is null; an empty rectangle there
+   * leaves every touch outside it. Turning it back on restores what the window had.
+   *
+   * This is not part of the Onyx SDK: it writes a hidden field of the firmware's `ViewRootImpl`.
+   */
+  fun setSystemScrollRefresh(view: View, enabled: Boolean, reason: String)
 }
 
 /**
@@ -209,6 +226,53 @@ internal class OnyxEpd(
     }
   }
 
+  /**
+   * `ViewRootImpl.topScrollBounds` (see [Epd.setSystemScrollRefresh]), or null where this firmware
+   * has no such field.
+   */
+  private val scrollBoundsField by lazy {
+    try {
+      Class.forName("android.view.ViewRootImpl").getDeclaredField("topScrollBounds").apply {
+        isAccessible = true
+      }
+    } catch (t: Throwable) {
+      Log.d(EpdLogTag, "ViewRootImpl.topScrollBounds not found: $t")
+      null
+    }
+  }
+
+  /** The bounds each window had before its scroll handling was turned off, by `ViewRootImpl`. */
+  private val savedScrollBounds = java.util.WeakHashMap<Any, Rect?>()
+
+  override fun setSystemScrollRefresh(view: View, enabled: Boolean, reason: String) {
+    val label = if (enabled) "restoreSystemScrollRefresh" else "suppressSystemScrollRefresh"
+    if (!isPanel) {
+      log("$label -> SKIPPED (no Onyx panel) reason=$reason")
+      return
+    }
+    val field = scrollBoundsField
+    val root = view.rootView.parent
+    if (field == null || root == null || root.javaClass.name != "android.view.ViewRootImpl") {
+      log("$label -> SKIPPED (no scroll bounds) reason=$reason")
+      return
+    }
+    val outcome =
+      try {
+        if (enabled) {
+          if (savedScrollBounds.containsKey(root)) field.set(root, savedScrollBounds.remove(root))
+        } else {
+          if (!savedScrollBounds.containsKey(root))
+            savedScrollBounds[root] = field.get(root) as Rect?
+          field.set(root, Rect())
+        }
+        "ok"
+      } catch (t: Throwable) {
+        Log.w(EpdLogTag, "$label failed", t)
+        "FAILED"
+      }
+    log("$label -> $outcome reason=$reason")
+  }
+
   companion object {
     private const val ViewUpdateHelperClass = "android.onyx.ViewUpdateHelper"
 
@@ -223,10 +287,11 @@ internal class OnyxEpd(
     val Detected: OnyxEpd by lazy { detect() }
 
     /**
-     * Hidden API signature prefixes the SDK needs: the panel helper, and `View`'s update-mode
-     * overloads of `invalidate`.
+     * Hidden API signature prefixes ink needs: the panel helper, `View`'s update-mode overloads of
+     * `invalidate` (for the SDK), and `ViewRootImpl`'s scroll bounds ([setSystemScrollRefresh]).
      */
-    private val HiddenApiPrefixes = arrayOf("Landroid/onyx/", "Landroid/view/View;")
+    private val HiddenApiPrefixes =
+      arrayOf("Landroid/onyx/", "Landroid/view/View;", "Landroid/view/ViewRootImpl;")
 
     /**
      * Creates an [OnyxEpd] that is active only on Onyx (Boox) hardware whose panel the SDK

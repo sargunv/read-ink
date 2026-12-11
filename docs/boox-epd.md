@@ -463,8 +463,22 @@ The vertical swipe's A2 and GC come from the framework, not from Read Ink:
 Onyx's scroll handling for non-Onyx apps reacts to a vertical drag past the
 touch slop with a transient fast mode, and clears it with a GC after the finger
 lifts, whether or not anything scrolled. Horizontal drags, keys and taps do not
-trigger it. An app cannot opt a window out of it (that we know of), so a
-vertical swipe turn flashes once; the volume keys and horizontal swipes do not.
+trigger it. That row was traced before ink opted out of it; Read Ink no longer
+gets it (below).
+
+**Opting a window out.** Onyx's own apps never get this because
+`OnyxScrollRefreshManager` skips any package whose name contains `com.onyx`;
+their code does nothing about it. The manager also ignores a touch outside the
+window's `ViewRootImpl.topScrollBounds`, a hidden field that `performTraversals`
+sets once, to the root view's visible rect, at the first focused traversal while
+it is null, and never again. `:ink` sets it to an empty `Rect` (exempting
+`Landroid/view/ViewRootImpl;` from the hidden API policy) while a window shows
+paged content, and puts the old value back when the content goes or the user
+turns paging off, so continuous scrolling keeps the system's A2. Dialogs and
+menus still scroll, so they are left alone. Traced on the Palma in HD, Dec 2026:
+a vertical swipe turn is W255 partials only, with no `beforeScroll` in logcat;
+with paging off the same swipe gets `beforeScroll`, two A2 frames and a GC 1.1 s
+after the lift, as before.
 
 The slow test swipe pressed the row under the finger before it passed the touch
 slop (a press shows after Compose's 100 ms tap timeout inside a scrolling list),
@@ -520,8 +534,9 @@ The policy ink follows, grounded in the traces above:
   (`LongScrollCleanup.Always`).
 - **Page turns** (Paper 4.18): one jump (`scrollToItem`, `scrollTo`), drawn as
   one partial update, with no refresh of ink's own. "Full refresh every N
-  screens" counts turns as screens. A vertical swipe still gets the system's A2
-  and GC ([Page turns](#page-turns)).
+  screens" counts turns as screens. The system's scroll handling (A2 during a
+  vertical drag, a GC after) is turned off for a window while it shows paged
+  content ([Page turns](#page-turns)).
 - **Switches, radios, text entry, pressed states:** nothing.
 - **Dark theme:** panel night mode on, without a clear, while a window drawn in
   Paper's dark theme is in a resumed activity; off on pause, on turning light,
