@@ -3,9 +3,11 @@ package me.ash.reader.ui.component.webview
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
@@ -92,6 +94,11 @@ fun RYWebView(
                 .getOrNull()
         }
     if (webView == null) {
+        // The error has drawn once a frame has passed, which counts as the page drawing.
+        LaunchedEffect(content, baseUrl) {
+            withFrameNanos {}
+            currentOnPageDrawn()
+        }
         ErrorState(
             summary = stringResource(R.string.read_ink_reader_no_webview),
             explanation = stringResource(R.string.read_ink_reader_no_webview_desc),
