@@ -1,25 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Read Ink: strings of the settings home and the reading, article list, appearance, behavior
-     and language settings, kept apart from upstream's strings.xml so upstream and Weblate changes
-     merge cleanly. Until they are translated, every language shows the English text. -->
+<!-- Read Ink: strings of the settings home and the reading, article list, appearance, behavior and
+     language settings that upstream's strings.xml has no equivalent for. They are kept apart from
+     upstream's strings.xml so upstream and Weblate changes merge cleanly. Until they are
+     translated, every language shows the English text. Wherever upstream has a string with the
+     same meaning, the UI uses upstream's (translated) string instead of adding one here. -->
 <resources>
-    <!-- Settings home: section headings. -->
+    <!-- Settings home: section headings (the others are upstream's "Feeds" and "About"). -->
     <string name="read_ink_settings_reading">Reading</string>
-    <string name="read_ink_settings_feeds">Feeds</string>
     <string name="read_ink_settings_device">Device</string>
-    <string name="read_ink_settings_about">About</string>
 
-    <!-- Settings home: rows and their live descriptions. -->
-    <string name="read_ink_settings_update_available">Update available</string>
-    <string name="read_ink_settings_update_available_desc">Version %1$s</string>
-    <string name="read_ink_settings_reading_view">Reading view</string>
+    <!-- Settings home: each row's live description, which says what its page is set to. The
+         fragments are lower case because they follow a comma. -->
     <!-- "Literata, 18 pt, left aligned": the typeface, the text size and the alignment. -->
     <string name="read_ink_settings_reading_view_summary">%1$s, %2$d pt, %3$s</string>
     <string name="read_ink_settings_aligned_start">left aligned</string>
     <string name="read_ink_settings_aligned_end">right aligned</string>
     <string name="read_ink_settings_aligned_center">centered</string>
     <string name="read_ink_settings_aligned_justify">justified</string>
-    <string name="read_ink_settings_article_list">Article list</string>
     <!-- "Thumbnails and summaries, newest first": what each article row shows, and the order. -->
     <string name="read_ink_settings_article_list_summary">%1$s, %2$s</string>
     <string name="read_ink_settings_article_list_thumbnails_summaries">Thumbnails and summaries</string>
@@ -28,71 +25,48 @@
     <string name="read_ink_settings_article_list_headlines">Headlines only</string>
     <string name="read_ink_settings_newest_first">newest first</string>
     <string name="read_ink_settings_oldest_first">oldest first</string>
-    <string name="read_ink_settings_appearance">Appearance</string>
     <!-- "Light, follows the system language": the theme and the language. -->
     <string name="read_ink_settings_appearance_summary">%1$s, %2$s</string>
+    <string name="read_ink_settings_theme_system_summary">Follows the system theme</string>
     <string name="read_ink_settings_follows_system_language">follows the system language</string>
     <string name="read_ink_settings_accounts_summary">Sync: %1$s</string>
-    <string name="read_ink_settings_behavior">Behavior</string>
     <!-- "Opens on Unread": the tab the article list opens on. -->
     <string name="read_ink_settings_behavior_summary">Opens on %1$s</string>
     <string name="read_ink_settings_behavior_summary_mark_on_scroll">Opens on %1$s, marks read while scrolling</string>
-    <string name="read_ink_settings_about_app">About Read Ink</string>
-    <string name="read_ink_settings_about_app_desc">Version %1$s, licenses</string>
 
-    <!-- Appearance. -->
-    <string name="read_ink_settings_theme">Theme</string>
+    <!-- Appearance: the theme menu's choices (the third is upstream's "Use device theme"), also
+         used in the settings home's description. Upstream has only a dark theme switch. -->
     <string name="read_ink_settings_theme_light">Light</string>
     <string name="read_ink_settings_theme_dark">Dark</string>
-    <string name="read_ink_settings_theme_system">Follow system</string>
-    <string name="read_ink_settings_theme_system_summary">Follows the system theme</string>
-    <string name="read_ink_settings_language">Language</string>
 
-    <!-- Reading view: the specimen, written for Read Ink. -->
-    <string name="read_ink_settings_specimen_source">Sample essay</string>
-    <string name="read_ink_settings_specimen_title">On the virtue of finishing things</string>
-    <string name="read_ink_settings_specimen_body">A list with an end is a kind of mercy. When the last item is read, the day is allowed to move on.</string>
-
-    <!-- Reading view. -->
-    <string name="read_ink_settings_typeface">Typeface</string>
+    <!-- Reading view: the heading over the text size, spacing and toolbar settings. -->
     <string name="read_ink_settings_layout">Layout</string>
-    <string name="read_ink_settings_text_size">Text size</string>
-    <string name="read_ink_settings_line_spacing">Line spacing</string>
+    <!-- Reading view: named line spacings, as multiples of the reader's leading. -->
     <string name="read_ink_settings_line_spacing_compact">Compact</string>
     <string name="read_ink_settings_line_spacing_normal">Normal</string>
     <string name="read_ink_settings_line_spacing_relaxed">Relaxed</string>
     <string name="read_ink_settings_line_spacing_loose">Loose</string>
-    <string name="read_ink_settings_justify_text">Justify text</string>
     <string name="read_ink_settings_hyphenation">Hyphenation</string>
-    <string name="read_ink_settings_bolder_text">Bolder text</string>
+    <!-- Reading view: descriptions of upstream's "Bold" and "Automatically hide toolbars". -->
     <string name="read_ink_settings_bolder_text_desc">Heavier strokes for dim light</string>
-    <string name="read_ink_settings_hide_toolbars">Hide toolbars while reading</string>
     <string name="read_ink_settings_hide_toolbars_desc">Tap the middle of the page to show them</string>
-    <string name="read_ink_settings_more">More</string>
+    <!-- Reading view: each renderer's explanation on the content renderer page. -->
     <string name="read_ink_settings_renderer_webview_desc">Shows articles as a web page. Needed for bold characters.</string>
     <string name="read_ink_settings_renderer_native_desc">Draws articles with the app\'s own text. Needed to maximize images.</string>
-    <string name="read_ink_settings_bold_characters_webview_only">Only with the WebView renderer</string>
+    <!-- Reading view: the text and images rows' descriptions, which list what those pages hold
+         now (upstream's text_desc and images_desc list settings that Paper moved or dropped). -->
     <string name="read_ink_settings_reading_text_desc">Alignment, letter spacing and horizontal padding</string>
     <string name="read_ink_settings_reading_images_desc">Horizontal padding and image size</string>
+    <!-- Images page: why Maximize is disabled. -->
     <string name="read_ink_settings_maximize_native_only">Only with the native component renderer</string>
-    <string name="read_ink_settings_not_available_yet">Not available yet</string>
 
-    <!-- Article list. -->
-    <string name="read_ink_settings_articles">Articles</string>
-    <string name="read_ink_settings_thumbnails">Thumbnails</string>
-    <string name="read_ink_settings_summaries">Summaries</string>
-    <string name="read_ink_settings_feed_icons">Feed icons</string>
+    <!-- Article list: which of the page's two "Feed favicons" switches is which, and what
+         upstream's "Always expand" does. -->
     <string name="read_ink_settings_feed_icons_articles_desc">In article rows</string>
     <string name="read_ink_settings_feed_icons_feeds_desc">On the feeds page</string>
-    <string name="read_ink_settings_dates">Dates</string>
-    <string name="read_ink_settings_unread_order">Unread articles</string>
-    <string name="read_ink_settings_newest_first_value">Newest first</string>
-    <string name="read_ink_settings_oldest_first_value">Oldest first</string>
-    <string name="read_ink_settings_contents">Feeds</string>
-    <string name="read_ink_settings_expand_groups">Expand groups</string>
     <string name="read_ink_settings_expand_groups_desc">Show every group\'s feeds when the app opens</string>
 
-    <!-- Behavior. -->
+    <!-- Behavior: why the browser row is disabled. -->
     <string name="read_ink_settings_specific_browser_disabled">Only when links open in a chosen browser</string>
 
     <!-- Languages. -->

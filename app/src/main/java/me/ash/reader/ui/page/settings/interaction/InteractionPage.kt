@@ -66,7 +66,7 @@ fun InteractionPage(
     }
 
     RYScaffold(
-        title = stringResource(R.string.read_ink_settings_behavior),
+        title = stringResource(R.string.interaction),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
@@ -106,7 +106,7 @@ fun InteractionPage(
             }
 
             item {
-                SectionHeading(text = stringResource(R.string.read_ink_settings_contents))
+                SectionHeading(text = stringResource(R.string.feeds_page))
                 SettingsRow(
                     title = stringResource(R.string.hide_empty_groups),
                     onClick = { hideEmptyGroups.toggle(context, scope) },

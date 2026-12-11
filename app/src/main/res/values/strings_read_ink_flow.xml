@@ -1,25 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Read Ink: strings of the article list (top bar, overflow menu, search, rows and their
-     long-press menu, the end of the list), kept apart from upstream's strings.xml so upstream and
-     Weblate changes merge cleanly. Until they are translated, every language shows the English
-     text. -->
+<!-- Read Ink: strings of the article list that upstream's strings.xml has no equivalent for. They
+     are kept apart from upstream's strings.xml so upstream and Weblate changes merge cleanly. Until
+     they are translated, every language shows the English text. Wherever upstream has a string
+     with the same meaning, the UI uses upstream's (translated) string instead of adding one here. -->
 <resources>
-    <!-- The list's title when it shows every feed rather than one group or feed. -->
-    <string name="read_ink_flow_all_articles">All articles</string>
     <!-- An article row's source line: the feed's name and when the article was published. -->
     <string name="read_ink_flow_source">%1$s · %2$s</string>
-
-    <!-- The search field's placeholder, with the group or feed it searches in. -->
-    <string name="read_ink_flow_search_in">Search %1$s</string>
-
-    <!-- The overflow menu. "Mark as read" is a label over the items that follow it. -->
-    <string name="read_ink_flow_older_than_a_day">Older than a day</string>
-    <string name="read_ink_flow_older_than_three_days">Older than 3 days</string>
-    <string name="read_ink_flow_older_than_a_week">Older than a week</string>
-    <string name="read_ink_flow_newest_first">Newest first</string>
-    <string name="read_ink_flow_oldest_first">Oldest first</string>
-    <string name="read_ink_flow_group_options">Group options…</string>
-    <string name="read_ink_flow_feed_options">Feed options…</string>
 
     <!-- The toast after marking several articles as read, and its action. -->
     <plurals name="read_ink_flow_marked_as_read">
@@ -28,25 +14,14 @@
     </plurals>
     <string name="read_ink_flow_undo">Undo</string>
 
-    <!-- An article row's long-press menu. -->
-    <string name="read_ink_flow_star">Star</string>
-    <string name="read_ink_flow_unstar">Unstar</string>
-
-    <!-- The end of the list: a button that marks every unread article in it as read, and a row
-         that opens the next group or feed. -->
-    <plurals name="read_ink_flow_mark_all_as_read">
-        <item quantity="one">Mark %d as read</item>
-        <item quantity="other">Mark all %d as read</item>
-    </plurals>
+    <!-- The end of the list: a row that opens the next group or feed. -->
     <string name="read_ink_flow_next">Next: %1$s</string>
 
-    <string name="read_ink_flow_loading_articles">Loading articles…</string>
     <string name="read_ink_flow_load_failed">Couldn\'t load articles</string>
-    <string name="read_ink_flow_try_again">Try again</string>
 
-    <!-- An empty list, as one sentence, with the group or feed's name where there is one. -->
+    <!-- An empty list, as one sentence, with the group or feed's name where there is one. An
+         empty Unread tab with no name uses upstream's no_unread_articles. -->
     <string name="read_ink_flow_empty_unread_in">Nothing unread in %1$s.</string>
-    <string name="read_ink_flow_empty_unread">Nothing unread.</string>
     <string name="read_ink_flow_empty_starred_in">Nothing starred in %1$s.</string>
     <string name="read_ink_flow_empty_starred">Nothing starred.</string>
     <string name="read_ink_flow_empty_all_in">No articles in %1$s.</string>
@@ -55,6 +30,7 @@
     <!-- A search on the Unread or Starred tab names that tab, since the field covers the tabs. -->
     <string name="read_ink_flow_empty_search_unread">No unread article matches “%1$s”.</string>
     <string name="read_ink_flow_empty_search_starred">Nothing starred matches “%1$s”.</string>
+    <!-- The empty list's action, which switches to the All tab. -->
     <string name="read_ink_flow_search_all_articles">Search all articles</string>
     <string name="read_ink_flow_show_all_articles">Show all articles</string>
 </resources>

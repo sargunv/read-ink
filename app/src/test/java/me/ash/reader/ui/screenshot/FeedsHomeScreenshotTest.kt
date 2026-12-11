@@ -81,7 +81,7 @@ class FeedsHomeScreenshotTest {
             beforeCapture = {
                 onNodeWithText("The Verge").performTouchInput { longClick() }
                 waitForIdle()
-                onNodeWithText("Move to group…").performClick()
+                onNodeWithText("Move to group").performClick()
             },
         ) {
             FeedsHome(withMenus = true)
@@ -138,9 +138,9 @@ class FeedsHomeScreenshotTest {
             FeedsHome()
             ConfirmDialog(
                 onDismissRequest = {},
-                title = "Unsubscribe from The Verge?",
-                text = "Its articles go too, starred ones included.",
-                dismissLabel = "Keep",
+                title = "Unsubscribe",
+                text = "Unsubscribe from \"The Verge\" and delete all archived articles in it",
+                dismissLabel = "Cancel",
                 confirmLabel = "Unsubscribe",
                 onConfirm = {},
             )
@@ -220,13 +220,13 @@ private fun FeedsHome(status: String? = "Synced 10:40", withMenus: Boolean = fal
                             onNewGroup = dismiss,
                         )
                     } else {
-                        MenuItem("Rename…", onClick = dismiss)
-                        MenuItem("Move to group…", onClick = { moving = true })
-                        MenuItem("Edit address…", onClick = dismiss)
-                        MenuItem("Clear articles…", onClick = dismiss)
-                        MenuItem("Unsubscribe…", onClick = dismiss)
+                        MenuItem("Rename", onClick = dismiss)
+                        MenuItem("Move to group", onClick = { moving = true })
+                        MenuItem("Change URL", onClick = dismiss)
+                        MenuItem("Clear articles", onClick = dismiss)
+                        MenuItem("Unsubscribe", onClick = dismiss)
                         MenuDivider()
-                        MenuItem("Feed settings", onClick = dismiss)
+                        MenuItem("Options", onClick = dismiss)
                     }
                 }
             } else {
@@ -235,13 +235,13 @@ private fun FeedsHome(status: String? = "Synced 10:40", withMenus: Boolean = fal
         groupMenu =
             if (withMenus) {
                 { _, dismiss ->
-                    MenuItem("Rename…", onClick = dismiss)
-                    MenuItem("Clear articles…", onClick = dismiss)
-                    MenuItem("Delete…", onClick = dismiss)
+                    MenuItem("Rename", onClick = dismiss)
+                    MenuItem("Clear articles", onClick = dismiss)
+                    MenuItem("Delete", onClick = dismiss)
                     MenuDivider()
                     MenuItem("Collapse all", onClick = dismiss)
                     MenuDivider()
-                    MenuItem("Group settings", onClick = dismiss)
+                    MenuItem("Options", onClick = dismiss)
                 }
             } else {
                 null

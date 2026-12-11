@@ -22,9 +22,9 @@ fun ClearFeedDialog(
     if (feedOptionUiState.clearDialogVisible) {
         ConfirmDialog(
             onDismissRequest = { feedOptionViewModel.hideClearDialog() },
-            title = stringResource(R.string.read_ink_feeds_clear_title, feedName),
-            text = stringResource(R.string.read_ink_feeds_clear_text),
-            dismissLabel = stringResource(R.string.read_ink_feeds_keep),
+            title = stringResource(R.string.clear_articles),
+            text = stringResource(R.string.clear_articles_feed_tips, feedName),
+            dismissLabel = stringResource(R.string.cancel),
             confirmLabel = stringResource(R.string.clear_articles),
             onConfirm = {
                 feedOptionViewModel.clearFeed {

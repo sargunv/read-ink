@@ -376,7 +376,7 @@ private fun bodyState(
                     ErrorState(
                         summary = stringResource(R.string.read_ink_reader_full_text_failed),
                         explanation = stringResource(R.string.read_ink_reader_full_text_failed_desc),
-                        actionLabel = stringResource(R.string.read_ink_reader_try_again),
+                        actionLabel = stringResource(R.string.read_ink_try_again),
                         onAction = onRetry,
                     )
                 }
@@ -407,17 +407,11 @@ private fun footerTop(): Dp =
 
 /**
  * The name of where the reader's back arrow goes: the group or feed the articles come from, or the
- * filter ("All unread").
+ * filter ("Unread").
  */
 @Composable
 private fun destinationName(filterState: FilterState): String =
-    when {
-        filterState.group != null -> filterState.group.name
-        filterState.feed != null -> filterState.feed.name
-        filterState.filter.isUnread() -> stringResource(R.string.read_ink_reader_all_unread)
-        filterState.filter.isStarred() -> stringResource(R.string.starred)
-        else -> stringResource(R.string.read_ink_reader_all_articles)
-    }
+    filterState.group?.name ?: filterState.feed?.name ?: filterState.filter.toName()
 
 /** The footer's start note: the time left in the article, or that it has ended. */
 @Composable
@@ -452,7 +446,7 @@ internal fun EndOfArticle(destination: String, nextTitle: String?, onNext: (() -
             style = InkTheme.type.divider,
         )
         SettingsRow(
-            title = nextTitle ?: stringResource(R.string.read_ink_reader_next_article),
+            title = nextTitle ?: stringResource(R.string.next_article),
             onClick = onNext,
             titleStyle = InkTheme.type.headRead,
             end = SettingsRowEnd.Chevron,

@@ -59,7 +59,7 @@ fun RowScope.TtsButton(
                         .coerceIn(0, 100),
                 )
             } else {
-                stringResource(R.string.read_ink_reader_listen)
+                stringResource(R.string.read_aloud)
             },
     )
 }

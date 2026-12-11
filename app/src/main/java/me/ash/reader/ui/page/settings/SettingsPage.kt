@@ -88,10 +88,10 @@ fun SettingsPage(
             if (needUpdate) {
                 item {
                     SettingsRow(
-                        title = stringResource(R.string.read_ink_settings_update_available),
+                        title = stringResource(R.string.get_new_updates),
                         onClick = { updateViewModel.showDialog() },
                         description = stringResource(
-                            R.string.read_ink_settings_update_available_desc,
+                            R.string.get_new_updates_desc,
                             newVersion.toString(),
                         ),
                         showHairline = false,
@@ -109,17 +109,17 @@ fun SettingsPage(
                     },
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.read_ink_settings_reading_view),
+                    title = stringResource(R.string.reading_page),
                     desc = readingViewSummary(),
                     onClick = navigateToReadingPageStyle,
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.read_ink_settings_article_list),
+                    title = stringResource(R.string.article_list),
                     desc = articleListSummary(),
                     onClick = navigateToFlowPageStyle,
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.read_ink_settings_appearance),
+                    title = stringResource(R.string.appearance),
                     desc = appearanceSummary(),
                     showHairline = false,
                     onClick = navigateToColorAndStyle,
@@ -127,7 +127,7 @@ fun SettingsPage(
             }
 
             item {
-                SectionHeading(text = stringResource(R.string.read_ink_settings_feeds))
+                SectionHeading(text = stringResource(R.string.feeds))
                 SelectableSettingGroupItem(
                     title = stringResource(R.string.accounts),
                     desc = stringResource(
@@ -137,7 +137,7 @@ fun SettingsPage(
                     onClick = navigateToAccounts,
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.read_ink_settings_behavior),
+                    title = stringResource(R.string.interaction),
                     desc = behaviorSummary(),
                     showHairline = false,
                     onClick = navigateToInteraction,
@@ -155,18 +155,15 @@ fun SettingsPage(
             }
 
             item {
-                SectionHeading(text = stringResource(R.string.read_ink_settings_about))
+                SectionHeading(text = stringResource(R.string.about))
                 SelectableSettingGroupItem(
                     title = stringResource(R.string.troubleshooting),
                     desc = stringResource(R.string.troubleshooting_desc),
                     onClick = navigateToTroubleshooting,
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.read_ink_settings_about_app),
-                    desc = stringResource(
-                        R.string.read_ink_settings_about_app_desc,
-                        currentVersion.toString(),
-                    ),
+                    title = stringResource(R.string.tips_and_support),
+                    desc = stringResource(R.string.tips_and_support_desc),
                     showHairline = false,
                     onClick = navigateToTipsAndSupport,
                 )

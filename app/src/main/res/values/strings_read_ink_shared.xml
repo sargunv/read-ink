@@ -1,23 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Read Ink: strings of the shared UI layer (theme, shared components, E-ink display settings),
-     kept apart from upstream's strings.xml so upstream and Weblate changes merge cleanly. Until
-     they are translated, every language shows the English text. -->
+<!-- Read Ink: strings of the shared UI layer (theme, shared components, E-ink display settings) and
+     strings used on several pages, that upstream's strings.xml has no equivalent for. They are kept
+     apart from upstream's strings.xml so upstream and Weblate changes merge cleanly. Until they are
+     translated, every language shows the English text. Wherever upstream has a string with the
+     same meaning, the UI uses upstream's (translated) string instead of adding one here. -->
 <resources>
-    <!-- A setting that is turned off, as a value at a row's end. -->
-    <string name="read_ink_off">Off</string>
+    <!-- When the account last synced: the feeds home's status line ("Synced 10:40") and the
+         account page's sync interval row ("Synced Dec 10, 10:40"). -->
+    <string name="read_ink_synced">Synced %1$s</string>
+    <!-- The heading over the feed and group settings pages' "Clear articles" row, and over the
+         article list settings' row switches. -->
+    <string name="read_ink_articles">Articles</string>
+    <!-- The action of an error in place of content (the article list, the reader's full text). -->
+    <string name="read_ink_try_again">Try again</string>
+
     <!-- How many screens pass between full refreshes, as a value at a row's end. -->
     <plurals name="read_ink_screens">
         <item quantity="one">%d screen</item>
         <item quantity="other">%d screens</item>
     </plurals>
 
-    <!-- Feed and group settings pages, and the menu items that open them. -->
-    <string name="read_ink_feed_settings">Feed settings</string>
-    <string name="read_ink_group_settings">Group settings</string>
-
     <!-- The E-ink display settings page. -->
     <string name="read_ink_eink_display">E-ink display</string>
     <string name="read_ink_mode">Mode</string>
+    <!-- A heading over the panel refresh settings (not a feed sync, which is upstream's refresh). -->
     <string name="read_ink_refresh">Refresh</string>
     <string name="read_ink_experiments">Experiments</string>
 
@@ -44,6 +50,7 @@
     <string name="read_ink_clean_up_after_long_scrolls_desc">One full refresh after you scroll more than a screen. On by default in Speed mode only.</string>
     <string name="read_ink_full_refresh_every">Full refresh every</string>
     <string name="read_ink_full_refresh_every_desc">Counts the pages and articles you open</string>
+    <!-- Also an item in the article list's and the reader's menus. -->
     <string name="read_ink_refresh_screen">Refresh screen</string>
     <string name="read_ink_refresh_screen_desc">Clear ghosting now</string>
     <string name="read_ink_flash_new_popups">Flash new popups once</string>

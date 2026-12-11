@@ -40,7 +40,7 @@ fun DarkThemePage(
     val listState = rememberLazyListState()
 
     RYScaffold(
-        title = stringResource(R.string.read_ink_settings_theme),
+        title = stringResource(R.string.theme),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(

@@ -22,10 +22,10 @@ fun DeleteGroupDialog(
     if (groupOptionUiState.deleteDialogVisible) {
         ConfirmDialog(
             onDismissRequest = { groupOptionViewModel.hideDeleteDialog() },
-            title = stringResource(R.string.read_ink_feeds_delete_group_title, groupName),
-            text = stringResource(R.string.read_ink_feeds_delete_group_text),
-            dismissLabel = stringResource(R.string.read_ink_feeds_keep),
-            confirmLabel = stringResource(R.string.read_ink_feeds_delete_group),
+            title = stringResource(R.string.delete_group),
+            text = stringResource(R.string.delete_group_tips, groupName),
+            dismissLabel = stringResource(R.string.cancel),
+            confirmLabel = stringResource(R.string.delete_group),
             onConfirm = {
                 groupOptionViewModel.delete {
                     groupOptionViewModel.hideDeleteDialog()

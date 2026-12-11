@@ -295,7 +295,7 @@ private fun Element.isPullQuote(): Boolean =
  */
 @Composable
 private fun VideoSlot(onClick: () -> Unit) {
-    val description = stringResource(R.string.read_ink_reader_play_video)
+    val description = stringResource(R.string.touch_to_play_video)
     Box(
         modifier =
             Modifier.fillMaxWidth()

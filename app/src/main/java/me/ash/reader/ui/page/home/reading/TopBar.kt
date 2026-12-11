@@ -42,7 +42,7 @@ import dev.sargunv.ink.TopBar as InkTopBar
  * The reading page makes a tap elsewhere on the bar jump to the top of the article, through
  * [modifier], as upstream's bar does.
  *
- * @param destination the name of where back goes: the group or feed, or the filter ("All unread").
+ * @param destination the name of where back goes: the group or feed, or the filter ("Unread").
  * @param onPreviousArticle opens the article before this one in the list, or null when there is
  *   none.
  */
@@ -88,7 +88,7 @@ fun TopBar(
                 }
             },
             actions = {
-                val readingView = stringResource(R.string.read_ink_reader_reading_view)
+                val readingView = stringResource(R.string.reading_page)
                 IconButton(
                     onClick = onNavigateToStylePage,
                     modifier = Modifier.semantics { contentDescription = readingView },

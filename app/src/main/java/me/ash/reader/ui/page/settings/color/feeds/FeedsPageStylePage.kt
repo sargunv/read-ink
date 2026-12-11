@@ -39,7 +39,7 @@ fun FeedsPageStylePage(
     val listState = rememberLazyListState()
 
     RYScaffold(
-        title = stringResource(R.string.read_ink_settings_contents),
+        title = stringResource(R.string.feeds_page),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
@@ -70,13 +70,13 @@ fun LazyListScope.feedsListSettings(heading: (@Composable () -> Unit)? = null) {
 
         heading?.invoke()
         SettingsRow(
-            title = stringResource(R.string.read_ink_settings_expand_groups),
+            title = stringResource(R.string.always_expand),
             onClick = { (!groupListExpand).put(context, scope) },
             description = stringResource(R.string.read_ink_settings_expand_groups_desc),
             end = SettingsRowEnd.Switch(groupListExpand.value),
         )
         SettingsRow(
-            title = stringResource(R.string.read_ink_settings_feed_icons),
+            title = stringResource(R.string.feed_favicons),
             onClick = { (!feedIcon).put(context, scope) },
             description = stringResource(R.string.read_ink_settings_feed_icons_feeds_desc),
             end = SettingsRowEnd.Switch(feedIcon.value),

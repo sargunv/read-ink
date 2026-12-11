@@ -160,7 +160,7 @@ fun SubscribeDialogBox(
         title = {
             Text(
                 text = stringResource(
-                    if (creatingGroup) R.string.read_ink_feeds_new_group else R.string.subscribe
+                    if (creatingGroup) R.string.create_new_group else R.string.subscribe
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -174,7 +174,7 @@ fun SubscribeDialogBox(
                         onClick = { onCreateGroup(newGroupState.text.toString()) },
                         enabled = newGroupState.text.isNotBlank(),
                     ) {
-                        Text(stringResource(R.string.read_ink_feeds_create_group))
+                        Text(stringResource(R.string.confirm))
                     }
                 }
 
@@ -190,8 +190,8 @@ fun SubscribeDialogBox(
                     Button(onClick = onSearch, enabled = canSearch) {
                         Text(
                             stringResource(
-                                if (state is SubscribeState.Fetching) R.string.read_ink_feeds_finding
-                                else R.string.read_ink_feeds_find_feed
+                                if (state is SubscribeState.Fetching) R.string.searching
+                                else R.string.search
                             )
                         )
                     }
@@ -205,7 +205,7 @@ fun SubscribeDialogBox(
                     RYTextField2(
                         state = newGroupState,
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = stringResource(R.string.read_ink_feeds_group_name),
+                        placeholder = stringResource(R.string.name),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         onKeyboardAction = KeyboardActionHandler {
                             if (newGroupState.text.isNotBlank()) {
@@ -229,7 +229,7 @@ fun SubscribeDialogBox(
                         state = state.linkState,
                         modifier = Modifier.fillMaxWidth(),
                         readOnly = state is SubscribeState.Fetching,
-                        placeholder = stringResource(R.string.read_ink_feeds_subscribe_placeholder),
+                        placeholder = stringResource(R.string.feed_or_site_url),
                         help = stringResource(R.string.read_ink_feeds_subscribe_help),
                         errorMessage = (state as? SubscribeState.Idle)?.errorMessage.orEmpty(),
                         keyboardOptions = KeyboardOptions(
@@ -283,7 +283,7 @@ private fun TallestStep() {
             autoFocus = false,
         )
         Spacer(modifier = Modifier.height(ConfigureRowSpacing))
-        DialogRow(title = stringResource(R.string.read_ink_feeds_group), onClick = {}, end = DialogRowEnd.Value("Group"))
+        DialogRow(title = stringResource(R.string.add_to_group), onClick = {}, end = DialogRowEnd.Value("Group"))
     }
 }
 
@@ -292,7 +292,7 @@ private val ConfigureRowSpacing = 12.dp
 
 @Composable
 private fun ImportOpmlLink(onClick: () -> Unit) {
-    val link = stringResource(R.string.read_ink_feeds_import_opml_link)
+    val link = stringResource(R.string.import_from_opml)
     val sentence = stringResource(R.string.read_ink_feeds_import_opml_sentence, LinkPlaceholder)
     val text = remember(link, sentence) {
         buildAnnotatedString {
@@ -324,7 +324,7 @@ private fun ColumnScope.ConfigureStep(
     )
     Spacer(modifier = Modifier.height(ConfigureRowSpacing))
     DialogValueRow(
-        title = stringResource(R.string.read_ink_feeds_group),
+        title = stringResource(R.string.add_to_group),
         value = state.groups.firstOrNull { it.id == state.selectedGroupId }?.name.orEmpty(),
     ) { dismiss ->
         GroupChoiceMenuItems(

@@ -29,7 +29,7 @@ import me.ash.reader.ui.component.base.einkScrollCleanup
 import java.util.Locale
 
 /**
- * Appearance: the theme (Light, Dark or Follow system, in an anchored menu) and the app's
+ * Appearance: the theme (Light, Dark or Use device theme, in an anchored menu) and the app's
  * language, which opens [navigateToLanguages].
  *
  * E-ink panels show only grays and Paper's interface faces are fixed, so upstream's palettes,
@@ -53,7 +53,7 @@ fun ColorAndStylePage(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     RYScaffold(
-        title = stringResource(R.string.read_ink_settings_appearance),
+        title = stringResource(R.string.appearance),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
@@ -64,7 +64,7 @@ fun ColorAndStylePage(
         ) {
             item {
                 ChoiceMenuRow(
-                    title = stringResource(R.string.read_ink_settings_theme),
+                    title = stringResource(R.string.theme),
                     options = themeOptions().map { (theme, name) ->
                         RadioDialogOption(
                             text = name,
@@ -79,7 +79,7 @@ fun ColorAndStylePage(
             }
             item {
                 SettingsRow(
-                    title = stringResource(R.string.read_ink_settings_language),
+                    title = stringResource(R.string.languages),
                     onClick = navigateToLanguages,
                     description = languages.run {
                         if (this == LanguagesPreference.UseDeviceLanguages ||
@@ -102,13 +102,13 @@ fun ColorAndStylePage(
 }
 
 /**
- * The themes in Paper's order (Light, Dark, Follow system) with their names. Dark mode on e-ink is
- * a straight inversion, so upstream's AMOLED option is not offered.
+ * The themes in Paper's order (Light, Dark, Use device theme) with their names. Dark mode on
+ * e-ink is a straight inversion, so upstream's AMOLED option is not offered.
  */
 @Composable
 internal fun themeOptions(): List<Pair<DarkThemePreference, String>> =
     listOf(
         DarkThemePreference.OFF to stringResource(R.string.read_ink_settings_theme_light),
         DarkThemePreference.ON to stringResource(R.string.read_ink_settings_theme_dark),
-        DarkThemePreference.UseDeviceTheme to stringResource(R.string.read_ink_settings_theme_system),
+        DarkThemePreference.UseDeviceTheme to stringResource(R.string.use_device_theme),
     )

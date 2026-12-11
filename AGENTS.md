@@ -97,7 +97,11 @@ app-driven ones are the user's opt-ins on the E-ink display page
 Read Ink's own strings go in `res/values/strings_read_ink_*.xml`, one file per
 area (`strings_read_ink_shared.xml` for the shared layer), named with the
 `read_ink_` prefix (`:ink` reserves `ink_` for its own resources), never in
-upstream's `strings.xml`.
+upstream's `strings.xml`. Upstream's strings are translated on Weblate and ours
+are English only, so UI text uses an upstream string wherever one means the same
+thing, even with different wording from Paper's mockups (a menu item that opens
+a dialog uses upstream's label without an ellipsis). A `read_ink_` string is
+only for UI with no upstream equivalent, with a comment saying where it shows.
 
 ## Upstream merge conventions
 

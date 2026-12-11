@@ -1,5 +1,7 @@
 package me.ash.reader.ui.page.startup
 
+import android.text.Spanned
+import android.text.style.UnderlineSpan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,22 +85,23 @@ fun StartupPage(
                 style = InkTheme.type.entry,
             )
             Spacer(modifier = Modifier.height(16.dp))
-            val linkText = stringResource(R.string.read_ink_startup_terms_link)
-            val sentence = stringResource(R.string.read_ink_startup_terms_sentence, linkText)
+            // Upstream's sentence underlines the words that name the terms ("Browse the <u>terms of
+            // service and privacy policy</u>"); those words are the link, or all of it when a
+            // translation drops the markup.
+            val sentence = remember(context) { context.resources.getText(R.string.browse_tos_tips) }
             InlineLink(
                 text = buildAnnotatedString {
-                    val start = sentence.indexOf(linkText)
-                    if (start < 0) {
-                        withLink(LinkAnnotation.Clickable("terms") { tosVisible = true }) {
-                            append(sentence)
-                        }
-                    } else {
-                        append(sentence.substring(0, start))
-                        withLink(LinkAnnotation.Clickable("terms") { tosVisible = true }) {
-                            append(linkText)
-                        }
-                        append(sentence.substring(start + linkText.length))
+                    val underlined = (sentence as? Spanned)?.let { spanned ->
+                        spanned.getSpans(0, spanned.length, UnderlineSpan::class.java)
+                            .firstOrNull()
+                            ?.let { spanned.getSpanStart(it) to spanned.getSpanEnd(it) }
                     }
+                    val (start, end) = underlined ?: (0 to sentence.length)
+                    append(sentence.substring(0, start))
+                    withLink(LinkAnnotation.Clickable("terms") { tosVisible = true }) {
+                        append(sentence.substring(start, end))
+                    }
+                    append(sentence.substring(end))
                 },
                 style = InkTheme.type.entry,
             )
@@ -108,7 +111,7 @@ fun StartupPage(
                 horizontalArrangement = Arrangement.End,
             ) {
                 Button(onClick = onAgree) {
-                    Text(text = stringResource(R.string.read_ink_startup_continue))
+                    Text(text = stringResource(R.string.agree))
                 }
             }
             Spacer(modifier = Modifier.height(24.dp))

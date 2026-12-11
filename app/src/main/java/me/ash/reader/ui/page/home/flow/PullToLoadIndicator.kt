@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -21,7 +20,7 @@ import me.ash.reader.R
 
 /**
  * The end of the article list, which replaces upstream's pull-to-load gestures (a pull is motion,
- * and its indicator another redraw on e-ink): a "Mark all 61 as read" button while the list has
+ * and its indicator another redraw on e-ink): a "Mark all as read" button while the list has
  * unread articles, then a "Next: Long reads" row with a chevron that opens the next group or feed.
  *
  * Draws nothing when there is neither; see [hasArticleListEnd].
@@ -46,13 +45,7 @@ fun ArticleListEnd(
                 modifier = Modifier.padding(ArticleListEndDefaults.ButtonPadding),
                 kind = ButtonKind.Secondary,
             ) {
-                Text(
-                    pluralStringResource(
-                        R.plurals.read_ink_flow_mark_all_as_read,
-                        unreadCount,
-                        unreadCount,
-                    )
-                )
+                Text(stringResource(R.string.mark_all_as_read))
             }
         }
         if (nextName != null) {

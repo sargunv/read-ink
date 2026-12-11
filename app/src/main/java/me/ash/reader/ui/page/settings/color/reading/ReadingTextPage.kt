@@ -35,9 +35,9 @@ import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.component.base.einkScrollCleanup
 
 /**
- * The body text's finer settings: every alignment (the Reading view has only "Justify text"),
- * letter spacing, and the horizontal padding (Paper's 24 dp margins by default). Text size, line
- * spacing and "Bolder text" are on the Reading view.
+ * The body text's finer settings: every alignment (the Reading view has only "Justify"), letter
+ * spacing, and the horizontal padding (Paper's 24 dp margins by default). Font size, line spacing
+ * and "Bold" are on the Reading view.
  */
 @Composable
 fun ReadingTextPage(
