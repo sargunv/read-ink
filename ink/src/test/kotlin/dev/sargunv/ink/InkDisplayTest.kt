@@ -32,6 +32,25 @@ class InkDisplayTest {
   }
 
   @Test
+  fun aTransientIndexIsReadAgainUntilItEnds() {
+    val epd = FakeEpd().apply { fastModes = listOf(3, 3, 2) }
+    assertEquals(InkRefreshMode.Speed, runBlocking { display(epd).refreshMode() })
+    assertEquals(3, epd.calls.count { it == "getFastModeIndex" })
+  }
+
+  @Test
+  fun aTransientIndexThatOutlastsTheWaitGivesTheLastSettledMode() {
+    val epd = FakeEpd().apply { fastModes = listOf(2, 3) }
+    val display = display(epd)
+    assertEquals(InkRefreshMode.Speed, runBlocking { display.refreshMode() })
+    assertEquals(InkRefreshMode.Speed, runBlocking { display.refreshMode() })
+    assertEquals(
+      InkRefreshMode.Unknown,
+      runBlocking { display(FakeEpd().apply { fastModes = listOf(3) }).refreshMode() },
+    )
+  }
+
+  @Test
   fun theModeIsReadAgainEachTime() {
     val epd = FakeEpd().apply { fastModes = listOf(2, 0) }
     val display = display(epd)
