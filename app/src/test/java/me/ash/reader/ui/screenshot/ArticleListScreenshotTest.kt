@@ -8,7 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.paging.PagingData
 import androidx.paging.compose.collectAsLazyPagingItems
 import dev.sargunv.ink.InkTheme
@@ -43,6 +47,30 @@ class ArticleListScreenshotTest {
             ArticleListOf(sticky = true, state = remember { LazyListState(1, 120) })
         }
 
+    /**
+     * The next day's divider halfway into the pinned one, pushing it off: the pinned divider draws
+     * no band, so no hairline crosses the next divider's top padding.
+     */
+    @Test
+    fun stickyHeaderPushedOff() {
+        val state = LazyListState()
+        rule.capturePalmaScreen(
+            "app-article-list-sticky-push",
+            beforeCapture = {
+                waitForIdle()
+                runOnIdle {
+                    val visible = state.layoutInfo.visibleItemsInfo
+                    val first = visible.first { it.index == 0 }
+                    val next = visible.first { it.index == 5 }
+                    state.dispatchRawDelta((next.offset - first.size / 2).toFloat())
+                }
+            },
+        ) {
+            // Room below the list, so it can scroll the second divider up to the first.
+            ArticleListOf(sticky = true, state = state, endSpace = Palma.HEIGHT_PX.dp)
+        }
+    }
+
     @Test
     fun stickyHeaderAtTop() =
         rule.capturePalmaScreen("app-article-list-sticky-top") {
@@ -51,7 +79,7 @@ class ArticleListScreenshotTest {
 }
 
 @Composable
-private fun ArticleListOf(sticky: Boolean, state: LazyListState) {
+private fun ArticleListOf(sticky: Boolean, state: LazyListState, endSpace: Dp = 0.dp) {
     val pagingItems = remember { flowOf(PagingData.from(Items)) }.collectAsLazyPagingItems()
     LazyColumn(Modifier.fillMaxSize().background(InkTheme.colors.paper), state = state) {
         ArticleList(
@@ -62,6 +90,7 @@ private fun ArticleListOf(sticky: Boolean, state: LazyListState) {
             articleListTonalElevation = 0,
             listState = state,
         )
+        if (endSpace > 0.dp) item { Spacer(Modifier.height(endSpace)) }
     }
 }
 

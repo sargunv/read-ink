@@ -68,4 +68,4 @@ fun StickyHeader(
 }
 
 /** The paper below a pinned date divider, down to its hairline. */
-private val PinnedBand = 12.dp
+internal val PinnedBand = 12.dp

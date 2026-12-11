@@ -3,6 +3,7 @@ package me.ash.reader.ui.page.home.flow
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
@@ -48,6 +49,7 @@ fun LazyListScope.ArticleList(
     onOpenInBrowser: ((ArticleWithFeed) -> Unit)? = null,
 ) {
     val itemContent: @Composable (index: Int, item: ArticleFlowItem?) -> Unit = { index, item ->
+        val bandPx = with(LocalDensity.current) { PinnedBand.roundToPx() }
         when (item) {
             is ArticleFlowItem.Article -> {
                 val article = item.articleWithFeed.article
@@ -79,13 +81,7 @@ fun LazyListScope.ArticleList(
                     articleListTonalElevation = articleListTonalElevation,
                     isFirst = !item.showSpacer,
                     isSticky = isShowStickyHeader,
-                    // Rows scroll under it once the list's first row is past its own place.
-                    isPinned = {
-                        listState != null &&
-                            (listState.firstVisibleItemIndex > index ||
-                                listState.firstVisibleItemIndex == index &&
-                                listState.firstVisibleItemScrollOffset > 0)
-                    },
+                    isPinned = { listState != null && listState.isPinned(index.toListIndex(), bandPx) },
                 )
             }
 
@@ -122,6 +118,25 @@ fun LazyListScope.ArticleList(
             }
         }
     }
+}
+
+/**
+ * Whether rows are scrolling under the pinned date divider at [listIndex], so it draws its band of
+ * [bandPx] and hairline below it: once the list's first row is past the divider's own place, and
+ * not while the next day's divider is within the band, pushing this one off. The band is drawn
+ * outside the divider, over whatever is below it, so then it would draw its hairline across the
+ * next divider's top padding.
+ */
+private fun LazyListState.isPinned(listIndex: Int, bandPx: Int): Boolean {
+    val scrolledUnder = firstVisibleItemIndex > listIndex ||
+        firstVisibleItemIndex == listIndex && firstVisibleItemScrollOffset > 0
+    if (!scrolledUnder) return false
+    val visible = layoutInfo.visibleItemsInfo
+    val divider = visible.firstOrNull { it.index == listIndex } ?: return true
+    val next = visible.firstOrNull {
+        it.index > listIndex && it.contentType == CONTENT_TYPE_DATE_HEADER
+    } ?: return true
+    return next.offset >= divider.offset + divider.size + bandPx
 }
 
 private fun key(item: ArticleFlowItem): String {

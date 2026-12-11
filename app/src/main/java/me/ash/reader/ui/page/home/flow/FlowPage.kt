@@ -85,7 +85,7 @@ import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
  * index through [toListIndex] (and [toPagingIndex] the other way), so a header added later only
  * needs this count to change.
  */
-private const val HEADER_ITEM_COUNT = 0
+internal const val HEADER_ITEM_COUNT = 0
 private const val END_ITEM_KEY = "me.ash.reader.flow.end"
 private const val CONTENT_TYPE_END = 3
 
@@ -96,7 +96,7 @@ private const val CONTENT_TYPE_END = 3
 private const val LOADING_LINE_DELAY_MILLIS = 300L
 
 /** The [LazyColumn] index of the paging item at this index. */
-private fun Int.toListIndex(): Int = this + HEADER_ITEM_COUNT
+internal fun Int.toListIndex(): Int = this + HEADER_ITEM_COUNT
 
 /** The paging item index of this [LazyColumn] index; negative for a header item. */
 @Suppress("unused")
