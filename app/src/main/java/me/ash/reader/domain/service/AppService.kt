@@ -36,6 +36,10 @@ class AppService @Inject constructor(
         try {
             val response = networkDataSource.getReleaseLatest(context.getString(R.string.update_link))
             when {
+                // Read Ink: GitHub answers 404 while a repository has no release yet, so there is
+                // nothing newer to offer.
+                response.code() == 404 -> return@withContext false
+
                 response.code() == 403 -> {
                     withContext(mainDispatcher) {
                         if (showToast) context.showToast(context.getString(R.string.rate_limit))
