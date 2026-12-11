@@ -348,10 +348,13 @@ I SDM : update_to_display[1/0] -- marker[15098] waveform_mode = 4, update_mode =
 - `Rect` is `x y w h` in the panel's native landscape space, 1648x824 on the
   Palma. The portrait UI rect is `x' = 824 - (y + h)`, `y' = x`, `w' = h`,
   `h' = w` (checked with Calculator keys and corner rects).
-- `flags`: `20` an app's `applyGCOnce`, `1000` a system GC (scroll end, Home)
-  and also every night-mode partial (waveform 15; `0x1000` is
-  `EINK_REAGL_MODE_REAGLD` in `ViewUpdateHelper`), `2000` app-scope A2 (Speed),
-  `400000` seen while the IME is up.
+- `flags`: `1000` a GC in HD, whether the system's (scroll end, Home) or an
+  app's `applyGCOnce`, and also every night-mode partial (waveform 15; `0x1000`
+  is `EINK_REAGL_MODE_REAGLD` in `ViewUpdateHelper`); `20` an app's
+  `applyGCOnce` in the pre-Paper traces, taken in Speed; `2000` app-scope A2
+  (Speed); `400000` seen while the IME is up. In HD the flags cannot tell an
+  app's GC from the system's: ink's is the one that follows an `InkEpd`
+  `applyGCOnce -> ok` line (Palma, Dec 2026: 30 ms after it).
 
 `adb logcat -v epoch -s SDM InkEpd OnyxPowerManager` around one interaction,
 with the interaction driven from the host and the host-to-device clock offset

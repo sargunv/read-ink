@@ -37,8 +37,9 @@ public class InkSpace internal constructor() {
   public val rowGap: Dp = 12.dp
 
   /**
-   * 16 dp from a toast to the screen's sides and bottom. A dialog sits on the rule extent instead
-   * ([ruleInset] from the sides), so its border covers the ends of the page's hairlines.
+   * 16 dp from a toast to the bottom of the screen (or of a bottom bar). At the sides, dialogs and
+   * toasts sit on the rule extent instead ([ruleInset]), so their borders cover the ends of the
+   * page's hairlines.
    */
   public val popupMargin: Dp = 16.dp
 

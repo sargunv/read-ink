@@ -754,7 +754,14 @@ Where the `:ink` code differs from the text above, and why:
   16 dp of 4.11), so its 2 px border covers the ends of every page hairline it
   crosses; at 16 dp the hairlines poked 4 dp out on both sides. It is centred in
   the space the status bar and keyboard leave, then snapped up to a row
-  boundary. Toasts keep the 16 dp margin.
+  boundary. Toasts are on the rule extent at the sides too, for the same reason,
+  and keep 16 dp at the bottom (above a bottom bar while one shows). A dialog
+  snapped to the boundary right under the top bar's or the tabs' rule puts its
+  top border on the rule: side by side, the two 2 px lines read as one 4 px
+  slab.
+- A group row's long-press block starts on the rule extent, not at the name's
+  indent minus 12 dp (4.6): it takes in the fold chevron, so the whole row reads
+  as one selected shape. Feed rows start at the indent as specified.
 - A menu's minimum width depends on its anchor, as the mockups draw them: 256 dp
   for the overflow and long-press menus (a long-press menu then reads as one
   shape with its inverted row), 240 dp for a value menu. Longer items grow it to
