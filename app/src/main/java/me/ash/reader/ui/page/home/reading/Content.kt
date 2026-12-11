@@ -79,6 +79,9 @@ private val HeadSpacing = 24.dp
  *   footer. Once a scroll settles, the WebView renderer covers the line the footer would cut with
  *   paper, so the page ends on a whole line (Paper 4.13), in one update. The native renderer does
  *   not yet do this.
+ * @param pageTopInset how far below the top of the page the text is visible: the height of what is
+ *   drawn over the page's top, such as the status bar's strip. A line or image that starts above it
+ *   can never be shown whole, so the page end does not hide it.
  */
 @Composable
 fun Content(
@@ -97,6 +100,7 @@ fun Content(
     onImageClick: ((imgUrl: String, altText: String) -> Unit)? = null,
     onPageTap: ((xFraction: Float) -> Unit)? = null,
     pageEndInset: Dp = 0.dp,
+    pageTopInset: Dp = 0.dp,
     bodyState: (@Composable () -> Unit)? = null,
     onBodyDrawn: () -> Unit = {},
     endOfArticle: @Composable () -> Unit = {},
@@ -143,11 +147,12 @@ fun Content(
                 var webViewBounds by remember { mutableStateOf(Rect.Zero) }
                 var viewportHeight by remember { mutableIntStateOf(0) }
                 val pageEndInsetPx = with(LocalDensity.current) { pageEndInset.toPx() }
+                val pageTopInsetPx = with(LocalDensity.current) { pageTopInset.toPx() }
                 val paper = InkTheme.colors.paper
                 // Where the paper cover over the line the footer would cut starts, in the page's
                 // coordinates; null while scrolling or when no line is cut.
                 var coverTop by remember { mutableStateOf<Float?>(null) }
-                LaunchedEffect(pageEnd, pageEndInsetPx, isLoading) {
+                LaunchedEffect(pageEnd, pageEndInsetPx, pageTopInsetPx, isLoading) {
                     if (pageEndInsetPx <= 0f || isLoading) return@LaunchedEffect
                     snapshotFlow {
                         if (scrollState.isScrollInProgress) null
@@ -161,13 +166,15 @@ fun Content(
                         val footerTop = height - pageEndInsetPx
                         val webViewTop = bounds.top - scroll
                         val limit = footerTop - webViewTop
+                        // The visible page runs from under the strip at the top to the footer.
+                        val visibleTop = pageTopInsetPx - webViewTop
                         coverTop =
                             if (bounds.height <= 0f || limit <= 0f || limit >= bounds.height) {
                                 null
                             } else {
-                                pageEnd.pageEnd(limit, -webViewTop)
+                                pageEnd.pageEnd(limit, visibleTop)
                                     ?.let { webViewTop + it }
-                                    ?.takeIf { it in 0f..<footerTop }
+                                    ?.takeIf { it in pageTopInsetPx..<footerTop }
                             }
                     }
                 }

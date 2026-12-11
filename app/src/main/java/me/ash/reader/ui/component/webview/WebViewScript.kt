@@ -88,11 +88,11 @@ document.addEventListener("click", function(event) {
 
 // Read Ink: where the page should end so that it ends on a whole line above the reader's footer
 // (Paper 4.13), in CSS px from the top of the page, given the footer's top [limit] and the top of
-// the screen [top]: the bottom of the last line of text (or image) that ends above the limit, plus
-// a little room for descenders, but never into a line the limit cuts. A cut element that starts
-// above the screen, or that is taller than the screen, can never be shown whole, so it is not
-// hidden. The limit itself when it cuts nothing; -1 while the page's fonts are still loading, as
-// lines move when they arrive.
+// the visible page [top] (below the status bar's strip): the bottom of the last line of text (or
+// image) that ends above the limit, plus a little room for descenders, but never into a line the
+// limit cuts. A cut element that starts above the visible page, or that is taller than it, can
+// never be shown whole, so it is not hidden. The limit itself when it cuts nothing; -1 while the
+// page's fonts are still loading, as lines move when they arrive.
 function inkPageEnd(limit, top) {
     if (document.fonts && document.fonts.status !== "loaded") return -1;
     var last = 0;

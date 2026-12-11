@@ -260,6 +260,8 @@ fun ReadingPage(
                             onPageTap = onPageTap,
                             onBodyDrawn = { articleId?.let(onArticleDrawn) },
                             pageEndInset = pageEndInset,
+                            pageTopInset = WindowInsets.statusBars.asPaddingValues()
+                                .calculateTopPadding(),
                             bodyState = bodyState(
                                 content = content,
                                 onRetry = viewModel::renderFullContent,
