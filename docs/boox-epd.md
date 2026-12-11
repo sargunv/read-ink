@@ -446,6 +446,36 @@ and toast in a window exactly the size of its border box (Paper section 7), so a
 change inside a dialog should now log the dialog's own box, as a stock dialog's
 does. Re-trace with `adb logcat -s SDM` to confirm on the panel.
 
+### Page turns
+
+Read Ink turns pages in its lists instead of scrolling (Paper 4.18): a turn is
+one jump, never an animated scroll. Traced on the Palma in HD with
+`adb logcat -s SDM`, on an article list, Dec 2026:
+
+| Turn                            | Panel                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Volume down / up                | one W255 partial (`waveform_mode = 255, update_mode = 0`)                                        |
+| Page Down / Page Up             | one W255 partial                                                                                 |
+| Horizontal swipe                | W255 partials only (3 for a slow test swipe, see below)                                          |
+| Vertical swipe (the list fixed) | 2 A2 frames (`waveform_mode = 4`), a GC (`update_mode = 1`) 1.1 s after the lift, a W255 partial |
+
+The vertical swipe's A2 and GC come from the framework, not from Read Ink:
+Onyx's scroll handling for non-Onyx apps reacts to a vertical drag past the
+touch slop with a transient fast mode, and clears it with a GC after the finger
+lifts, whether or not anything scrolled. Horizontal drags, keys and taps do not
+trigger it. An app cannot opt a window out of it (that we know of), so a
+vertical swipe turn flashes once; the volume keys and horizontal swipes do not.
+
+The slow test swipe pressed the row under the finger before it passed the touch
+slop (a press shows after Compose's 100 ms tap timeout inside a scrolling list),
+so it drew the row inverted, the turn, and the row released. A quick finger
+swipe passes the slop sooner.
+
+Android eats the first Page Down or Page Up after a touch to leave touch mode
+(`ViewRootImpl`'s `checkForLeavingTouchModeAndConsume`, before any view sees the
+key); it drew one partial update and turned nothing. The volume keys are not
+navigation keys and always reach the app.
+
 ## Compose implications
 
 Compose renders an entire window into one `AndroidComposeView`. Onyx's
@@ -471,6 +501,10 @@ The policy ink follows, grounded in the traces above:
   scroll of more than a screen (`Modifier.cleanUpAfterLongScroll`). It defaults
   off in every other mode; a user who turns it on gets it in every mode
   (`LongScrollCleanup.Always`).
+- **Page turns** (Paper 4.18): one jump (`scrollToItem`, `scrollTo`), drawn as
+  one partial update, with no refresh of ink's own. "Full refresh every N
+  screens" counts turns as screens. A vertical swipe still gets the system's A2
+  and GC ([Page turns](#page-turns)).
 - **Switches, radios, text entry, pressed states:** nothing.
 - **Dark theme:** panel night mode on, without a clear, while a window drawn in
   Paper's dark theme is in a resumed activity; off on pause, on turning light,

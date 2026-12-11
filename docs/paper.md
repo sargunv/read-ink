@@ -537,6 +537,82 @@ heights: at large font scales they grow.
   `browser` mirror; counts and row ends move to the left edge; menus anchor to
   the left; the dialog foot reverses (primary still at the end).
 
+### 4.18 Pages
+
+Most e-ink products page instead of scrolling: Kindle's and Kobo's books, and
+the lists of Boox's own Library, turn one screen at a time. Every frame a scroll
+draws is a panel update, and on e-ink each leaves a ghost, so a screen that
+jumps once reads better than one that slides. Paper pages by default, lists and
+the reader alike; continuous scrolling is a setting (below).
+
+**A page is a whole screen of whole rows.**
+
+- The next page starts at the first row that was not fully visible; the previous
+  page ends at the row just above the current first row. No row is ever cut at
+  the top or bottom of a page. A row is anything a popup's edge may not cut
+  either (4.11's row boundaries): list rows, section heads, date dividers, the
+  slider row. Space between rows (a section head's padding) is never a row of
+  its own.
+- A row taller than the page is the one exception: it is shown a page at a time,
+  so nothing is ever out of reach and no gesture is ever stuck.
+- The last page starts on a row like every other, with paper below its last row,
+  as the last page of a chapter does; it does not pull earlier rows back to fill
+  the screen. Padding at the end of a list (up to 24 dp, with no row in it)
+  never makes a page of its own.
+- Pages are counted from the top: page 1 starts at the first row, and each page
+  starts where the one before it ended. Turning back and forth lands on the same
+  pages, so "3 of 7" always shows the same rows.
+
+**Turning.** There is no animation and no drag-follow: a turn is one jump, drawn
+as one partial update of the content area (section 7).
+
+- **Swipe** up or left for the next page, down or right for the previous one
+  (mirrored in right-to-left layouts), one page per gesture however long or fast
+  it is. The list does not move under the finger; nothing flings.
+- **Volume keys**: volume down for the next page, volume up for the previous
+  one, as Boox's Reader does by default. On by default ("Turn pages with volume
+  keys"); turned off, the keys change the volume again.
+- **Page Down / Page Up** on a keyboard or a page-turner remote, always.
+- In the reader, a tap in the left third turns back and a tap in the right third
+  turns forward, Kindle's zones (mirrored in right-to-left layouts); the middle
+  third still summons the chrome (4.13). Taps on links and images go to them,
+  not to the zones.
+- Keys go to the page in front: the screen on top of the back stack, or, in two
+  panes, the pane touched last. Taps on rows, long-presses and buttons work
+  exactly as on a scrolling page; a swipe that starts on a row turns the page
+  and does not press it.
+- At the first or last page a turn back or forward does nothing and draws
+  nothing.
+
+**The page footer.** Lists show where they are in a quiet footer at the foot of
+the page: "2 of 7", Sans 13 (`tool`) in `ink2`, centred on a 36 dp strip of
+paper above the navigation bar, like the folio in Boox's Library and Kindle's
+"Page 2 of 7". No arrows, no rule, no box. The count is honest: until every row
+of a list has been measured (a list that loads as it goes, such as an article
+list before its end, cannot be), it shows the page alone, "2", and never a
+guessed total. A list that fits on one page keeps the empty strip, so nothing
+moves when it grows. The reader keeps its own footer (4.13), whose notes
+describe the article rather than the page count.
+
+**The reader.** Each page ends on a whole line above the footer (the whole-line
+page end the WebView renderer already sets with `inkPageEnd`), and the next page
+starts with the line after it. Head, paragraphs, quotes and code break between
+lines, never through one. An image taller than a page is scaled down to fit one
+page with its caption; one that cannot be (a very tall infographic) is shown a
+page at a time, as a tall row is. Both renderers, the default WebView one and
+the native one, page the same way.
+
+**Settings.** On the E-ink display page, in a "Pages" section above "Refresh":
+
+- "Turn pages instead of scrolling", a switch, on by default. Off, lists and the
+  reader scroll continuously as before, with no footer count; the volume keys
+  and Page Down / Page Up then move one screen at a time, snapped to rows the
+  same way.
+- "Turn pages with volume keys", a switch, on by default.
+
+"Clean up after long scrolls" only applies to continuous scrolling, so it is
+shown disabled, with that reason, while pages are on.
+
 ---
 
 ## 5. Icons
@@ -624,20 +700,21 @@ the HAL's default waveform, no full refresh for any navigation, dialog, menu,
 switch, tab, typing or launch). Paper's rules make that default look good: few
 pixels change, in clean rectangles, between black and white.
 
-| Event                                                                                                     | What draws                                                                                             | Refresh policy                                                                                                                                                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Press                                                                                                     | The target's rectangle inverts; if it navigates, it stays inverted until the destination's first frame | Nothing extra.                                                                                                                                                                                                                                                                                  |
-| Switch, check, slider                                                                                     | The control's own rectangle (and the row while pressed)                                                | Nothing extra.                                                                                                                                                                                                                                                                                  |
-| Tab change                                                                                                | The two tab labels and underline, and the list, in one frame once data is ready                        | Nothing extra.                                                                                                                                                                                                                                                                                  |
-| Navigation                                                                                                | The content area and the bar's title and status                                                        | No `applyGCOnce`, no forced redraw. Remove `FullRefreshEffect` from the back-stack, filter, theme, article-open, top-bar-tap and subscribe paths. Ghosts are left to the system and to the opt-in counter below.                                                                                |
-| Reader chrome                                                                                             | The two bars' rectangles, drawn over the page                                                          | Summon and dismiss are one update each; the page under them does not redraw.                                                                                                                                                                                                                    |
-| Menu                                                                                                      | One window exactly the size of the menu's border box                                                   | No enter or exit animation (drop `AnimatedDropdownMenu`'s ~10 frames), no dim, no GC. Dismiss redraws exactly that rectangle.                                                                                                                                                                   |
-| Dialog                                                                                                    | One window exactly the size of the dialog                                                              | Same as menus. Multi-step dialogs change content inside the same box: it may grow once downward (one update of the new box); it never shrinks, moves or stacks.                                                                                                                                 |
-| Toast                                                                                                     | One window at the bottom                                                                               | Appears and leaves in one update each.                                                                                                                                                                                                                                                          |
-| Counts, status, sync                                                                                      | The count and the status line                                                                          | At most one update a second.                                                                                                                                                                                                                                                                    |
-| Scrolling                                                                                                 | Content area                                                                                           | In HD the system already draws A2 during the drag and GC16 after. In app-scope Speed (`ViewUpdateHelper.getFastModeIndex() == 2`), "Clean up after long scrolls" defaults on: one full refresh once the panel is idle after a scroll of more than a screen. Off by default in every other mode. |
-| "Refresh screen" (overflow menu, E-ink display settings) and "Full refresh every N screens" (default off) | Whole screen                                                                                           | Only after the new content has drawn: `awaitUpdateFinished`, then `applyGCOnce` and invalidate.                                                                                                                                                                                                 |
-| Experiment: "Flash new popups once" (default off)                                                         | The popup's window only                                                                                | One GC limited to that rect after its first frame, like Kindle's menus. Ship on in Speed only if it clears ghosts in under ~300 ms.                                                                                                                                                             |
+| Event                                                                                                     | What draws                                                                                             | Refresh policy                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Press                                                                                                     | The target's rectangle inverts; if it navigates, it stays inverted until the destination's first frame | Nothing extra.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Switch, check, slider                                                                                     | The control's own rectangle (and the row while pressed)                                                | Nothing extra.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Tab change                                                                                                | The two tab labels and underline, and the list, in one frame once data is ready                        | Nothing extra.                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Navigation                                                                                                | The content area and the bar's title and status                                                        | No `applyGCOnce`, no forced redraw. Remove `FullRefreshEffect` from the back-stack, filter, theme, article-open, top-bar-tap and subscribe paths. Ghosts are left to the system and to the opt-in counter below.                                                                                                                                                                                                                                                                  |
+| Reader chrome                                                                                             | The two bars' rectangles, drawn over the page                                                          | Summon and dismiss are one update each; the page under them does not redraw.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Menu                                                                                                      | One window exactly the size of the menu's border box                                                   | No enter or exit animation (drop `AnimatedDropdownMenu`'s ~10 frames), no dim, no GC. Dismiss redraws exactly that rectangle.                                                                                                                                                                                                                                                                                                                                                     |
+| Dialog                                                                                                    | One window exactly the size of the dialog                                                              | Same as menus. Multi-step dialogs change content inside the same box: it may grow once downward (one update of the new box); it never shrinks, moves or stacks.                                                                                                                                                                                                                                                                                                                   |
+| Toast                                                                                                     | One window at the bottom                                                                               | Appears and leaves in one update each.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Counts, status, sync                                                                                      | The count and the status line                                                                          | At most one update a second.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Scrolling (continuous mode)                                                                               | Content area                                                                                           | In HD the system already draws A2 during the drag and GC16 after. In app-scope Speed (`ViewUpdateHelper.getFastModeIndex() == 2`), "Clean up after long scrolls" defaults on: one full refresh once the panel is idle after a scroll of more than a screen. Off by default in every other mode.                                                                                                                                                                                   |
+| Page turn (4.18)                                                                                          | Content area, and the footer's count                                                                   | One jump (`scrollToItem` / `scrollTo`, never an animated scroll), so the panel gets one partial update and no intermediate frames. No full refresh of the app's own; "Full refresh every N screens" counts each turn as a screen, as Boox's Reader counts pages for its GC every N pages. A vertical swipe still sets off the system's scroll handling (A2 while the finger moves, a GC after), which an app cannot opt out of; a horizontal swipe, a key or a tap zone does not. |
+| "Refresh screen" (overflow menu, E-ink display settings) and "Full refresh every N screens" (default off) | Whole screen                                                                                           | Only after the new content has drawn: `awaitUpdateFinished`, then `applyGCOnce` and invalidate.                                                                                                                                                                                                                                                                                                                                                                                   |
+| Experiment: "Flash new popups once" (default off)                                                         | The popup's window only                                                                                | One GC limited to that rect after its first frame, like Kindle's menus. Ship on in Speed only if it clears ghosts in under ~300 ms.                                                                                                                                                                                                                                                                                                                                               |
 
 **Popup windows.** Revision 3 drew dialogs in a full-width paper band snapped to
 row edges, and menus with an 8 dp paper halo. Both are gone: the band blanked
@@ -829,6 +906,49 @@ Where the `:ink` code differs from the text above, and why:
   `ViewUpdateHelper.refreshScreen` once the popup is on the panel and at rest,
   not with `applyGCOnce`, which flashed the whole screen before the popup drew
   (see [boox-epd.md](boox-epd.md#compose-implications)).
+- Pages (4.18) are `rememberPagedState` with `Modifier.paged` (a `LazyColumn`)
+  or `Modifier.pagedVerticalScroll` (a `Column`), and `PageFooter`. Rows are the
+  `rowBoundary` elements; in a lazy list an item with no row inside is one row.
+  To count pages a lazy list measures every item once, between two frames, by
+  scrolling itself from its top to its end and back with `dispatchRawDelta`;
+  nothing is drawn meanwhile. The article list counts only once its last page of
+  articles has loaded (until then it shows "3" alone), since measuring it all
+  would load it all.
+- A page draws nothing below its last whole row, so the top of the next page's
+  first row never shows at its foot (the space reads as the paper under a short
+  page). A section heading or date divider never ends a page while a row follows
+  it: it starts the next page with its first row, as a book keeps a heading with
+  its text.
+- The last page is drawn shifted up past the end of the list's scroll range (a
+  `graphicsLayer` translation, clipped to the list), so it starts on a row
+  without pulling earlier rows back. A list left between two page starts (a
+  position restored from scrolling, rows changed above it) moves to the start of
+  the page it is on once it settles.
+- Swipes are taken before the list's own scrolling and its rows' clicks see
+  them, once past the touch slop, so nothing scrolls or flings and a swipe that
+  starts on a row does not press it. A finger held still past the long-press
+  timeout is left to the row's long press. The mouse wheel turns a page per
+  notch.
+- Keys are caught with `ViewCompat.addOnUnhandledKeyEventListener` on ink's
+  window, after the focused view (a text field keeps its Page Down) and before
+  the activity's volume handling, and go to the paged list attached or touched
+  last. A held key turns one page. Android eats the first Page Down or Page Up
+  after a touch to leave touch mode (`ViewRootImpl`, before any view sees it),
+  so on a keyboard the first press after a tap does nothing; the volume keys are
+  not navigation keys and always turn.
+- While a list is paged it takes the navigation bar's inset away from its
+  content (the footer keeps clear of the bar instead), so a list's trailing
+  navigation-bar spacer is not a page of its own. The footer's empty strip shows
+  on every paged list, one page or more.
+- Upstream's "Sticky publication date header" does not pin while pages are on: a
+  pinned divider would cover the first row of every page.
+- "Full refresh every N screens" counts page turns as screens (each window
+  counts its turns in `LocalPageTurns`).
+- A vertical swipe still gets Onyx's scroll handling: the framework sees a
+  vertical drag, draws it in A2 and asks for a GC on lift, though the list never
+  moves (Palma, HD: two A2 frames, then a full GC 1.1 s later). Horizontal
+  swipes, the volume keys and Page Down / Page Up turn in one W255 partial
+  update. See [boox-epd.md](boox-epd.md#page-turns).
 
 ---
 
