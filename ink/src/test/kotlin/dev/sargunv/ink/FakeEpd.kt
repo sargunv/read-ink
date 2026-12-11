@@ -17,8 +17,9 @@ internal class FakeEpd : Epd {
   val regions: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
 
   override fun refreshRegion(left: Int, top: Int, width: Int, height: Int, reason: String) {
-    calls += "refreshScreen"
+    // The region first: a test that sees the call in another thread then finds its region.
     regions += "[$left,$top ${width}x$height]"
+    calls += "refreshScreen"
   }
 
   override fun setRegal(enabled: Boolean, reason: String) {
