@@ -474,7 +474,14 @@ fun FlowPage(
                         onShare = onShare,
                         onOpenInBrowser = onOpenInBrowser,
                     )
-                    item(key = END_ITEM_KEY, contentType = CONTENT_TYPE_END) {
+                    // Unkeyed while the list is empty: LazyColumn keeps its first visible keyed
+                    // item in place, so a keyed end item would hold the list at the end when the
+                    // first page of articles is inserted before it. Upstream's title item was a
+                    // stable item 0 that prevented this.
+                    item(
+                        key = if (pagingItems.itemCount > 0) END_ITEM_KEY else null,
+                        contentType = CONTENT_TYPE_END,
+                    ) {
                         val refresh = pagingItems.loadState.refresh
                         when {
                             pagingItems.itemCount > 0 && isEndReached ->
