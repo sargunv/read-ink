@@ -54,7 +54,8 @@ public object ToolbarDefaults {
  * ([InkSize.toolbar]) under a 2 px rule ([InkStroke.rulePx] in [InkColors.rule]). No dividers, no
  * cells; nothing in it animates.
  *
- * In a reader it is the bottom half of the summoned chrome ([ReaderChrome]).
+ * In a reader it is the bottom half of the summoned chrome ([ReaderChrome]). Toasts show above it
+ * while it is on screen ([toastClearance]).
  *
  * @param modifier the [Modifier] for this toolbar.
  * @param windowInsets the insets the toolbar pads for; the paper extends under them.
@@ -70,6 +71,7 @@ public fun Toolbar(
   val stroke = InkTheme.stroke
   Row(
     modifier
+      .toastClearance()
       .fillMaxWidth()
       .background(colors.paper)
       .drawRule(BarRule.Top, stroke.rulePx, colors.rule)
@@ -201,7 +203,7 @@ private fun RowScope.ToolbarItemLayout(
  * figures.
  *
  * The status is a status, not a control: put actions in [start] and [end] (previous, next) or in
- * the [TopBar].
+ * the [TopBar]. Toasts show above it while it is on screen ([toastClearance]).
  *
  * @param modifier the [Modifier] for this bar.
  * @param start the [IconButton]s at the start, such as a previous arrow.
@@ -217,7 +219,7 @@ public fun BottomBar(
   end: @Composable RowScope.() -> Unit = {},
   windowInsets: WindowInsets = ToolbarDefaults.windowInsets,
 ) {
-  Box(modifier, contentAlignment = Alignment.Center) {
+  Box(modifier.toastClearance(), contentAlignment = Alignment.Center) {
     BarLayout(
       modifier = Modifier,
       height = InkTheme.size.topBar,

@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -124,10 +125,12 @@ public class ToastHostState {
 
 /**
  * Shows the toasts of [hostState]: each in its own window exactly the size of the toast,
- * [InkSpace.popupMargin] from the bottom and sides of the space the system bars and keyboard leave.
- * A toast appears in one update and leaves in one, after its duration (longer if accessibility
- * services ask for it), when its action is tapped, or when [ToastHostState.dismiss] is called. It
- * never takes focus or blocks the page: touches around it reach the page as usual.
+ * [InkSpace.popupMargin] above the bottom of the space the system bars and keyboard leave, or above
+ * a bottom bar ([toastClearance]) while one shows, and [InkSpace.ruleInset] from the sides, so its
+ * border covers the ends of the page's hairlines. A toast appears in one update and leaves in one,
+ * after its duration (longer if accessibility services ask for it), when its action is tapped, or
+ * when [ToastHostState.dismiss] is called. It never takes focus or blocks the page: touches around
+ * it reach the page as usual.
  *
  * Place one `ToastHost` per screen, anywhere in its composition; it takes no space.
  *
@@ -152,7 +155,17 @@ public fun ToastHost(hostState: ToastHostState, modifier: Modifier = Modifier) {
   }
   val density = LocalDensity.current
   val margin = InkTheme.space.popupMargin
-  val position = remember(density, margin) { BottomToastPosition(density, margin) }
+  val view = LocalView.current
+  val clearances = remember(view) { ToastClearances.of(view.context) }
+  val clearanceTop = clearances.top
+  val position =
+    remember(density, margin, clearanceTop, view) {
+      val clearTop = clearanceTop?.let { top ->
+        val origin = IntArray(2).also { view.rootView.getLocationOnScreen(it) }
+        top - origin[1]
+      }
+      BottomToastPosition(density, margin, clearTop)
+    }
   PopupWindow(
     positionProvider = position,
     properties = ToastWindow,
@@ -173,9 +186,10 @@ public fun ToastHost(hostState: ToastHostState, modifier: Modifier = Modifier) {
 
 /**
  * A toast drawn in place: a bordered strip with a [message] in [ToastDefaults.messageStyle] and an
- * optional text action at its end. It is as wide as its space less [InkSpace.popupMargin] on each
- * side, and at least [ToastDefaults.MinHeight] tall. [ToastHost] shows these in their own windows;
- * use this directly only for a custom host.
+ * optional text action at its end. It is as wide as its space less [InkSpace.ruleInset] on each
+ * side (at most [DialogDefaults.MaxWidth]), as a dialog is, so its border covers the ends of the
+ * page's hairlines and none pokes out past it; and at least [ToastDefaults.MinHeight] tall.
+ * [ToastHost] shows these in their own windows; use this directly only for a custom host.
  *
  * @param message what happened.
  * @param modifier the [Modifier] for the toast's border box.
@@ -193,7 +207,7 @@ public fun Toast(
   val stroke = InkTheme.stroke
   Row(
     modifier
-      .popupWidth(InkTheme.space.popupMargin, DialogDefaults.MaxWidth)
+      .popupWidth(InkTheme.space.ruleInset, DialogDefaults.MaxWidth)
       .borderPx(stroke.rulePx, colors.ink, colors.paper)
       .padding(stroke.rule)
       .pixelSnap(ToastDefaults.MinHeight - stroke.rule * 2)
@@ -208,9 +222,15 @@ public fun Toast(
   }
 }
 
-/** Places a toast [margin] above the bottom of the visible space, centred between its sides. */
-internal class BottomToastPosition(private val density: Density, private val margin: Dp) :
-  PopupPositionProvider {
+/**
+ * Places a toast [margin] above the bottom of the visible space, or above [clearTop] (a bottom
+ * bar's top edge in the window's pixels) when that is higher, centred between its sides.
+ */
+internal class BottomToastPosition(
+  private val density: Density,
+  private val margin: Dp,
+  private val clearTop: Int? = null,
+) : PopupPositionProvider {
   override fun calculatePosition(
     anchorBounds: IntRect,
     windowSize: IntSize,
@@ -218,9 +238,10 @@ internal class BottomToastPosition(private val density: Density, private val mar
     popupContentSize: IntSize,
   ): IntOffset {
     val marginPx = with(density) { margin.roundToPx() }
+    val bottom = minOf(windowSize.height, clearTop ?: Int.MAX_VALUE)
     return IntOffset(
       maxOf(0, (windowSize.width - popupContentSize.width) / 2),
-      maxOf(0, windowSize.height - marginPx - popupContentSize.height),
+      maxOf(0, bottom - marginPx - popupContentSize.height),
     )
   }
 }

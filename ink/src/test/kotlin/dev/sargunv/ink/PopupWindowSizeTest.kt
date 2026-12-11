@@ -15,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
@@ -226,13 +228,39 @@ class PopupWindowSizeTest {
     rule.waitForIdle()
     val host = popupHost(isPopup())
     assertWindowIsBox(host)
-    assertEquals(rootWidth() - 2 * 30, host.params.width)
+    // 12 dp (23 px) from each side, as a dialog, so its border covers the ends of page hairlines.
+    assertEquals(rootWidth() - 2 * 23, host.params.width)
     // A 48 dp (90 px) text action, 4 dp (8 px) of padding above and below it, and the border.
     assertEquals(90 + 2 * 8 + 2 * 2, host.params.height)
     assertEquals(rootHeight() - 30 - host.params.height, host.params.y)
     // A toast never takes focus or blocks the page.
     assertTrue(host.params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
     assertTrue(host.params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL != 0)
+  }
+
+  @Test
+  fun toastStaysAboveABottomBar() {
+    val toasts = ToastHostState()
+    var barTop = 0
+    setInkContent {
+      Box(Modifier.fillMaxSize()) {
+        Toolbar(
+          Modifier.align(androidx.compose.ui.Alignment.BottomCenter).onGloballyPositioned {
+            barTop = it.positionInWindow().y.toInt()
+          },
+        ) {
+          ToolbarItem(onClick = {}, icon = dev.sargunv.ink.icons.InkIcons.Star, label = "Star")
+        }
+        ToastHost(toasts, Modifier.testTag("box"))
+      }
+    }
+    toasts.show("Text to speech couldn't start")
+    rule.waitForIdle()
+    val host = popupHost(isPopup())
+    assertWindowIsBox(host)
+    assertTrue(barTop > 0)
+    // 16 dp (30 px) above the bar's top edge rather than the bottom of the screen.
+    assertEquals(barTop - 30 - host.params.height, host.params.y)
   }
 
   @Test
