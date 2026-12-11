@@ -89,8 +89,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+        // Read Ink: ask once per launch, not again each time the activity is recreated (a theme
+        // or configuration change) after the user has answered.
         if (
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            savedInstanceState == null &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 !NotificationManagerCompat.from(this).areNotificationsEnabled()
         ) {
             requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
