@@ -79,12 +79,35 @@ ${if (boldCharacters) "setBold(true);" else ""}
 
 // Read Ink: a tap on the page that is not on a link, an image or a video summons or dismisses the
 // reader's chrome, as on the native renderer.
+//
+// Chromium's touch adjustment moves a finger's tap onto a nearby link, so a tap on plain text just
+// beside a link arrives as a click on the link, at a point inside it. The touch itself is not
+// adjusted: a click is only left to the link (or image...) it targets when the finger was really
+// on it, and is otherwise taken as a tap on the page, at the finger's place.
+var INK_TAPPABLE = "a, img, .ink-video, pre, table";
+var inkTouch = null;
+document.addEventListener("touchstart", function(event) {
+    var touch = event.touches.length === 1 ? event.touches[0] : null;
+    inkTouch = touch ? { x: touch.clientX, y: touch.clientY } : null;
+}, { capture: true, passive: true });
 document.addEventListener("click", function(event) {
+    var x = inkTouch ? inkTouch.x : event.clientX;
+    var y = inkTouch ? inkTouch.y : event.clientY;
+    inkTouch = null;
     var target = event.target;
-    if (target && target.closest && target.closest("a, img, .ink-video, pre, table")) return;
+    var tappable = target && target.closest ? target.closest(INK_TAPPABLE) : null;
+    var under = document.elementFromPoint(x, y);
+    if (tappable && under && tappable.contains(under)) return;
+    if (tappable) {
+        // Adjusted onto it: do not follow the link or open the image.
+        event.preventDefault();
+        event.stopPropagation();
+        // The finger was on another link or image: leave it, rather than summon the chrome.
+        if (under && under.closest && under.closest(INK_TAPPABLE)) return;
+    }
     var width = Math.max(1, window.innerWidth);
-    window.${JavaScriptInterface.NAME}.onPageTap(event.clientX / width);
-});
+    window.${JavaScriptInterface.NAME}.onPageTap(x / width);
+}, true);
 
 // Read Ink: where the page should end so that it ends on a whole line above the reader's footer
 // (Paper 4.13), in CSS px from the top of the page, given the footer's top [limit] and the top of
