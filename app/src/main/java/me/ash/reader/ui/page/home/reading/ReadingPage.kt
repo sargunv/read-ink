@@ -115,7 +115,14 @@ fun ReadingPage(
     val hideToolbars = LocalReadingAutoHideToolbar.current.value
     val interfaceType = InkTheme.type
 
-    var isChromeSummoned by rememberSaveable { mutableStateOf(false) }
+    // The article the bars were summoned over. They stay across the Aa page and back, but every
+    // other article (and the same one opened again from the list) opens on the page alone.
+    var chromeSummonedFor by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(readerState.articleId) {
+        if (readerState.articleId == null) chromeSummonedFor = null
+    }
+    val isChromeSummoned =
+        readerState.articleId != null && chromeSummonedFor == readerState.articleId
     val isChromeVisible = !hideToolbars || isChromeSummoned
 
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
@@ -136,8 +143,9 @@ fun ReadingPage(
 
     val onPageTap: (Float) -> Unit = { xFraction ->
         when {
-            isChromeVisible -> if (hideToolbars) isChromeSummoned = false
-            ReaderChromeDefaults.isSummonTap(xFraction) -> isChromeSummoned = true
+            isChromeVisible -> if (hideToolbars) chromeSummonedFor = null
+            ReaderChromeDefaults.isSummonTap(xFraction) ->
+                chromeSummonedFor = readerState.articleId
         }
     }
 
