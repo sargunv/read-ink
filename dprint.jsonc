@@ -23,8 +23,6 @@
     "settings.gradle.kts",
     "gradle/libs.versions.toml",
     "gradle/wrapper/**",
-    "fastlane/**",
-    ".github/FUNDING.yml",
     ".github/ISSUE_TEMPLATE/**",
   ],
   "plugins": [

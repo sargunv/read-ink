@@ -168,7 +168,7 @@ fun SettingsPage(
                 )
                 SelectableSettingGroupItem(
                     title = stringResource(R.string.tips_and_support),
-                    desc = stringResource(R.string.tips_and_support_desc),
+                    desc = stringResource(R.string.read_ink_settings_about_desc),
                     showHairline = false,
                     onClick = navigateToTipsAndSupport,
                 )

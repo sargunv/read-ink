@@ -7,7 +7,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withContext
-import me.ash.reader.BuildConfig
 import me.ash.reader.R
 import me.ash.reader.domain.model.general.toVersion
 import me.ash.reader.infrastructure.di.IODispatcher
@@ -18,6 +17,7 @@ import me.ash.reader.infrastructure.net.downloadToFileWithProgress
 import me.ash.reader.infrastructure.preference.*
 import me.ash.reader.infrastructure.preference.NewVersionSizePreference.formatSize
 import me.ash.reader.ui.ext.getCurrentVersion
+import me.ash.reader.ui.ext.isReleaseVersion
 import me.ash.reader.ui.ext.getLatestApk
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.ext.skipVersionNumber
@@ -35,7 +35,7 @@ class AppService @Inject constructor(
 
     suspend fun checkUpdate(showToast: Boolean = true): Boolean? = withContext(ioDispatcher) {
         // Read Ink: dev and snapshot builds are newer than any release, so no release is an update.
-        if (BuildConfig.VERSION_NAME.firstOrNull()?.isDigit() != true) return@withContext false
+        if (!isReleaseVersion) return@withContext false
         try {
             val response = networkDataSource.getReleaseLatest(context.getString(R.string.update_link))
             when {

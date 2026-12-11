@@ -25,7 +25,6 @@ ink/                      e-ink design system (Android library, package dev.sarg
   src/main/kotlin/dev/sargunv/ink/            public theme and components
   src/main/kotlin/dev/sargunv/ink/internal/   EPD wrapper, window setup, indication
 docs/                     Read Ink design notes (boox-epd.md, paper.md)
-fastlane/                 upstream store metadata
 fdroid/                   fdroidserver config for the F-Droid repo on GitHub Pages
 fnox.toml                 release and F-Droid signing keys, age-encrypted
 gradle/libs.versions.toml dependency versions
@@ -66,10 +65,9 @@ follows it) and rebuilds the F-Droid repo from the `fdroid` APKs. Each push to
 `main` replaces the `snapshot` prerelease. The version name comes from the tag
 (`dev` locally) and the version code is the commit count.
 
-Upstream files (`app/`, root Gradle scripts, fastlane metadata) are excluded
-from dprint so upstream merges stay clean. Edits there follow upstream's
-existing style. `ink/` is ours and is formatted (ktfmt, Google style, 100
-columns).
+Upstream files (`app/`, root Gradle scripts) are excluded from dprint so
+upstream merges stay clean. Edits there follow upstream's existing style. `ink/`
+is ours and is formatted (ktfmt, Google style, 100 columns).
 
 ## Project invariants
 

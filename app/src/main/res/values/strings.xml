@@ -159,8 +159,8 @@
     <string name="github_link" translatable="false">https://github.com/sargunv/read-ink</string>
     <!-- Read Ink: kept so upstream call sites compile; Read Ink has no Telegram group. -->
     <string name="telegram_link" translatable="false">https://github.com/sargunv/read-ink</string>
-    <!-- Read Ink: upstream's getting-started guide, kept on purpose; it covers the account and
-         feed features Read Ink inherits, and Read Ink has no guide of its own. -->
+    <!-- Read Ink: unused. The About page has no help row; Read Ink's questions go to its own
+         issues, not upstream's. -->
     <string name="wiki_link" translatable="false">https://github.com/ReadYouApp/ReadYou/wiki/Getting-Started</string>
     <string name="update_link">https://api.github.com/repos/sargunv/read-ink/releases/latest</string>
     <string name="change_log">Changelog</string>

@@ -30,18 +30,13 @@
     <string name="read_ink_accounts_no_certificate">No client certificate found</string>
 
     <!-- About page (upstream's "Tips & support"): rows for the version, the license and the source,
-         and the descriptions of the help, sponsor and libraries rows. -->
+         and the description of the libraries row. -->
     <string name="read_ink_about_version">Version</string>
     <string name="read_ink_about_version_check_desc">%1$s. Tap to check for updates.</string>
     <string name="read_ink_about_license">License</string>
     <string name="read_ink_about_license_desc">GNU GPL 3.0</string>
     <string name="read_ink_about_source">Source code</string>
-    <string name="read_ink_about_help_desc">Getting started with Read You, which Read Ink is based on</string>
-    <string name="read_ink_about_sponsor_desc">Support the developers of Read You</string>
     <string name="read_ink_about_libraries_desc">The libraries Read Ink is built with</string>
-    <!-- The sponsor dialog's rows: each developer and their role (upstream hard-coded the names). -->
-    <string name="read_ink_about_sponsor_ash">Sponsor Ash, lead developer</string>
-    <string name="read_ink_about_sponsor_junkfood">Sponsor junkfood, maintainer</string>
 
     <!-- Troubleshooting page: the background sync jobs and the sync errors, which upstream listed
          under hard-coded English headings. -->

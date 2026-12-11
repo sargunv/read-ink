@@ -8,6 +8,9 @@
     <!-- Settings home: section headings (the others are upstream's "Feeds" and "About"). -->
     <string name="read_ink_settings_reading">Reading</string>
     <string name="read_ink_settings_device">Device</string>
+    <!-- Settings home: the description of upstream's "Tips & support" row, whose own names a
+         sponsor page Read Ink doesn't have. -->
+    <string name="read_ink_settings_about_desc">Version, source code, open source licenses</string>
 
     <!-- Settings home: each row's live description, which says what its page is set to. The
          fragments are lower case because they follow a comma. -->

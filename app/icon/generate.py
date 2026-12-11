@@ -12,8 +12,8 @@ a 24-unit grid, 1.5-unit black strokes, square caps. It writes:
   as vectors on the 108 dp adaptive canvas (the background is plain white, as
   e-ink launchers draw their icons: a black line on paper);
 - ic_launcher_pure, the bare 24 dp glyph;
-- the legacy mipmaps, the Play Store icon and the F-Droid (fastlane) icons as
-  PNGs, rendered with rsvg-convert.
+- the legacy mipmaps and the Play Store icon as PNGs, rendered with
+  rsvg-convert.
 
 Only the Python standard library and rsvg-convert are used.
 """
@@ -142,7 +142,6 @@ def main() -> None:
     for out in [
         ROOT / "app/src/main/ic_launcher-playstore.png",
         ROOT / "app/src/googlePlay/ic_launcher-playstore.png",
-        *ROOT.glob("fastlane/metadata/android/*/images/icon.png"),
     ]:
         render(512, "square", out)
 

@@ -8,9 +8,9 @@ body:
     attributes:
       label: Checklist
       options:
-        - label: I've already searched in [existing issues](https://github.com/ReadYouApp/ReadYou/issues?q=is%3Aissue+) and haven't found a similar problem reported.
+        - label: I've already searched in [existing issues](https://github.com/sargunv/read-ink/issues?q=is%3Aissue+) and haven't found a similar problem reported.
           required: true
-        - label: I'm using the [latest version](https://github.com/ReadYouApp/ReadYou/releases/latest) of the app
+        - label: I'm using the [latest version](https://github.com/sargunv/read-ink/releases/latest) of the app
         - label: This error caused the app to crash
         - label: This error is reproducible
 
@@ -22,6 +22,7 @@ body:
         - Feed Sync
         - Feed Management
         - User Interface
+        - E-ink display (refreshes, ghosting, page turns)
         - Others
     validations:
       required: true
@@ -30,6 +31,14 @@ body:
     id: version
     attributes:
       label: App version
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: "The device and its Android version, such as BOOX Palma, Android 11"
     validations:
       required: true
 

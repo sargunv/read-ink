@@ -10,10 +10,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -24,6 +20,7 @@ import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.pagedVerticalScroll
 import dev.sargunv.ink.rememberPagedState
+import me.ash.reader.BuildConfig
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.ui.component.base.BackIconButton
@@ -31,8 +28,8 @@ import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.ext.DataStoreKey
 import me.ash.reader.ui.ext.dataStore
-import me.ash.reader.ui.ext.getCurrentVersion
 import me.ash.reader.ui.ext.isGitHub
+import me.ash.reader.ui.ext.isReleaseVersion
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.ext.put
 import me.ash.reader.ui.ext.showToast
@@ -50,8 +47,9 @@ fun TipsAndSupportPage(
     val context = LocalContext.current
     val resources = LocalResources.current
     val view = LocalView.current
-    val currentVersion = remember { context.getCurrentVersion().toString() }
-    var showSponsorDialog by remember { mutableStateOf(false) }
+    // Read Ink: the version name as built, so a snapshot shows which commit it is.
+    val currentVersion = BuildConfig.VERSION_NAME
+    val canCheckUpdate = isGitHub && isReleaseVersion
     val githubLink = stringResource(R.string.github_link)
 
     val openLink = { url: String ->
@@ -71,7 +69,7 @@ fun TipsAndSupportPage(
             SettingsRow(
                 title = stringResource(R.string.read_ink_about_version),
                 onClick =
-                    if (isGitHub) {
+                    if (canCheckUpdate) {
                         {
                             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                             view.playSoundEffect(SoundEffectConstants.CLICK)
@@ -93,7 +91,7 @@ fun TipsAndSupportPage(
                         null
                     },
                 description =
-                    if (isGitHub) {
+                    if (canCheckUpdate) {
                         stringResource(R.string.read_ink_about_version_check_desc, currentVersion)
                     } else {
                         currentVersion
@@ -111,22 +109,8 @@ fun TipsAndSupportPage(
                 description = githubLink.removePrefix("https://"),
                 end = SettingsRowEnd.Chevron,
             )
-            SettingsRow(
-                title = stringResource(R.string.help),
-                onClick = { openLink(resources.getString(R.string.wiki_link)) },
-                description = stringResource(R.string.read_ink_about_help_desc),
-                end = SettingsRowEnd.Chevron,
-            )
-            // Read Ink: no Telegram row; upstream's chat is for Read You.
-            SettingsRow(
-                title = stringResource(R.string.sponsor),
-                onClick = {
-                    view.playSoundEffect(SoundEffectConstants.CLICK)
-                    showSponsorDialog = true
-                },
-                description = stringResource(R.string.read_ink_about_sponsor_desc),
-                end = SettingsRowEnd.Chevron,
-            )
+            // Read Ink: no help, Telegram or sponsor rows. Upstream's guide, chat and sponsors are
+            // Read You's, and Read Ink's questions belong in its own issues, not upstream's.
             SettingsRow(
                 title = stringResource(R.string.open_source_licenses),
                 onClick = navigateToLicenseList,
@@ -139,7 +123,4 @@ fun TipsAndSupportPage(
     }
 
     UpdateDialog()
-    if (showSponsorDialog) {
-        SponsorDialog { showSponsorDialog = false }
-    }
 }

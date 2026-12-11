@@ -93,8 +93,9 @@ constructor(
         }
     }
 
+    // Read Ink: named for its type, as other accounts are, not for the app.
     private fun getDefaultAccount(): Account =
-        Account(type = AccountType.Local, name = context.getString(R.string.read_you))
+        Account(type = AccountType.Local, name = context.getString(R.string.local))
 
     private suspend fun addDefaultAccount(): Account = addAccount(getDefaultAccount())
 
