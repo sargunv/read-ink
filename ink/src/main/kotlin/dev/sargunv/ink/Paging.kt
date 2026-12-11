@@ -331,8 +331,27 @@ internal constructor(
     for (item in info.visibleItemsInfo) {
       val itemTop = item.offset - info.viewportStartOffset
       val itemBottom = itemTop + item.size
+      // A text's first or last line may reach a few pixels past its item (the font's padding):
+      // it is the item's line all the same, kept to the item.
       val inside =
-        rowRanges.filter { it.top >= itemTop && it.bottom <= itemBottom }.map { it.offset(top) }
+        rowRanges
+          .filter {
+            if (it.isLine) {
+              it.top < itemBottom &&
+                it.bottom > itemTop &&
+                it.top >= itemTop - LineOverhang &&
+                it.bottom <= itemBottom + LineOverhang
+            } else {
+              it.top >= itemTop && it.bottom <= itemBottom
+            }
+          }
+          .map {
+            it.copy(
+              top = it.top.coerceAtLeast(itemTop),
+              bottom = it.bottom.coerceAtMost(itemBottom),
+            )
+          }
+          .map { it.offset(top) }
       while (records.size <= item.index) records += null
       records[item.index] = ItemRecord(item.key, itemTop + top, item.size, inside)
     }
@@ -497,6 +516,7 @@ internal constructor(
         listState.isScrollInProgress,
         isPaged,
         countAllPages,
+        rows.version,
       )
     }
       .distinctUntilChanged()
@@ -525,7 +545,7 @@ internal constructor(
     val top = (scrollTop() ?: return) + shift
     val height = listState.layoutInfo.viewportSize.height
     val partition = math().partition(height, known = measuredEnd())
-    val start = partition.starts[partition.pageIndex(top)]
+    val start = partition.settledStart(top, atEnd = !listState.canScrollForward)
     if (start != top) scrollTo(start)
   }
 
@@ -537,6 +557,7 @@ internal constructor(
     val scrolling: Boolean,
     val paged: Boolean,
     val countAll: Boolean,
+    val linesVersion: Int,
   )
 
   /**
@@ -562,6 +583,9 @@ internal constructor(
      * enough that a float holds the distance scrolled to a fraction of a pixel.
      */
     const val SweepStep = 1e5f
+
+    /** How far past its item a row may reach and still be the item's (a text line's padding). */
+    const val LineOverhang = 16
   }
 }
 
@@ -618,8 +642,14 @@ internal constructor(
 
   override suspend fun observe() {
     snapshotFlow {
-      listOf(scrollState.value, scrollState.maxValue, layouts, scrollState.isScrollInProgress)
-        .plus(if (isPaged) 1 else 0)
+      listOf(
+        scrollState.value,
+        scrollState.maxValue,
+        layouts,
+        scrollState.isScrollInProgress,
+        if (isPaged) 1 else 0,
+        rows.version,
+      )
     }
       .distinctUntilChanged()
       .collectLatest {
@@ -634,7 +664,8 @@ internal constructor(
             val top = scrollState.value + shift
             if (math != null && viewport > 0) {
               val partition = math.partition(viewport)
-              val start = partition.starts[partition.pageIndex(top)]
+              val start =
+                partition.settledStart(top, atEnd = scrollState.value >= scrollState.maxValue)
               if (start != top) {
                 scrollState.scrollTo(start.coerceAtMost(scrollState.maxValue))
                 shift = (start - scrollState.value).coerceAtLeast(0)
@@ -735,6 +766,28 @@ public fun Modifier.pageTurnKeys(
  */
 public fun Modifier.pageSwipes(enabled: Boolean = true, onTurn: (PageDirection) -> Unit): Modifier =
   this then PageSwipesElement(enabled, onTurn)
+
+/**
+ * Marks the lines inside this element as rows of the paged list or column around it ([paged],
+ * [pagedVerticalScroll]), so a page may end between two of them but never through one: for running
+ * text that is not a Paper text component (a `WebView`'s article, a text laid out by hand). Paper's
+ * [InlineLink] marks its own lines. Outside a paged list it does nothing.
+ *
+ * Each line is `top until bottom` in this element's pixels, from its top edge. The element itself
+ * is not a row: between its lines, and above or below them, pages end only where a line or another
+ * row does. Pass the lines again when they move without the element changing size (the page
+ * restyled in place), so the list counts its pages again; null while they are not yet known.
+ *
+ * @param lines the lines' extents, in this element's pixels, or null while unknown.
+ */
+public fun Modifier.pageLines(lines: List<IntRange>?): Modifier = this then PageLinesElement(lines)
+
+/**
+ * [pageLines] with lines read only when a page is turned or counted, from a text layout the element
+ * keeps (a text node that has just been measured), so laying it out again costs nothing extra.
+ */
+internal fun Modifier.pageLinesOf(lines: () -> List<IntRange>?): Modifier =
+  this then PageLinesProviderElement(lines)
 
 /** Defaults for paged lists. */
 public object PagingDefaults {
@@ -951,5 +1004,76 @@ private class PageSwipesNode(var enabled: Boolean, var onTurn: (PageDirection) -
         )
       },
     )
+  }
+}
+
+private class PageLinesElement(val lines: List<IntRange>?) : ModifierNodeElement<PageLinesNode>() {
+  override fun create() = PageLinesNode { lines }.also { it.lines = lines }
+
+  override fun update(node: PageLinesNode) {
+    if (node.lines != lines) {
+      node.lines = lines
+      node.provider = { lines }
+      node.linesChanged()
+    }
+  }
+
+  override fun equals(other: Any?): Boolean = other is PageLinesElement && other.lines == lines
+
+  override fun hashCode(): Int = lines.hashCode()
+
+  override fun InspectorInfo.inspectableProperties() {
+    name = "pageLines"
+    properties["lines"] = lines
+  }
+}
+
+private class PageLinesProviderElement(val provider: () -> List<IntRange>?) :
+  ModifierNodeElement<PageLinesNode>() {
+  override fun create() = PageLinesNode(provider)
+
+  override fun update(node: PageLinesNode) {
+    node.provider = provider
+  }
+
+  override fun equals(other: Any?): Boolean =
+    other is PageLinesProviderElement && other.provider === provider
+
+  override fun hashCode(): Int = System.identityHashCode(provider)
+
+  override fun InspectorInfo.inspectableProperties() {
+    name = "pageLinesOf"
+  }
+}
+
+/** Registers an element's lines with the paged list around it once it has been placed. */
+private class PageLinesNode(var provider: () -> List<IntRange>?) :
+  Modifier.Node(), LayoutAwareModifierNode, ModifierLocalModifierNode {
+  /** The lines last passed to [pageLines], to tell when they change. */
+  var lines: List<IntRange>? = null
+  private var pageRows: PageRows? = null
+  private var coordinates: LayoutCoordinates? = null
+
+  override fun onPlaced(coordinates: LayoutCoordinates) {
+    if (this.coordinates == null) {
+      this.coordinates = coordinates
+      pageRows = ModifierLocalPageRows.current
+      pageRows?.addLines(this, ::placedCoordinates) { provider() }
+    }
+  }
+
+  private fun placedCoordinates(): LayoutCoordinates? {
+    val layout = coordinates ?: return null
+    return if (isAttached && layout.isAttached) layout else null
+  }
+
+  fun linesChanged() {
+    pageRows?.linesChanged()
+  }
+
+  override fun onDetach() {
+    pageRows?.remove(this)
+    pageRows = null
+    coordinates = null
   }
 }

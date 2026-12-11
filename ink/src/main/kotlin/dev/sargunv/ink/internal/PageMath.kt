@@ -188,6 +188,14 @@ internal class Partition(val starts: List<Int>, val complete: Boolean) {
     return index
   }
 
+  /**
+   * The start of the page a list left at [top] settles on: the page it is on, or, for a list
+   * scrolled to its end ([atEnd]) that is past the last page's start or short of it, the last page,
+   * as the end of the content is what it shows.
+   */
+  fun settledStart(top: Int, atEnd: Boolean): Int =
+    if (atEnd && complete) starts.last() else starts[pageIndex(top)]
+
   /** The start of the first page after [top], or null if none is known. */
   fun after(top: Int): Int? = starts.firstOrNull { it > top }
 

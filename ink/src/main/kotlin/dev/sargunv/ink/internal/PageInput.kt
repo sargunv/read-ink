@@ -1,6 +1,9 @@
 package dev.sargunv.ink.internal
 
 import android.view.KeyEvent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -15,17 +18,43 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The rows ([dev.sargunv.ink.rowBoundary]) inside one paged list, which pages start and end on.
- * Each row registers while it is placed; positions are read only when a page is turned or counted.
+ * The rows ([dev.sargunv.ink.rowBoundary]) and lines ([dev.sargunv.ink.pageLines]) inside one paged
+ * list, which pages start and end on. Each registers while it is placed; positions are read only
+ * when a page is turned or counted.
  */
 internal class PageRows {
-  private class Entry(val keepWithNext: Boolean, val coordinates: () -> LayoutCoordinates?)
+  private class Entry(
+    val keepWithNext: Boolean,
+    val coordinates: () -> LayoutCoordinates?,
+    /** For a block of lines: their extents in the block's own pixels. Null for a single row. */
+    val lines: (() -> List<IntRange>?)? = null,
+  )
 
   private val rows = LinkedHashMap<Any, Entry>()
+
+  /**
+   * Bumped when a block's lines change without its layout changing (a `WebView`'s text, measured
+   * after it has drawn), so the paged list counts its pages again.
+   */
+  var version: Int by mutableIntStateOf(0)
+    private set
 
   /** Registers a row; a [keepWithNext] row (a heading) never ends a page if a row follows it. */
   fun add(key: Any, keepWithNext: Boolean, coordinates: () -> LayoutCoordinates?) {
     rows[key] = Entry(keepWithNext, coordinates)
+  }
+
+  /**
+   * Registers a block of lines, each a row of its own: [lines] gives their extents (`top until
+   * bottom`) in the pixels of the block that [coordinates] places, or null while they are unknown.
+   */
+  fun addLines(key: Any, coordinates: () -> LayoutCoordinates?, lines: () -> List<IntRange>?) {
+    rows[key] = Entry(keepWithNext = false, coordinates, lines)
+  }
+
+  /** Records that a block's lines changed; see [version]. */
+  fun linesChanged() {
+    version++
   }
 
   fun remove(key: Any) {
@@ -39,15 +68,32 @@ internal class PageRows {
     for (entry in rows.values) {
       val row = entry.coordinates() ?: continue
       val top = reference.localPositionOf(row, Offset.Zero).y.roundToInt()
-      val bottom = top + row.size.height
-      if (bottom > top) ranges += PageRow(top, bottom, entry.keepWithNext)
+      val lines = entry.lines
+      if (lines == null) {
+        val bottom = top + row.size.height
+        if (bottom > top) ranges += PageRow(top, bottom, entry.keepWithNext)
+      } else {
+        for (line in lines() ?: continue) {
+          if (line.last >= line.first) {
+            ranges += PageRow(top + line.first, top + line.last + 1, false, isLine = true)
+          }
+        }
+      }
     }
     return ranges
   }
 }
 
-/** A row's extent, from [top] to one past [bottom], and whether it keeps with the next row. */
-internal data class PageRow(val top: Int, val bottom: Int, val keepWithNext: Boolean) {
+/**
+ * A row's extent, from [top] to one past [bottom], whether it keeps with the next row, and whether
+ * it is a line of a block of lines ([PageRows.addLines]) rather than a row of its own.
+ */
+internal data class PageRow(
+  val top: Int,
+  val bottom: Int,
+  val keepWithNext: Boolean,
+  val isLine: Boolean = false,
+) {
   fun offset(by: Int) = copy(top = top + by, bottom = bottom + by)
 
   fun toSpan() = PageSpan(top, bottom, atomic = true, keepWithNext = keepWithNext)
@@ -145,7 +191,7 @@ internal suspend fun PointerInputScope.detectPageSwipes(
       when (event.type) {
         PointerEventType.Scroll -> {
           val dy = event.changes.fold(0f) { sum, change -> sum + change.scrollDelta.y }
-          if (dy != 0f) {
+          if (dy != 0f && event.changes.none { it.isConsumed }) {
             event.changes.forEach { it.consume() }
             onTurn(if (dy > 0) PageDirection.Forward else PageDirection.Backward)
           }
@@ -160,6 +206,9 @@ internal suspend fun PointerInputScope.detectPageSwipes(
             val change = next.changes.firstOrNull { it.id == down.id } ?: break
             delta = change.position - down.position
             if (!swiping) {
+              // A swipe a paged element around this one already took (a reader's page around its
+              // paged column) is not turned twice.
+              if (change.isConsumed) break
               val held = change.uptimeMillis - down.uptimeMillis
               if (held > longPressMillis()) break // A long press: leave it to the row.
               if (delta.getDistance() > touchSlop()) swiping = true

@@ -21,6 +21,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.icons.InkIcons
 
@@ -79,6 +80,23 @@ public object ReaderChromeDefaults {
    * right-to-left layouts.
    */
   public fun isSummonTap(xFraction: Float): Boolean = xFraction in SummonZone
+
+  /**
+   * The page a tap [xFraction] of the way across the page (0 at the left edge, 1 at the right)
+   * turns to while the reader turns pages (paper.md 4.18), Kindle's zones: the start third turns
+   * back and the end third forward (left and right in left-to-right layouts, mirrored in
+   * right-to-left ones). Null for the middle third, which summons the chrome ([isSummonTap]).
+   */
+  public fun pageTurnOf(xFraction: Float, layoutDirection: LayoutDirection): PageDirection? {
+    val towardEnd =
+      when {
+        xFraction < SummonZone.start -> false
+        xFraction > SummonZone.endInclusive -> true
+        else -> return null
+      }
+    val forward = if (layoutDirection == LayoutDirection.Ltr) towardEnd else !towardEnd
+    return if (forward) PageDirection.Forward else PageDirection.Backward
+  }
 }
 
 /** Defaults for [ReaderFooter]. */

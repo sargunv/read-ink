@@ -139,7 +139,9 @@ Lists turn pages instead of scrolling (Paper 4.18): a page is a screen of whole
 rows, a turn is one jump drawn as one partial update, and a footer says where
 you are. Rows are the `rowBoundary` elements (ink's rows, section headings and
 date dividers mark themselves) and, in a lazy list, items with no row inside. A
-heading never ends a page while a row follows it.
+heading never ends a page while a row follows it. Running text can make each of
+its lines a row (`pageLines`; `InlineLink` does it itself), so a page ends
+between two lines of a paragraph, never through one: that is how a reader pages.
 
 ```kotlin
 val listState = rememberLazyListState()
@@ -162,7 +164,9 @@ Column(Modifier.fillMaxSize().pagedVerticalScroll(pagedColumn)) { … }
 | `PageFooter(state)`                                       | "2 of 7" (or "2") in `tool` and `ink2`, centred on a 36 dp strip above the navigation bar. Nothing when the list is not paged.                                                                                                                                                                                                               |
 | `LocalPagingPolicy`, `PagingPolicy(paged, volumeKeys)`    | Pages or continuous scrolling, and whether the volume keys turn pages. Both default on; provide the user's settings.                                                                                                                                                                                                                         |
 | `Modifier.pageTurnKeys(enabled, onTurn)`                  | Page keys for content that pages itself (a reader). The keys go to the paged element attached or touched last in the window.                                                                                                                                                                                                                 |
-| `Modifier.pageSwipes(enabled, onTurn)`                    | The same swipes, for content that pages itself.                                                                                                                                                                                                                                                                                              |
+| `Modifier.pageSwipes(enabled, onTurn)`                    | The same swipes, for content that pages itself, or around a paged list to take swipes on its margins too: a swipe one element takes is not turned again by a paged element inside it.                                                                                                                                                        |
+| `Modifier.pageLines(lines)`                               | Marks lines inside an element (`top until bottom` in its pixels, null while unknown) as rows of the paged list around it, such as a `WebView`'s article measured from script. Pass them again when they move without the element resizing, and the list counts its pages again. `InlineLink` marks its own lines.                            |
+| `ReaderChromeDefaults.pageTurnOf(x, layoutDirection)`     | Kindle's tap zones for a paged reader: the start third turns back, the end third forward (mirrored in right-to-left), null for the middle third that summons the chrome.                                                                                                                                                                     |
 | `LocalPageTurns`                                          | The window's count of page turns. `FullRefreshEveryEffect` counts each turn as a screen.                                                                                                                                                                                                                                                     |
 
 ## E-ink behavior

@@ -17,11 +17,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -29,7 +31,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -291,5 +295,88 @@ class PagingTest {
     assertEquals(0.dp, rowTop(3))
     assertEquals(2, lazy.currentPage)
     assertNull(lazy.pageCount)
+  }
+
+  /**
+   * A 200 dp page over a 600 dp block of lines (each 30 dp, 10 dp apart: 40 dp a line), turned by
+   * swipes on a box around it, as a reader turns its WebView's page.
+   */
+  private fun setLinesColumn(lines: () -> List<IntRange>?): ScrollPagedState {
+    lateinit var column: ScrollPagedState
+    rule.setContent {
+      CompositionLocalProvider(LocalPagingPolicy provides policy) {
+        InkTheme {
+          column = rememberPagedState(rememberScrollState())
+          val scope = rememberCoroutineScope()
+          Box(
+            Modifier.size(200.dp).testTag("page").pageSwipes { direction ->
+              scope.launch { column.turnPage(direction) }
+            },
+          ) {
+            Column(Modifier.fillMaxSize().testTag("list").pagedVerticalScroll(column)) {
+              Box(Modifier.fillMaxWidth().height(600.dp).testTag("block").pageLines(lines()))
+            }
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+    return column
+  }
+
+  private fun dpLines(count: Int, pitch: Dp, height: Dp): List<IntRange> =
+    with(rule.density) {
+      List(count) { i ->
+        val top = (pitch * i).roundToPx()
+        top until top + height.roundToPx()
+      }
+    }
+
+  private fun blockTop(): Dp {
+    val list = rule.onNodeWithTag("list").getBoundsInRoot()
+    return rule.onNodeWithTag("block").getUnclippedBoundsInRoot().top - list.top
+  }
+
+  @Test
+  fun pagesEndBetweenLinesAndASwipeAroundThePageTurnsOnce() {
+    val column = setLinesColumn { dpLines(15, 40.dp, 30.dp) }
+    // Lines at 0, 40, ..., 160 (ends 190) fit on the first page; the next starts at 200.
+    assertEquals(3, column.pageCount)
+    rule.onNodeWithTag("page").performTouchInput {
+      swipe(Offset(centerX, height * 0.9f), Offset(centerX, height * 0.1f), durationMillis = 300)
+    }
+    rule.waitForIdle()
+    // One turn, though the paged column inside sees the swipe too.
+    assertEquals(-200.dp, blockTop())
+    assertEquals(2, column.currentPage)
+  }
+
+  @Test
+  fun linesMeasuredLaterAreCounted() {
+    var lines by mutableStateOf<List<IntRange>?>(null)
+    val column = setLinesColumn { lines }
+    // With no lines yet, the block is shown a page at a time.
+    assertEquals(3, column.pageCount)
+    // Lines 50 dp apart and 45 dp tall, from 10 dp: the fourth (160 to 205 dp) is cut by the page's
+    // edge, so it starts the next page.
+    lines =
+      dpLines(12, 50.dp, 45.dp)
+        .map { with(rule.density) { it.first + 10.dp.roundToPx() } }
+        .let { tops -> with(rule.density) { tops.map { it until it + 45.dp.roundToPx() } } }
+    rule.waitForIdle()
+    rule.runOnIdle { runBlocking { column.turnPage(PageDirection.Forward) } }
+    rule.waitForIdle()
+    assertEquals(-160.dp, blockTop())
+  }
+
+  @Test
+  fun readerTapZonesTurnByThirdsMirroredInRightToLeft() {
+    val ltr = LayoutDirection.Ltr
+    val rtl = LayoutDirection.Rtl
+    assertEquals(PageDirection.Backward, ReaderChromeDefaults.pageTurnOf(0.1f, ltr))
+    assertEquals(PageDirection.Forward, ReaderChromeDefaults.pageTurnOf(0.9f, ltr))
+    assertNull(ReaderChromeDefaults.pageTurnOf(0.5f, ltr))
+    assertEquals(PageDirection.Forward, ReaderChromeDefaults.pageTurnOf(0.1f, rtl))
+    assertEquals(PageDirection.Backward, ReaderChromeDefaults.pageTurnOf(0.9f, rtl))
   }
 }

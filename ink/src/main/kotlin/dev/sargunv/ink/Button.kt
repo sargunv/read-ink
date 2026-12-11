@@ -215,6 +215,9 @@ public fun TextAction(
  * on every line it spans. While pressed the link inverts. Any [TextLinkStyles] in the annotations
  * are replaced by Paper's.
  *
+ * Inside a paged list or column ([paged], [pagedVerticalScroll]) each of its lines is a row of the
+ * page ([pageLines]), so a long paragraph (an article's) breaks between pages on a whole line.
+ *
  * @param text the text, with its links annotated.
  * @param modifier the [Modifier] for the text.
  * @param color the text and underline color; by default [LocalContentColor].
@@ -240,33 +243,37 @@ public fun InlineLink(
   var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
   val thicknessPx = InkTheme.stroke.rulePx
   val offsetPx = with(LocalDensity.current) { ButtonDefaults.LinkUnderlineOffset.roundToPx() }
+  val lines = remember(lineBoxes) { { lineBoxes.result?.lineRanges() } }
   BasicText(
     text = styled,
     modifier =
-      modifier.cssLineBoxes(lineStyle.lineHeight, lineStyle.fontSize, lineBoxes).drawBehind {
-        val result = layout ?: return@drawBehind
-        for (link in links) {
-          val firstLine = result.getLineForOffset(link.start)
-          val lastLine = result.getLineForOffset(maxOf(link.start, link.end - 1))
-          for (line in firstLine..lastLine) {
-            val start = maxOf(link.start, result.getLineStart(line))
-            var last = minOf(link.end, result.getLineEnd(line)) - 1
-            // A line break inside the link leaves its space at the end of the line: skip it.
-            while (last > start && styled.text[last].isWhitespace()) last--
-            if (last < start) continue
-            val first = result.getBoundingBox(start)
-            val end = result.getBoundingBox(last)
-            val left = minOf(first.left, end.left)
-            val right = maxOf(first.right, end.right)
-            val top = (result.getLineBaseline(line) + offsetPx).roundToInt().toFloat()
-            drawRect(
-              textColor,
-              topLeft = Offset(left, top),
-              size = Size(right - left, thicknessPx.toFloat()),
-            )
+      modifier
+        .cssLineBoxes(lineStyle.lineHeight, lineStyle.fontSize, lineBoxes)
+        .pageLinesOf(lines)
+        .drawBehind {
+          val result = layout ?: return@drawBehind
+          for (link in links) {
+            val firstLine = result.getLineForOffset(link.start)
+            val lastLine = result.getLineForOffset(maxOf(link.start, link.end - 1))
+            for (line in firstLine..lastLine) {
+              val start = maxOf(link.start, result.getLineStart(line))
+              var last = minOf(link.end, result.getLineEnd(line)) - 1
+              // A line break inside the link leaves its space at the end of the line: skip it.
+              while (last > start && styled.text[last].isWhitespace()) last--
+              if (last < start) continue
+              val first = result.getBoundingBox(start)
+              val end = result.getBoundingBox(last)
+              val left = minOf(first.left, end.left)
+              val right = maxOf(first.right, end.right)
+              val top = (result.getLineBaseline(line) + offsetPx).roundToInt().toFloat()
+              drawRect(
+                textColor,
+                topLeft = Offset(left, top),
+                size = Size(right - left, thicknessPx.toFloat()),
+              )
+            }
           }
-        }
-      },
+        },
     style = lineStyle.merge(TextStyle(color = textColor)),
     onTextLayout = {
       lineBoxes.result = it
@@ -274,6 +281,10 @@ public fun InlineLink(
     },
   )
 }
+
+/** Each line's extent, `top until bottom`, in the text's pixels. */
+private fun TextLayoutResult.lineRanges(): List<IntRange> =
+  List(lineCount) { line -> getLineTop(line).roundToInt() until getLineBottom(line).roundToInt() }
 
 /** [this] with every link's styles replaced by [styles], keeping its span and paragraph styles. */
 private fun AnnotatedString.withLinkStyles(styles: TextLinkStyles): AnnotatedString {
