@@ -39,7 +39,7 @@
     <string name="read_ink_open_eink_center">Open E-ink Center</string>
     <string name="read_ink_eink_center">E-ink Center</string>
     <string name="read_ink_open_eink_center_desc">Choose HD for Read Ink</string>
-    <string name="read_ink_open_eink_center_unavailable">Open the Boox control center, tap E-ink Center, and choose HD for Read Ink.</string>
+    <string name="read_ink_open_eink_center_unavailable">Open the Boox control center, tap EinkWise (E-ink Center on some models), and set Refresh Mode to HD for Read Ink.</string>
     <string name="read_ink_clean_up_after_long_scrolls">Clean up after long scrolls</string>
     <string name="read_ink_clean_up_after_long_scrolls_desc">One full refresh after you scroll more than a screen. Applies in Speed mode.</string>
     <string name="read_ink_full_refresh_every">Full refresh every</string>
