@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.getValue
@@ -373,13 +374,15 @@ internal fun ColumnScope.TextDialogContent(
  * A window over the whole screen for content in its own right, such as an image viewer: not a
  * popup, so it draws with the panel's normal waveform (REGAL stays as the app set it) and fills the
  * screen with [InkColors.paper]. It appears and goes without animation or dim. [content] lays
- * itself out around the system bars and the keyboard (it is drawn behind them).
+ * itself out around the system bars and the keyboard (it is drawn behind them). While it is open,
+ * the toasts of the [ToastHost]s behind it show over it, clear of its bottom bar.
  *
  * @param onDismissRequest called when the user presses back.
  * @param content the window's content.
  */
 @Composable
 public fun FullScreenWindow(onDismissRequest: () -> Unit, content: @Composable () -> Unit) {
+  val level = LocalFullScreenLevel.current + 1
   androidx.compose.ui.window.Dialog(
     onDismissRequest = onDismissRequest,
     properties =
@@ -391,7 +394,10 @@ public fun FullScreenWindow(onDismissRequest: () -> Unit, content: @Composable (
   ) {
     StaticDialogWindow()
     InkWindow(transientKind = null) {
-      Box(Modifier.fillMaxSize().background(InkTheme.colors.paper)) { content() }
+      CompositionLocalProvider(LocalFullScreenLevel provides level) {
+        Box(Modifier.fillMaxSize().background(InkTheme.colors.paper)) { content() }
+        ToastsOfHostsBeneath(level)
+      }
     }
   }
 }

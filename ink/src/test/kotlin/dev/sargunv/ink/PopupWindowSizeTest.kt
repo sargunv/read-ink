@@ -264,6 +264,49 @@ class PopupWindowSizeTest {
   }
 
   @Test
+  fun toastShowsOverAFullScreenWindowAboveItsBar() {
+    val toasts = ToastHostState()
+    var viewerOpen by mutableStateOf(true)
+    var barTop = 0
+    var viewerToken: android.os.IBinder? = null
+    setInkContent {
+      ToastHost(toasts, Modifier.testTag("box"))
+      if (viewerOpen) {
+        FullScreenWindow(onDismissRequest = {}) {
+          val view = androidx.compose.ui.platform.LocalView.current
+          Box(Modifier.fillMaxSize()) {
+            Toolbar(
+              Modifier.align(androidx.compose.ui.Alignment.BottomCenter).onGloballyPositioned {
+                barTop = it.positionInWindow().y.toInt()
+                viewerToken = view.applicationWindowToken
+              },
+            ) {
+              ToolbarItem(onClick = {}, icon = dev.sargunv.ink.icons.InkIcons.Star, label = "Save")
+            }
+          }
+        }
+      }
+    }
+    toasts.show("Image saved")
+    rule.waitForIdle()
+    val host = popupHost(isPopup())
+    assertWindowIsBox(host)
+    // A sub-window of the viewer's window, so it is stacked over the viewer, and clear of its bar.
+    assertTrue(viewerToken != null)
+    assertEquals(viewerToken, host.params.token)
+    assertTrue(barTop > 0)
+    assertEquals(barTop - 30 - host.params.height, host.params.y)
+    assertEquals(1, rule.onAllNodes(isPopup()).fetchSemanticsNodes().size)
+
+    // Once the viewer closes, the activity's host shows the toast over the activity again.
+    viewerOpen = false
+    rule.waitForIdle()
+    val back = popupHost(isPopup())
+    assertTrue(back.params.token != viewerToken)
+    assertEquals(1, rule.onAllNodes(isPopup()).fetchSemanticsNodes().size)
+  }
+
+  @Test
   fun touchOutsideAndBackDismissAMenu() {
     var expanded by mutableStateOf(true)
     setInkContent {

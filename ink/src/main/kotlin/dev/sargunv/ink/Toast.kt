@@ -1,5 +1,8 @@
 package dev.sargunv.ink
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
@@ -7,15 +10,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -35,6 +42,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import dev.sargunv.ink.internal.PopupWindow
 import dev.sargunv.ink.internal.ToastWindow
 import dev.sargunv.ink.internal.borderPx
+import java.util.WeakHashMap
 import kotlinx.coroutines.delay
 
 /** Default values for [Toast] and [ToastHost]. */
@@ -132,6 +140,10 @@ public class ToastHostState {
  * when [ToastHostState.dismiss] is called. It never takes focus or blocks the page: touches around
  * it reach the page as usual.
  *
+ * A toast shows over the window in front. While a [FullScreenWindow] is open over this host (an
+ * image viewer, say), the toast is drawn over that window instead, clear of its bottom bar, so a
+ * message about the viewer ("Image saved") is seen there rather than hidden behind it.
+ *
  * Place one `ToastHost` per screen, anywhere in its composition; it takes no space.
  *
  * @param hostState the toasts to show.
@@ -139,6 +151,14 @@ public class ToastHostState {
  */
 @Composable
 public fun ToastHost(hostState: ToastHostState, modifier: Modifier = Modifier) {
+  val layers = ToastLayers.of(LocalContext.current)
+  val level = LocalFullScreenLevel.current
+  val entry = remember(hostState, level) { ToastLayers.Host(hostState, level) }
+  entry.modifier = modifier
+  DisposableEffect(layers, entry) {
+    layers.hosts += entry
+    onDispose { layers.hosts -= entry }
+  }
   val data = hostState.current ?: return
   val accessibility = LocalAccessibilityManager.current
   LaunchedEffect(data, accessibility) {
@@ -153,10 +173,34 @@ public fun ToastHost(hostState: ToastHostState, modifier: Modifier = Modifier) {
     delay(duration)
     hostState.dismiss(data)
   }
+  if (layers.topLevel == level) ToastWindowFor(hostState, modifier)
+}
+
+/**
+ * Draws, over the [FullScreenWindow] at [level], the toasts of the hosts beneath it, while it is
+ * the window in front. Call from inside that window's composition.
+ */
+@Composable
+internal fun ToastsOfHostsBeneath(level: Int) {
+  val layers = ToastLayers.of(LocalContext.current)
+  DisposableEffect(layers, level) {
+    layers.windows += level
+    onDispose { layers.windows -= level }
+  }
+  if (layers.topLevel != level) return
+  for (host in layers.hosts) {
+    if (host.level < level) ToastWindowFor(host.state, host.modifier)
+  }
+}
+
+/** The toast of [hostState], if any, in a window over the window this is composed in. */
+@Composable
+private fun ToastWindowFor(hostState: ToastHostState, modifier: Modifier) {
+  val data = hostState.current ?: return
   val density = LocalDensity.current
   val margin = InkTheme.space.popupMargin
   val view = LocalView.current
-  val clearances = remember(view) { ToastClearances.of(view.context) }
+  val clearances = remember(view) { ToastClearances.of(view) }
   val clearanceTop = clearances.top
   val position =
     remember(density, margin, clearanceTop, view) {
@@ -181,6 +225,45 @@ public fun ToastHost(hostState: ToastHostState, modifier: Modifier = Modifier) {
         hostState.dismiss(data)
       },
     )
+  }
+}
+
+/**
+ * How many [FullScreenWindow]s enclose this point: 0 in an activity's own window. A toast shows
+ * over the window with the highest level open.
+ */
+internal val LocalFullScreenLevel = staticCompositionLocalOf { 0 }
+
+/** Per activity: the [ToastHost]s composed in its windows and the [FullScreenWindow]s open. */
+internal class ToastLayers {
+  class Host(val state: ToastHostState, val level: Int) {
+    var modifier: Modifier by mutableStateOf(Modifier)
+  }
+
+  val hosts = mutableStateListOf<Host>()
+
+  /** The levels of the open full-screen windows. */
+  val windows = mutableStateListOf<Int>()
+
+  /** The level of the window in front: the highest open full-screen window, else 0. */
+  val topLevel: Int
+    get() = windows.maxOrNull() ?: 0
+
+  companion object {
+    private val byActivity = WeakHashMap<Context, ToastLayers>()
+
+    /** The layers of the activity [context] belongs to (or of [context] itself, outside one). */
+    fun of(context: Context): ToastLayers {
+      check(Looper.myLooper() == Looper.getMainLooper()) { "ToastLayers is main-thread only" }
+      return byActivity.getOrPut(context.findActivity() ?: context) { ToastLayers() }
+    }
+
+    private tailrec fun Context.findActivity(): Activity? =
+      when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+      }
   }
 }
 
