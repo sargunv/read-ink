@@ -1,28 +1,40 @@
 package me.ash.reader.ui.page.settings.color.reading
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.Specimen
 import dev.sargunv.ink.Text
+import kotlin.math.ceil
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingHyphenation
 import me.ash.reader.infrastructure.preference.LocalReadingTextAlign
 import me.ash.reader.infrastructure.preference.LocalReadingTextFontSize
 import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
+import me.ash.reader.infrastructure.preference.ReadingTextFontSizePreference
 import me.ash.reader.ui.theme.ReadingTheme
 
-/** The specimen paragraph's fixed height: four lines of the reader's default 18/28 body. */
-private val SpecimenBodyHeight = 112.dp
+/** The most lines of the reader's default 18/28 body the specimen paragraph's box holds. */
+private const val SpecimenBodyMaxLines = 3
+
+/** The reader's default body size and line height, which the specimen's box is measured in. */
+private val DefaultBodySize = ReadingTextFontSizePreference.default.sp
+private val DefaultBodyLineHeight = 28.sp
 
 /**
  * The reading view's specimen (Paper `13-settings-reading`): a source line, a headline and a
@@ -30,6 +42,10 @@ private val SpecimenBodyHeight = 112.dp
  * hyphenation and "Bold", with a hairline under it. It redraws in place as a setting
  * changes, and keeps its height: the paragraph shows as many whole lines as fit in a fixed box, so
  * a step of the text size slider redraws only the specimen and the slider, not the page below.
+ * The box is as tall as the paragraph set in the chosen face at the reader's default size and
+ * line spacing (at most [SpecimenBodyMaxLines] lines), so the size and line spacing sliders never
+ * change it, and at a small system font scale, where the short sample needs fewer lines, it leaves
+ * no empty band. Choosing another face or "Bold" may change it by a line.
  */
 @Composable
 fun TitleAndTextPreview(modifier: Modifier = Modifier) {
@@ -37,6 +53,9 @@ fun TitleAndTextPreview(modifier: Modifier = Modifier) {
     val lineHeight = LocalReadingTextLineHeight.current
     val align = LocalReadingTextAlign.current
     val hyphenation = LocalReadingHyphenation.current.value
+
+    val desc = stringResource(R.string.preview_article_desc)
+    val measurer = rememberTextMeasurer()
 
     ReadingTheme {
         Specimen(modifier) {
@@ -56,20 +75,43 @@ fun TitleAndTextPreview(modifier: Modifier = Modifier) {
             )
             // The reader's body is 18/28; the size and the line spacing scale it.
             val bodyLineHeight = fontSize * (28f / 18f) * lineHeight
-            val lineHeightDp = with(LocalDensity.current) { bodyLineHeight.sp.toDp() }
-            Box(modifier = Modifier.height(SpecimenBodyHeight)) {
-                Text(
-                    text = stringResource(R.string.preview_article_desc),
-                    style = type.body.copy(
-                        fontSize = fontSize.sp,
-                        lineHeight = bodyLineHeight.sp,
-                        textAlign = align.toTextAlign(),
-                        hyphens = if (hyphenation) Hyphens.Auto else Hyphens.None,
-                    ),
-                    maxLines = (SpecimenBodyHeight / lineHeightDp).toInt().coerceAtLeast(1),
-                    overflow = TextOverflow.Ellipsis,
-                )
+            val density = LocalDensity.current
+            val bodyStyle = type.body.copy(
+                textAlign = align.toTextAlign(),
+                hyphens = if (hyphenation) Hyphens.Auto else Hyphens.None,
+            )
+            val defaultBody = bodyStyle.copy(
+                fontSize = DefaultBodySize,
+                lineHeight = DefaultBodyLineHeight,
+            )
+            BoxWithConstraints {
+                val width = constraints.maxWidth
+                val boxLines = remember(desc, defaultBody, width, measurer) {
+                    measurer.measure(
+                        text = desc,
+                        style = defaultBody,
+                        constraints = Constraints(maxWidth = width),
+                    ).lineCount.coerceIn(1, SpecimenBodyMaxLines)
+                }
+                // In whole pixels, as ink's Text sets each line: 3 lines of 23.8 dp are 3 lines of
+                // 45 px on a Palma, not 133.9 px, which would leave room for only 2.
+                val boxPx = density.linePx(DefaultBodyLineHeight) * boxLines
+                Box(modifier = Modifier.height(with(density) { boxPx.toDp() })) {
+                    Text(
+                        text = desc,
+                        style = bodyStyle.copy(
+                            fontSize = fontSize.sp,
+                            lineHeight = bodyLineHeight.sp,
+                        ),
+                        maxLines = (boxPx / density.linePx(bodyLineHeight.sp)).coerceAtLeast(1),
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
 }
+
+/** A line height in whole pixels, rounded as ink's Text rounds it. */
+private fun Density.linePx(lineHeight: TextUnit): Int =
+    ceil(lineHeight.toPx() - 0.5f).toInt().coerceAtLeast(1)
