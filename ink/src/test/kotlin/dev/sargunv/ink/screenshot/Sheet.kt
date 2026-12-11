@@ -142,7 +142,10 @@ fun PopupInPlace(content: @Composable () -> Unit) {
   }
 }
 
-/** An interaction source that is pressed from the first frame, to draw pressed states. */
+/**
+ * An interaction source pressed from the first frame and held, to draw pressed states. A held press
+ * shows once it passes the long-press timeout, so captures wait [HeldPressMillis] first.
+ */
 @Composable
 fun pressed(): MutableInteractionSource {
   val source = remember { MutableInteractionSource() }
@@ -156,3 +159,6 @@ fun pressed(): MutableInteractionSource {
 
 /** No window insets: renders lay bars out from the top of the page. */
 val NoInsets: WindowInsets = WindowInsets(0)
+
+/** How long a capture waits for a [pressed] source's press to show: past the long-press timeout. */
+const val HeldPressMillis: Long = 1_000

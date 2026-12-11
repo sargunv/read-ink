@@ -89,16 +89,58 @@ class RowsTest {
     assertEquals(Color(0xFF888888), restHairline)
 
     rule.mainClock.autoAdvance = false
+    // A touch is not drawn while it may still become a swipe.
     rule.onNodeWithTag("row").performTouchInput { down(center) }
+    rule.mainClock.advanceTimeBy(150)
+    assertEquals(Color.White, pixels().second)
+
+    // Released as a tap, it inverts, for at least the minimum hold.
+    rule.onNodeWithTag("row").performTouchInput { up() }
     rule.mainClock.advanceTimeByFrame()
     val (pressedOutside, pressedInside, pressedHairline) = pixels()
     assertEquals(Color.White, pressedOutside)
     assertEquals(Color.Black, pressedInside)
     assertEquals(Color.Black, pressedHairline)
 
-    rule.onNodeWithTag("row").performTouchInput { up() }
     rule.mainClock.advanceTimeBy(200)
     assertEquals(Color(0xFF888888), pixels().third)
+  }
+
+  @Test
+  fun aPressShowsOnlyOnceItIsSurelyAPress() {
+    rule.setInkContent {
+      SettingsRow(
+        "Reading view",
+        onClick = {},
+        Modifier.testTag("row"),
+        end = SettingsRowEnd.Chevron,
+      )
+    }
+    fun inside() = rule.pixelsOf("row").let { it[400, it.height / 2] }
+    rule.mainClock.autoAdvance = false
+
+    // A swipe that starts on the row never draws it pressed.
+    rule.onNodeWithTag("row").performTouchInput {
+      down(center)
+      moveBy(androidx.compose.ui.geometry.Offset(0f, 2f))
+    }
+    rule.mainClock.advanceTimeBy(150)
+    assertEquals(Color.White, inside())
+    rule.onNodeWithTag("row").performTouchInput {
+      moveBy(androidx.compose.ui.geometry.Offset(0f, 200f))
+      up()
+    }
+    rule.mainClock.advanceTimeBy(300)
+    assertEquals(Color.White, inside())
+
+    // A finger held still past the long-press timeout is surely a press: it shows until it lifts.
+    rule.onNodeWithTag("row").performTouchInput { down(center) }
+    rule.mainClock.advanceTimeBy(700)
+    assertEquals(Color.Black, inside())
+    rule.onNodeWithTag("row").performTouchInput { up() }
+    rule.mainClock.advanceTimeByFrame()
+    rule.mainClock.advanceTimeByFrame()
+    assertEquals(Color.White, inside())
   }
 
   @Test

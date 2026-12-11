@@ -79,6 +79,7 @@ class PopupScreensScreenshotTest {
         }
       }
     }
+    mainClock.advanceTimeBy(HeldPressMillis)
     waitForIdle()
     val path = "${Palma.OUTPUT_DIR}/$name.png"
     captureScreenRoboImage(path)

@@ -70,6 +70,7 @@ fun ComposeContentTestRule.capturePalma(
       }
     }
   }
+  mainClock.advanceTimeBy(HeldPressMillis)
   onNodeWithTag(PALMA_TAG).captureRoboImage("${Palma.OUTPUT_DIR}/$name.png")
 }
 

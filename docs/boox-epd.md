@@ -452,12 +452,12 @@ Read Ink turns pages in its lists instead of scrolling (Paper 4.18): a turn is
 one jump, never an animated scroll. Traced on the Palma in HD with
 `adb logcat -s SDM`, on an article list, Dec 2026:
 
-| Turn                            | Panel                                                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Volume down / up                | one W255 partial (`waveform_mode = 255, update_mode = 0`)                                        |
-| Page Down / Page Up             | one W255 partial                                                                                 |
-| Horizontal swipe                | W255 partials only (3 for a slow test swipe, see below)                                          |
-| Vertical swipe (the list fixed) | 2 A2 frames (`waveform_mode = 4`), a GC (`update_mode = 1`) 1.1 s after the lift, a W255 partial |
+| Turn                            | Panel                                                                                                |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Volume down / up                | one W255 partial (`waveform_mode = 255, update_mode = 0`)                                            |
+| Page Down / Page Up             | one W255 partial                                                                                     |
+| Horizontal swipe                | W255 partials only (3 for a slow test swipe before ink stopped drawing swipes as presses, see below) |
+| Vertical swipe (the list fixed) | 2 A2 frames (`waveform_mode = 4`), a GC (`update_mode = 1`) 1.1 s after the lift, a W255 partial     |
 
 The vertical swipe's A2 and GC come from the framework, not from Read Ink:
 Onyx's scroll handling for non-Onyx apps reacts to a vertical drag past the
@@ -480,10 +480,11 @@ a vertical swipe turn is W255 partials only, with no `beforeScroll` in logcat;
 with paging off the same swipe gets `beforeScroll`, two A2 frames and a GC 1.1 s
 after the lift, as before.
 
-The slow test swipe pressed the row under the finger before it passed the touch
+A slow swipe used to press the row under the finger before it passed the touch
 slop (a press shows after Compose's 100 ms tap timeout inside a scrolling list),
-so it drew the row inverted, the turn, and the row released. A quick finger
-swipe passes the slop sooner.
+so it drew the row inverted, the turn, and the row released. Ink now draws a
+press only once it is surely one (on release as a tap, or held past the
+long-press timeout), so a swipe draws only the turn.
 
 The reader (Dec 2026, Palma, HD) turns the same way. Counted with
 `dumpsys gfxinfo` (frames the app drew) next to the SDM trace:

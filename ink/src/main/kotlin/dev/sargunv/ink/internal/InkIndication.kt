@@ -2,7 +2,6 @@ package dev.sargunv.ink.internal
 
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.CompositionLocal
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
@@ -14,16 +13,17 @@ import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateDraw
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalViewConfiguration
 import kotlinx.coroutines.launch
 
 /**
- * Press feedback for e-ink: the pressed element is drawn inverted, instantly, with no ripple.
+ * Press feedback for e-ink: the pressed element is drawn inverted, with no ripple, once the touch
+ * is surely a press ([followPresses]): when it is released as a tap, or held past the long-press
+ * timeout. A swipe that starts on it shows nothing.
  *
  * Inversion is a pure black and white change, which the panel can show with its fastest waveform,
- * and it reads clearly on both light and dark content. A press stays visible for at least
- * [MinPressMillis] so that quick taps still show feedback on a slow panel.
+ * and it reads clearly on both light and dark content. A tap stays visible for [MinPressMillis] so
+ * that it still shows on a slow panel.
  *
  * Inversion uses the difference blend mode, which Android supports from API 29. On older versions
  * the pressed element is instead covered with a translucent layer of [fallbackColor] (the theme's
@@ -56,38 +56,18 @@ private class InkIndicationNode(
 ) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
 
   private var pressed = false
-  private var pressedAtNanos = 0L
 
   override fun onAttach() {
     coroutineScope.launch {
-      val presses = mutableSetOf<PressInteraction.Press>()
-      var releaseJob: Job? = null
-      interactionSource.interactions.collect { interaction ->
-        when (interaction) {
-          is PressInteraction.Press -> presses += interaction
-          is PressInteraction.Release -> presses -= interaction.press
-          is PressInteraction.Cancel -> presses -= interaction.press
-          else -> return@collect
-        }
-        releaseJob?.cancel()
-        if (presses.isNotEmpty()) {
-          setPressed(true)
-        } else if (pressed) {
-          releaseJob = launch {
-            val heldMillis = (System.nanoTime() - pressedAtNanos) / 1_000_000
-            delay(InkIndication.MinPressMillis - heldMillis)
-            setPressed(false)
-          }
-        }
+      interactionSource.followPresses(
+        {
+          currentValueOf(LocalViewConfiguration).longPressTimeoutMillis
+        },
+      ) {
+        pressed = it
+        invalidateDraw()
       }
     }
-  }
-
-  private fun setPressed(value: Boolean) {
-    if (pressed == value) return
-    pressed = value
-    if (value) pressedAtNanos = System.nanoTime()
-    invalidateDraw()
   }
 
   override fun ContentDrawScope.draw() {
