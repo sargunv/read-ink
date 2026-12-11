@@ -11,7 +11,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -140,6 +145,7 @@ private fun ArticleImage(
         } else {
             Modifier
         }
+    val maxHeight = LocalImageMaxHeight.current
     if (fillMaxWidth && aspectRatio != null) {
         val isLoaded = painter.state is AsyncImagePainter.State.Success
         Image(
@@ -151,19 +157,43 @@ private fun ArticleImage(
                 modifier
                     .fillMaxWidth()
                     .padding(contentPadding)
-                    .aspectRatio(aspectRatio)
+                    .fitPage(aspectRatio, maxHeight)
                     .clip(shape)
                     .then(if (isLoaded) Modifier else Modifier.background(colors.wash))
                     .then(clickable),
         )
         return
     }
+    // Read Ink: turning pages, an image taller than a page is scaled to fit one, unless it is a
+    // tall infographic, once its size is known.
+    val intrinsic = painter.intrinsicSize
+    val fitsPage =
+        maxHeight != null && intrinsic.isSpecified && intrinsic.width > 0f && intrinsic.height > 0f
     Image(
         painter = painter,
         contentDescription = contentDescription,
-        contentScale = if (fillMaxWidth) ContentScale.FillWidth else ContentScale.Inside,
+        contentScale = when {
+            fitsPage -> ContentScale.Fit
+            fillMaxWidth -> ContentScale.FillWidth
+            else -> ContentScale.Inside
+        },
         colorFilter = colorFilter,
-        modifier = modifier.fillMaxWidth().padding(contentPadding).clip(shape).then(clickable),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(contentPadding)
+            .then(
+                if (fitsPage) {
+                    Modifier.fitPage(
+                        aspectRatio = intrinsic.width / intrinsic.height,
+                        maxHeight = maxHeight,
+                        naturalWidthPx = if (fillMaxWidth) null else intrinsic.width,
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(shape)
+            .then(clickable),
     )
     when (painter.state) {
         is AsyncImagePainter.State.Error,
@@ -181,6 +211,44 @@ private fun ArticleImage(
         else -> {}
     }
 }
+
+/**
+ * Read Ink: while the reader turns pages (Paper 4.18), the tallest an article image is drawn, so
+ * that it fits a page with its caption; null while the reader scrolls.
+ */
+val LocalImageMaxHeight = compositionLocalOf<Dp?> { null }
+
+/**
+ * Read Ink: sizes an image of [aspectRatio] (width over height) to the width it is given (or to
+ * [naturalWidthPx], if narrower: an image that is not enlarged), or, when that makes it taller than
+ * [maxHeight], scales it down to [maxHeight], centred. An image that would then be narrower than
+ * 40% of the width (a tall infographic) keeps the width instead, and the reader shows it a page at
+ * a time.
+ */
+private fun Modifier.fitPage(
+    aspectRatio: Float,
+    maxHeight: Dp?,
+    naturalWidthPx: Float? = null,
+): Modifier =
+    layout { measurable, constraints ->
+        val width = constraints.maxWidth
+        var imageWidth =
+            naturalWidthPx?.let { minOf(width, it.roundToInt().coerceAtLeast(1)) } ?: width
+        var height = (imageWidth / aspectRatio).roundToInt()
+        val limit = maxHeight?.roundToPx()
+        if (
+            limit != null && height > limit &&
+            limit * aspectRatio >= TallImageWidthFraction * imageWidth
+        ) {
+            height = limit
+            imageWidth = (limit * aspectRatio).roundToInt().coerceAtMost(width)
+        }
+        val placeable = measurable.measure(Constraints.fixed(imageWidth, height))
+        layout(width, height) { placeable.place((width - imageWidth) / 2, 0) }
+    }
+
+/** Read Ink: an image scaled to fit a page must keep at least this fraction of its width. */
+private const val TallImageWidthFraction = 0.4f
 
 @Composable
 private fun BoxWithConstraintsScope.maxImageSize() =

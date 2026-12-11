@@ -38,6 +38,8 @@ object WebViewStyle {
      *   weight difference that lands on a weight the face bundles.
      * @param devicePixelRatio device pixels per CSS px, so strokes land on whole device pixels.
      * @param imageBrightness the brightness images are drawn at (dimmed on a dark page).
+     * @param pageHeight the height of a page in CSS px while the reader turns pages, which an image
+     *   is scaled to fit; null while it scrolls.
      */
     data class Tokens(
         val ink: Int,
@@ -56,6 +58,7 @@ object WebViewStyle {
         val weightShift: Int,
         val devicePixelRatio: Float,
         val imageBrightness: Float,
+        val pageHeight: Int? = null,
     )
 
     private fun color(argb: Int): String = String.format(Locale.ROOT, "#%06X", 0xFFFFFF and argb)
@@ -80,7 +83,7 @@ object WebViewStyle {
             "--weight-shift" to "$weightShift",
             "--px" to "${number(1f / devicePixelRatio)}px",
             "--img-brightness" to number(imageBrightness),
-        )
+        ) + listOfNotNull(pageHeight?.let { "--ink-page-h" to "${it}px" })
 
     /** The root's custom properties, for the style sheet. */
     private fun Tokens.rootRule(): String =
@@ -92,7 +95,8 @@ object WebViewStyle {
     /** A script that sets every custom property of [tokens] on the loaded page. */
     fun applyScript(tokens: Tokens): String =
         tokens.variables().joinToString(
-            prefix = "(function(){var s=document.documentElement.style;",
+            prefix = "(function(){var s=document.documentElement.style;" +
+                if (tokens.pageHeight == null) "s.removeProperty('--ink-page-h');" else "",
             separator = "",
             postfix = "})();",
         ) { (name, value) ->
@@ -233,6 +237,18 @@ img {
 }
 p > img {
     margin: 6px 0 !important;
+}
+/*
+ * Turning pages, an image taller than a page is scaled down to fit one with its caption, unless it
+ * is a tall infographic (WebViewScript's inkFitImage). --ink-page-h is unset while scrolling, which
+ * leaves max-height at none.
+ */
+img {
+    max-height: calc(var(--ink-page-h) - ${WebViewScript.IMAGE_CAPTION_ROOM_PX}px) !important;
+    object-fit: contain;
+}
+img.ink-tall {
+    max-height: none !important;
 }
 figure {
     margin: 6px 0 18px !important;

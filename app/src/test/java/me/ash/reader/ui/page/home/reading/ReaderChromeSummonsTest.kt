@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -55,5 +56,14 @@ class ReaderChromeSummonsTest {
             summons.onPageTap(0.9f, "a", hideToolbars = true)
             assertFalse(summons.isSummonedOver("a"))
         }
+    }
+
+    @Test
+    fun pagesPercentReachesAHundredOnlyOnTheLastPage() {
+        assertEquals(11, pagesPercent(1, 9))
+        assertEquals(88, pagesPercent(8, 9))
+        assertEquals(99, pagesPercent(199, 200))
+        assertEquals(100, pagesPercent(9, 9))
+        assertEquals(100, pagesPercent(1, 1))
     }
 }

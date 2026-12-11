@@ -471,6 +471,23 @@ slop (a press shows after Compose's 100 ms tap timeout inside a scrolling list),
 so it drew the row inverted, the turn, and the row released. A quick finger
 swipe passes the slop sooner.
 
+The reader (Dec 2026, Palma, HD) turns the same way. Counted with
+`dumpsys gfxinfo` (frames the app drew) next to the SDM trace:
+
+| Reader turn                         | App frames | Panel                                                       |
+| ----------------------------------- | ---------- | ----------------------------------------------------------- |
+| Native renderer, volume key         | 1          | one W255 partial                                            |
+| WebView renderer, volume key or tap | 3-4        | two W255 partials about 200 ms apart, no full refresh       |
+| Either, with "Full refresh every 5" | as above   | a GC (`update_mode = 1`) on every fifth screen or page turn |
+
+A WebView moved by its parent draws the new page whole in its first frame (a
+screen recording shows it complete); Chromium then posts two or three more
+frames as its raster tiles settle, with the same pixels, which the panel merges
+into a second update that changes nothing visible.
+`WebView.enableSlowWholeDocumentDraw()` did not reduce them. The SDM trace also
+shows the status bar's own updates (its Wi-Fi icon), so count app frames when a
+turn's update count matters.
+
 Android eats the first Page Down or Page Up after a touch to leave touch mode
 (`ViewRootImpl`'s `checkForLeavingTouchModeAndConsume`, before any view sees the
 key); it drew one partial update and turned nothing. The volume keys are not

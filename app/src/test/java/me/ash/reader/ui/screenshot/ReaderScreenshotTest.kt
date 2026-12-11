@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.rememberPagedState
 import dev.sargunv.ink.ReaderChrome
 import dev.sargunv.ink.ReaderFooter
 import java.util.Calendar
@@ -101,6 +103,7 @@ private const val Article =
 private fun Reader(summoned: Boolean, startAtEnd: Boolean = false) {
     val listState = remember { LazyListState(if (startAtEnd) 12 else 0) }
     val scrollState = rememberScrollState()
+    val pagedState = rememberPagedState(listState)
     val published = remember {
         Calendar.getInstance().apply { set(Calendar.MONTH, Calendar.DECEMBER); set(Calendar.DAY_OF_MONTH, 10) }.time
     }
@@ -136,6 +139,9 @@ private fun Reader(summoned: Boolean, startAtEnd: Boolean = false) {
             ) {
                 Box(Modifier.fillMaxSize()) {
                     Content(
+                        // The page runs from 24 dp under the Palma's 24 dp status bar (which
+                        // Robolectric does not inset) to the footer, as ReadingPage places it.
+                        modifier = Modifier.padding(top = 24.dp + 24.dp, bottom = 36.dp),
                         content = Article,
                         feedName = "Ars Technica",
                         title = "The long, strange afterlife of RSS",
@@ -144,9 +150,10 @@ private fun Reader(summoned: Boolean, startAtEnd: Boolean = false) {
                         publishedDate = published,
                         scrollState = scrollState,
                         listState = listState,
+                        listPagedState = pagedState,
                         isLoading = false,
-                        // The Palma's 24 dp status bar, which Robolectric does not inset.
-                        contentPadding = PaddingValues(top = 24.dp + 72.dp, bottom = 90.dp),
+                        // The head starts at the 72 dp top margin.
+                        contentPadding = PaddingValues(top = 48.dp),
                         readingMinutes = 9,
                         endOfArticle = {
                             EndOfArticle(

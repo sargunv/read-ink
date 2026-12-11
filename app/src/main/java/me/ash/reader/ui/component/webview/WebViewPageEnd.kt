@@ -2,8 +2,11 @@ package me.ash.reader.ui.component.webview
 
 import android.webkit.WebView
 import kotlin.coroutines.resume
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.json.JSONArray
 
 /**
  * Read Ink: asks an article's WebView ([RYWebView]) where its page should end so that the reader's
@@ -25,22 +28,47 @@ class WebViewPageEnd {
         val density = view.resources.displayMetrics.density
         repeat(FontRetries) {
             val script = "inkPageEnd(${limitPx / density}, ${topPx / density})"
-            val css = evaluate(view, script) ?: return null
+            val css = view.evaluate(script)?.toFloatOrNull() ?: return null
             if (css >= 0f) return css * density
             delay(FontRetryDelayMillis)
         }
         return null
     }
-
-    private suspend fun evaluate(view: WebView, script: String): Float? =
-        suspendCancellableCoroutine { continuation ->
-            view.evaluateJavascript(script) { result ->
-                if (continuation.isActive) continuation.resume(result?.toFloatOrNull())
-            }
-        }
-
-    private companion object {
-        const val FontRetries = 20
-        const val FontRetryDelayMillis = 100L
-    }
 }
+
+/**
+ * Read Ink: the lines of the article this WebView shows, for turning pages on whole lines (Paper
+ * 4.18): each line of text, image, video slot or rule as `top until bottom` in pixels from the
+ * WebView's top, in order. Waits for the page's fonts, as lines move when they arrive. Null when
+ * the page has not loaded its script yet, or did not answer. Call on the main thread.
+ */
+internal suspend fun WebView.pageLines(): List<IntRange>? {
+    val density = resources.displayMetrics.density
+    repeat(FontRetries) {
+        val json = evaluate("inkLines()") ?: return null
+        if (json != "null") {
+            return runCatching {
+                val lines = JSONArray(json)
+                List(lines.length()) { index ->
+                    val line = lines.getJSONArray(index)
+                    val top = floor(line.getDouble(0) * density).toInt()
+                    val bottom = ceil(line.getDouble(1) * density).toInt()
+                    top until bottom
+                }
+            }.getOrNull()
+        }
+        delay(FontRetryDelayMillis)
+    }
+    return null
+}
+
+/** The result of [script] on the page, as JSON, or null if the page has no answer. */
+private suspend fun WebView.evaluate(script: String): String? =
+    suspendCancellableCoroutine { continuation ->
+        evaluateJavascript(script) { result ->
+            if (continuation.isActive) continuation.resume(result)
+        }
+    }
+
+private const val FontRetries = 20
+private const val FontRetryDelayMillis = 100L

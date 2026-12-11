@@ -5,6 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import dev.sargunv.ink.pageLines
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
@@ -45,6 +52,10 @@ import me.ash.reader.ui.ext.openURL
  * @param onPageTap called with where a tap landed, as a fraction of the page's width, when it did
  *   not land on a link, an image or a video.
  * @param pageEnd asks the page where its lines end, so the reader can end its page on a whole line.
+ * @param pageHeight the height of a page while the reader turns pages (Paper 4.18), or null while
+ *   it scrolls. Turning pages, an image taller than a page is scaled to fit one, and the article's
+ *   lines are rows of the paged column around the WebView ([pageLines]), so pages end on whole
+ *   lines.
  * @param onPageDrawn called once each loaded page has drawn.
  */
 @Suppress("DEPRECATION")
@@ -57,6 +68,7 @@ fun RYWebView(
     onImageClick: ((imgUrl: String, altText: String) -> Unit)? = null,
     onPageTap: ((xFraction: Float) -> Unit)? = null,
     pageEnd: WebViewPageEnd? = null,
+    pageHeight: Dp? = null,
     onPageDrawn: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -64,7 +76,12 @@ fun RYWebView(
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
     val boldCharacters = LocalReadingBoldCharacters.current
     val locale = LocalConfiguration.current.locales[0]
-    val tokens = rememberWebViewTokens()
+    val pageHeightCss = pageHeight?.value?.toInt()
+    val tokens = rememberWebViewTokens().let {
+        if (it.pageHeight == pageHeightCss) it else it.copy(pageHeight = pageHeightCss)
+    }
+    // Pages drawn so far, to measure the lines of each once it has drawn.
+    var drawnPages by remember { mutableIntStateOf(0) }
 
     val currentOnOpenLink by rememberUpdatedState { url: String ->
         context.openURL(url, openLink, openLinkSpecificBrowser)
@@ -84,7 +101,10 @@ fun RYWebView(
                             context = context,
                             refererDomain = refererDomain,
                             onOpenLink = { url -> currentOnOpenLink(url) },
-                            onPageVisible = { currentOnPageDrawn() },
+                            onPageVisible = {
+                                drawnPages++
+                                currentOnPageDrawn()
+                            },
                         ),
                     onImageClick = { url, alt -> currentOnImageClick?.invoke(url, alt) },
                     onPageTap = { x -> currentOnPageTap?.invoke(x) },
@@ -115,8 +135,22 @@ fun RYWebView(
         }
     }
 
+    // Read Ink: turning pages, the article's lines, measured again whenever the page draws, restyles
+    // or changes size (an image without a size loads).
+    var size by remember(webView) { mutableStateOf(IntSize.Zero) }
+    var lines by remember(webView) { mutableStateOf<List<IntRange>?>(null) }
+    val pagedLines = pageHeight != null
+    LaunchedEffect(webView, pagedLines, drawnPages, size, tokens) {
+        if (!pagedLines || drawnPages == 0) return@LaunchedEffect
+        // After the frame that applies a restyle in the view's update.
+        withFrameNanos {}
+        webView.pageLines()?.let { lines = it }
+    }
+
     AndroidView(
-        modifier = modifier,
+        modifier = modifier
+            .onSizeChanged { size = it }
+            .pageLines(if (pagedLines) lines else null),
         factory = { webView },
         update = {
             val page = PageKey(content, baseUrl, boldCharacters.value)

@@ -84,15 +84,24 @@ ${if (boldCharacters) "setBold(true);" else ""}
 // beside a link arrives as a click on the link, at a point inside it. The touch itself is not
 // adjusted: a click is only left to the link (or image...) it targets when the finger was really
 // on it, and is otherwise taken as a tap on the page, at the finger's place.
+//
+// A tap that clears a text selection only clears it: it neither turns the page nor summons the
+// chrome.
 var INK_TAPPABLE = "a, img, .ink-video, pre, table";
 var inkTouch = null;
 document.addEventListener("touchstart", function(event) {
     var touch = event.touches.length === 1 ? event.touches[0] : null;
-    inkTouch = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    var selection = window.getSelection();
+    inkTouch = touch ? {
+        x: touch.clientX,
+        y: touch.clientY,
+        selecting: !!selection && !selection.isCollapsed
+    } : null;
 }, { capture: true, passive: true });
 document.addEventListener("click", function(event) {
     var x = inkTouch ? inkTouch.x : event.clientX;
     var y = inkTouch ? inkTouch.y : event.clientY;
+    var selecting = inkTouch ? inkTouch.selecting : false;
     inkTouch = null;
     var target = event.target;
     var tappable = target && target.closest ? target.closest(INK_TAPPABLE) : null;
@@ -105,6 +114,7 @@ document.addEventListener("click", function(event) {
         // The finger was on another link or image: leave it, rather than summon the chrome.
         if (under && under.closest && under.closest(INK_TAPPABLE)) return;
     }
+    if (selecting) return;
     var width = Math.max(1, window.innerWidth);
     window.${JavaScriptInterface.NAME}.onPageTap(x / width);
 }, true);
@@ -142,5 +152,72 @@ function inkPageEnd(limit, top) {
     if (cutTop === Infinity) return limit;
     return Math.min(last + 4, cutTop);
 }
+
+// Read Ink: the page's lines, for turning pages on whole lines (Paper 4.18): each line of text, and
+// each image, video slot and rule, as [top, bottom] in CSS px from the top of the page, in order,
+// with boxes that overlap (the words of one line, an image beside text) merged into one. Null while
+// the page's fonts are still loading, as lines move when they arrive.
+function inkLines() {
+    if (document.fonts && document.fonts.status !== "loaded") return null;
+    inkFitImages();
+    var boxes = [];
+    var scroll = window.scrollY;
+    function add(r) {
+        if (r.height > 0 && r.width > 0) boxes.push([r.top + scroll, r.bottom + scroll]);
+    }
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    var range = document.createRange();
+    for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.nodeValue.trim()) continue;
+        range.selectNodeContents(node);
+        var rects = range.getClientRects();
+        for (var i = 0; i < rects.length; i++) add(rects[i]);
+    }
+    document.querySelectorAll("img, svg, canvas, .ink-video, hr").forEach(function(el) {
+        add(el.getBoundingClientRect());
+    });
+    boxes.sort(function(a, b) { return a[0] - b[0]; });
+    var lines = [];
+    for (var j = 0; j < boxes.length; j++) {
+        var last = lines.length ? lines[lines.length - 1] : null;
+        if (last && boxes[j][0] < last[1]) {
+            if (boxes[j][1] > last[1]) last[1] = boxes[j][1];
+        } else {
+            lines.push([boxes[j][0], boxes[j][1]]);
+        }
+    }
+    return lines;
+}
+
+// Read Ink: while the reader turns pages, the style sheet scales an image too tall for a page down
+// to fit one with its caption. An image that would then be narrower than 40% of its width (a tall
+// infographic) is left at its width instead (class ink-tall), and shown a page at a time.
+function inkFitImage(img) {
+    var root = getComputedStyle(document.documentElement);
+    var page = parseFloat(root.getPropertyValue("--ink-page-h"));
+    var w = img.naturalWidth;
+    var h = img.naturalHeight;
+    if (!page || !w || !h) {
+        img.classList.remove("ink-tall");
+        return;
+    }
+    var room = page - $IMAGE_CAPTION_ROOM_PX;
+    var box = img.parentElement ? img.parentElement.clientWidth : window.innerWidth;
+    var width = Math.min(w, box);
+    var tall = width * h / w > room && room * w / h < 0.4 * width;
+    img.classList.toggle("ink-tall", tall);
+}
+function inkFitImages() {
+    document.querySelectorAll("img").forEach(inkFitImage);
+}
+document.addEventListener("load", function(event) {
+    if (event.target && event.target.tagName === "IMG") inkFitImage(event.target);
+}, true);
 """
+
+    /**
+     * Read Ink: how much of a page an image scaled to fit one leaves for its margins and a caption
+     * of two lines, in CSS px.
+     */
+    const val IMAGE_CAPTION_ROOM_PX = 72
 }

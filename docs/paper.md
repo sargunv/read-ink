@@ -448,7 +448,8 @@ for anything with switches, a page.
 
 - **At rest** (`08-reader`): the page alone, as Kindle and Instapaper open a
   book. A quiet footer in Sans 13 `ink2` ("7 min left in article", "12%"). The
-  page ends on a whole line above it.
+  page ends on a whole line above it. Pages turn as 4.18 says: a tap in the
+  start or end third, a swipe, the volume keys.
 - **Summoned** (`16-reader-dark`): a tap in the middle of the page draws the top
   bar (4.2) and the bottom toolbar (4.4: Starred, Mark unread, Full text,
   Listen, Next) over the same page, without reflowing it. "Hide toolbars while
@@ -601,6 +602,21 @@ lines, never through one. An image taller than a page is scaled down to fit one
 page with its caption; one that cannot be (a very tall infographic) is shown a
 page at a time, as a tall row is. Both renderers, the default WebView one and
 the native one, page the same way.
+
+- Every page runs from 24 dp under the status bar to the footer. The first
+  page's head still starts at the 72 dp top margin (4.13); later pages start
+  their text 24 dp down, so a page holds two more lines, and the summoned top
+  bar covers their first line or two, as Kindle's covers a book's.
+- The "Next in Technology" block is one row: it ends the last page whole, or
+  starts a page of its own.
+- The footer's percentage is the page's share of the pages ("3 of 9" reads 33%),
+  100% and "End of article" on the last page only; the minutes left follow it.
+  It changes in the same frame as the page.
+- A tap on a link or an image goes to it wherever it is on the page. A tap that
+  only clears a text selection turns nothing. A long press still selects text.
+- A reader left between two page starts (its text restyled from the Aa page)
+  moves to the start of the page it is on; one left scrolled to its end shows
+  the last page.
 
 **Settings.** On the E-ink display page, in a "Pages" section above "Refresh":
 
@@ -949,6 +965,36 @@ Where the `:ink` code differs from the text above, and why:
   moves (Palma, HD: two A2 frames, then a full GC 1.1 s later). Horizontal
   swipes, the volume keys and Page Down / Page Up turn in one W255 partial
   update. See [boox-epd.md](boox-epd.md#page-turns).
+- The reader pages a `Column` (`pagedVerticalScroll`, the WebView renderer) or
+  its `LazyColumn` (`paged`, the native renderer), sized from 24 dp under the
+  status bar to the footer's top; the first page's head keeps the 72 dp margin
+  as content padding. In continuous mode the same box scrolls, with 54 dp of
+  bottom padding so the last line clears the toolbar, and the WebView renderer
+  keeps covering a cut last line with paper once a scroll settles
+  (`inkPageEnd`).
+- The WebView renderer's lines come from script: `inkLines()` returns every line
+  box of text and every image, video slot and rule, merged where they overlap,
+  in CSS px; `RYWebView` measures them again each time the page draws, restyles
+  or changes size, and marks them with `Modifier.pageLines`. Turning pages,
+  `--ink-page-h` is set on the page, and `img` gets
+  `max-height: calc(var(--ink-page-h) - 72px)` with `object-fit: contain`;
+  `inkFitImage` gives an image that would then be narrower than 40% of its width
+  `ink-tall`, which lifts the cap. The native renderer gets the same from
+  `LocalImageMaxHeight` and `fitPage`.
+- The native renderer is line-accurate where the text is an `InlineLink`
+  (paragraphs, subheads, quotes, list items), which marks its own lines.
+  Captions and code blocks are ink `Text` and stay whole; a code block taller
+  than a page is shown a page at a time, which can cut a line. Its lazy list
+  measures every item once to count pages, so opening an article composes all of
+  it and starts loading all its images.
+- A swipe on the reader's margins (above the text, the footer) turns it too:
+  `pageSwipes` on the whole reader, and the paged column inside leaves a swipe
+  the reader took.
+- On the Palma in HD a WebView turn draws the whole new page in its first frame,
+  then Chromium posts two or three more frames as its tiles settle, with the
+  same pixels; the SDM trace shows two W255 partial updates about 200 ms apart
+  and no full one, and a screen recording shows the page complete in the first.
+  The native renderer draws a turn in one frame.
 
 ---
 

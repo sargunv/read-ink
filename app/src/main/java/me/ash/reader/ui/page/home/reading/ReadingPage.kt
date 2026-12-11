@@ -29,6 +29,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -39,6 +40,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -47,6 +49,12 @@ import dev.sargunv.ink.EmptyState
 import dev.sargunv.ink.ErrorState
 import dev.sargunv.ink.Hairline
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LazyListPagedState
+import dev.sargunv.ink.PagedState
+import dev.sargunv.ink.ScrollPagedState
+import dev.sargunv.ink.pageSwipes
+import dev.sargunv.ink.rememberPagedState
+import dev.sargunv.ink.rowBoundary
 import dev.sargunv.ink.ReaderChrome
 import dev.sargunv.ink.ReaderChromeDefaults
 import dev.sargunv.ink.ReaderFooter
@@ -58,6 +66,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.ash.reader.R
 import me.ash.reader.domain.data.FilterState
@@ -78,6 +87,12 @@ import org.jsoup.Jsoup
 /** Paper: the page's top margin under the status bar, where the summoned top bar lands. */
 private val PageTopMargin = 72.dp
 
+/**
+ * Paper 4.18: how far below the status bar each page starts. The first page's head starts lower,
+ * at [PageTopMargin].
+ */
+private val PageTopInset = 24.dp
+
 /** Paper: the page's bottom margin, which keeps the last line clear of the footer. */
 private val PageBottomMargin = 90.dp
 
@@ -91,10 +106,14 @@ private val EndOfArticleSpacing = 24.dp
  * panel update, and the page under the bars does not reflow. With "Hide toolbars while reading"
  * off, both bars stay.
  *
+ * By default it turns pages (Paper 4.18): a tap in the start or end third of the page, a swipe,
+ * the volume keys or Page Up and Down turn one page, ending on a whole line, with no animation.
+ * With "Turn pages instead of scrolling" off it scrolls as before.
+ *
  * The article ends with a "Next in Technology" block instead of a pull to switch articles. The app
  * never asks the panel for a full refresh here, except the user's own "Refresh screen" and the
  * opt-in "Full refresh every N screens", which counts each article once it has drawn
- * ([onArticleDrawn]).
+ * ([onArticleDrawn]) and each page turn.
  *
  * @param onArticleDrawn called with an article's id once its body has drawn.
  */
@@ -136,9 +155,8 @@ fun ReadingPage(
             { onLoadArticle(previous.articleId, previous.index) }
         }
 
-    val onPageTap: (Float) -> Unit = { xFraction ->
-        chromeSummons.onPageTap(xFraction, readerState.articleId, hideToolbars)
-    }
+    val layoutDirection = LocalLayoutDirection.current
+    val scope = rememberCoroutineScope()
 
     Box(modifier = Modifier.fillMaxSize().background(InkTheme.colors.paper)) {
         if (readerState.articleId == null) return@Box
@@ -217,14 +235,49 @@ fun ReadingPage(
                             LazyListState()
                         }
                     val scrollState = rememberScrollState()
+                    val pagedState: PagedState =
+                        when (renderer) {
+                            ReadingRendererPreference.WebView -> rememberPagedState(scrollState)
+                            ReadingRendererPreference.NativeComponent ->
+                                rememberPagedState(listState)
+                        }
                     val text = content.text ?: ""
                     val readingMinutes = rememberReadingMinutes(text)
                     val images = rememberArticleImages(text, link)
-                    val pageEndInset = footerTop()
+                    val contentPadding = contentPadding(pagedState.isPaged)
                     val endSlackPx =
-                        with(LocalDensity.current) { pagePadding().calculateBottomPadding().roundToPx() }
-                    val progress by
+                        with(LocalDensity.current) {
+                            contentPadding.calculateBottomPadding().roundToPx()
+                        }
+                    val scrolledProgress by
                         rememberReadingProgress(renderer, listState, scrollState, endSlackPx)
+                    // Turning pages, the page's share of the article, read as the page turns so
+                    // the footer changes in the same frame as the page.
+                    val page = pagedState.currentPage
+                    val pageCount = pagedState.pageCount
+                    val progress =
+                        if (pagedState.isPaged && page != null && pageCount != null) {
+                            pagesPercent(page, pageCount)
+                        } else {
+                            scrolledProgress
+                        }
+                    // Paper 4.18: turning pages, a tap in the start or end third turns a page; the
+                    // middle third, or any tap while the bars show over the page, summons or
+                    // dismisses them.
+                    val onPageTap: (Float) -> Unit = { xFraction ->
+                        val chromeOver = hideToolbars && chromeSummons.isSummonedOver(articleId)
+                        val turn =
+                            if (pagedState.isPaged && !chromeOver) {
+                                ReaderChromeDefaults.pageTurnOf(xFraction, layoutDirection)
+                            } else {
+                                null
+                            }
+                        if (turn != null) {
+                            scope.launch { pagedState.turnPage(turn) }
+                        } else {
+                            chromeSummons.onPageTap(xFraction, articleId, hideToolbars)
+                        }
+                    }
                     val currentOnPageTap by rememberUpdatedState(onPageTap)
 
                     LaunchedEffect(bringToTop) {
@@ -243,13 +296,24 @@ fun ReadingPage(
 
                     Box(
                         modifier =
-                            Modifier.fillMaxSize().pointerInput(Unit) {
-                                detectTapGestures { offset ->
-                                    currentOnPageTap(offset.x / size.width.coerceAtLeast(1))
+                            Modifier.fillMaxSize()
+                                // Swipes anywhere on the page turn it, margins included.
+                                .pageSwipes(enabled = pagedState.isPaged) { direction ->
+                                    scope.launch { pagedState.turnPage(direction) }
                                 }
-                            }
+                                .pointerInput(Unit) {
+                                    detectTapGestures { offset ->
+                                        currentOnPageTap(offset.x / size.width.coerceAtLeast(1))
+                                    }
+                                }
                     ) {
                         Content(
+                            // Each page runs from under the status bar to the footer.
+                            modifier = Modifier.padding(
+                                top = WindowInsets.statusBars.asPaddingValues()
+                                    .calculateTopPadding() + PageTopInset,
+                                bottom = footerTop(),
+                            ),
                             content = text,
                             feedName = feedName,
                             title = title.orEmpty(),
@@ -259,7 +323,9 @@ fun ReadingPage(
                             isLoading = content is ReaderState.Loading,
                             scrollState = scrollState,
                             listState = listState,
-                            contentPadding = pagePadding(),
+                            scrollPagedState = pagedState as? ScrollPagedState,
+                            listPagedState = pagedState as? LazyListPagedState,
+                            contentPadding = contentPadding,
                             readingMinutes = readingMinutes,
                             onImageClick = { imgUrl, altText ->
                                 val clicked = images.indexOfFirst { it.imageUrl == imgUrl }
@@ -281,11 +347,8 @@ fun ReadingPage(
                                 }
                                 showFullScreenImageViewer = true
                             },
-                            onPageTap = onPageTap,
+                            onPageTap = { currentOnPageTap(it) },
                             onBodyDrawn = { articleId?.let(onArticleDrawn) },
-                            pageEndInset = pageEndInset,
-                            pageTopInset = WindowInsets.statusBars.asPaddingValues()
-                                .calculateTopPadding(),
                             bodyState = bodyState(
                                 content = content,
                                 onRetry = viewModel::renderFullContent,
@@ -375,12 +438,20 @@ internal fun rememberReaderChromeSummons(articleId: String?): ReaderChromeSummon
     return remember(summonedFor) { ReaderChromeSummons(summonedFor) }
 }
 
-/** The page's margins: 72 dp under the status bar, and room for the footer at the bottom. */
+/**
+ * The article's margins inside the page, which starts [PageTopInset] under the status bar and ends
+ * at the footer: the head starts at the 72 dp top margin, and, scrolling, the last line can clear
+ * the toolbar. Turning pages there is no bottom margin: it would make a page of its own.
+ */
 @Composable
-private fun pagePadding(): PaddingValues {
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return PaddingValues(top = top + PageTopMargin, bottom = bottom + PageBottomMargin)
+private fun contentPadding(isPaged: Boolean): PaddingValues {
+    val bottom =
+        if (isPaged) 0.dp
+        else {
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+                PageBottomMargin - footerTop()
+        }
+    return PaddingValues(top = PageTopMargin - PageTopInset, bottom = bottom.coerceAtLeast(0.dp))
 }
 
 /**
@@ -459,7 +530,8 @@ internal fun footerStart(progress: Int?, readingMinutes: Int?): String =
 
 /**
  * The end of the article (Paper 4.13): a hairline, "Next in Technology", then the next headline as
- * a row with a chevron. Nothing when there is no next article.
+ * a row with a chevron. Nothing when there is no next article. Turning pages, it is one row: a page
+ * never splits it, so the label never ends a page without its headline.
  */
 @Composable
 internal fun EndOfArticle(destination: String, nextTitle: String?, onNext: (() -> Unit)?) {
@@ -470,6 +542,7 @@ internal fun EndOfArticle(destination: String, nextTitle: String?, onNext: (() -
             Modifier.widthIn(max = LocalTextContentWidth.current)
                 .fillMaxWidth()
                 .padding(top = EndOfArticleSpacing)
+                .rowBoundary()
     ) {
         Hairline()
         Text(
@@ -549,6 +622,8 @@ private fun rememberArticleImages(html: String, baseUrl: String?): List<ReaderIm
  * page. It changes only once the page has settled after a scroll, so the footer is redrawn at most
  * once per scroll; null until the page is laid out. It is 100 once no more than [endSlackPx] (the
  * page's empty bottom margin) is left below the page, including when the article fits on it.
+ *
+ * Turning pages, the footer shows [pagesPercent] instead, once the pages are counted.
  */
 @Composable
 private fun rememberReadingProgress(
@@ -571,6 +646,10 @@ private fun rememberReadingProgress(
             .distinctUntilChanged()
             .collect { value = it }
     }
+
+/** Page [page] of [count] in percent: 100 on the last page only. */
+internal fun pagesPercent(page: Int, count: Int): Int =
+    if (page >= count) 100 else (page * 100 / count.coerceAtLeast(1)).coerceIn(0, 99)
 
 private fun LazyListState.progressPercent(): Int? {
     val info = layoutInfo

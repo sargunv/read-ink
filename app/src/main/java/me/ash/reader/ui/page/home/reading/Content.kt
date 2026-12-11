@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,9 +33,12 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.toSize
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LazyListPagedState
+import dev.sargunv.ink.ScrollPagedState
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.pagedVerticalScroll
 import kotlinx.coroutines.flow.collectLatest
 import me.ash.reader.ui.component.webview.WebViewPageEnd
 import androidx.compose.ui.Alignment
@@ -49,6 +53,7 @@ import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingRenderer
 import me.ash.reader.infrastructure.preference.ReadingRendererPreference
 import me.ash.reader.ui.component.base.einkScrollCleanup
+import me.ash.reader.ui.component.reader.LocalImageMaxHeight
 import me.ash.reader.ui.component.reader.LocalTextContentWidth
 import me.ash.reader.ui.component.reader.Reader
 import me.ash.reader.ui.component.reader.textHorizontalPadding
@@ -60,10 +65,22 @@ import me.ash.reader.ui.theme.ReadingTheme
 private val HeadSpacing = 24.dp
 
 /**
+ * How much of a page an image scaled to fit one leaves for its margins and a two-line caption.
+ */
+private val ImageCaptionRoom = 72.dp
+
+/**
  * The article: its head ([Metadata]) and body, in the reading face ([ReadingTheme]), laid out on
- * the whole page. Read Ink sets it as Paper's reader does: the page's top margin
- * ([contentPadding]'s top, about 72 dp below the status bar) is where the summoned top bar lands,
- * and the bottom margin keeps the last line clear of the footer and the toolbar.
+ * the page that [modifier] places. Read Ink sets it as Paper's reader does: [contentPadding]'s top
+ * brings the head down to the page's top margin (about 72 dp below the status bar, where the
+ * summoned top bar lands), and its bottom keeps the last line clear of the toolbar.
+ *
+ * It turns pages (Paper 4.18) with [scrollPagedState] (the WebView renderer) or [listPagedState]
+ * (the native renderer): each page is the height of the box [modifier] gives it and ends on a
+ * whole line, and an image taller than a page is scaled to fit one. Its page keys and swipes are
+ * the paged state's; the reader adds its tap zones. Scrolling instead (pages off), the WebView
+ * renderer covers the line the page's bottom edge would cut with paper once a scroll settles, so
+ * the page still ends on a whole line, in one update. The native renderer does not.
  *
  * There is no scroll bar, and no pull to switch articles: [endOfArticle] (the "Next in…" block)
  * follows the body instead. A tap on the head's source or byline line ([Metadata]) opens [link],
@@ -77,13 +94,6 @@ private val HeadSpacing = 24.dp
  *   once its page has loaded and drawn.
  * @param bodyState drawn in place of the body when it has nothing to show (full text that failed or
  *   held no text), or null to draw the body.
- * @param pageEndInset how far above the bottom of the page the text must end: the top of the
- *   footer. Once a scroll settles, the WebView renderer covers the line the footer would cut with
- *   paper, so the page ends on a whole line (Paper 4.13), in one update. The native renderer does
- *   not yet do this.
- * @param pageTopInset how far below the top of the page the text is visible: the height of what is
- *   drawn over the page's top, such as the status bar's strip. A line or image that starts above it
- *   can never be shown whole, so the page end does not hide it.
  */
 @Composable
 fun Content(
@@ -96,13 +106,13 @@ fun Content(
     publishedDate: Date,
     scrollState: ScrollState,
     listState: LazyListState,
+    scrollPagedState: ScrollPagedState? = null,
+    listPagedState: LazyListPagedState? = null,
     isLoading: Boolean,
     contentPadding: PaddingValues = PaddingValues(),
     readingMinutes: Int? = null,
     onImageClick: ((imgUrl: String, altText: String) -> Unit)? = null,
     onPageTap: ((xFraction: Float) -> Unit)? = null,
-    pageEndInset: Dp = 0.dp,
-    pageTopInset: Dp = 0.dp,
     bodyState: (@Composable () -> Unit)? = null,
     onBodyDrawn: () -> Unit = {},
     endOfArticle: @Composable () -> Unit = {},
@@ -110,10 +120,19 @@ fun Content(
     val context = LocalContext.current
     val currentOnBodyDrawn by rememberUpdatedState(onBodyDrawn)
     val renderer = LocalReadingRenderer.current
+    val density = LocalDensity.current
 
     val textContentWidth = LocalTextContentWidth.current
     val maxWidthModifier = Modifier.widthIn(max = textContentWidth)
     val uriHandler = LocalUriHandler.current
+
+    // The page's height, which a turn moves by and an image is scaled to fit.
+    var viewportHeight by remember { mutableIntStateOf(0) }
+    val isPaged = when (renderer) {
+        ReadingRendererPreference.WebView -> scrollPagedState?.isPaged == true
+        ReadingRendererPreference.NativeComponent -> listPagedState?.isPaged == true
+    }
+    val pageHeight = with(density) { viewportHeight.toDp() }.takeIf { isPaged && viewportHeight > 0 }
 
     val headline =
         @Composable {
@@ -148,15 +167,14 @@ fun Content(
             ReadingRendererPreference.WebView -> {
                 val pageEnd = remember { WebViewPageEnd() }
                 var webViewBounds by remember { mutableStateOf(Rect.Zero) }
-                var viewportHeight by remember { mutableIntStateOf(0) }
-                val pageEndInsetPx = with(LocalDensity.current) { pageEndInset.toPx() }
-                val pageTopInsetPx = with(LocalDensity.current) { pageTopInset.toPx() }
                 val paper = InkTheme.colors.paper
-                // Where the paper cover over the line the footer would cut starts, in the page's
-                // coordinates; null while scrolling or when no line is cut.
+                // Scrolling: where the paper cover over the line the page's bottom edge would cut
+                // starts, in the page's coordinates; null while scrolling or when no line is cut.
+                // Turning pages, the paged column ends each page on a whole line itself.
                 var coverTop by remember { mutableStateOf<Float?>(null) }
-                LaunchedEffect(pageEnd, pageEndInsetPx, pageTopInsetPx, isLoading) {
-                    if (pageEndInsetPx <= 0f || isLoading) return@LaunchedEffect
+                LaunchedEffect(pageEnd, isPaged, isLoading) {
+                    coverTop = null
+                    if (isPaged || isLoading) return@LaunchedEffect
                     snapshotFlow {
                         if (scrollState.isScrollInProgress) null
                         else Triple(scrollState.value, webViewBounds, viewportHeight)
@@ -166,18 +184,15 @@ fun Content(
                             return@collectLatest
                         }
                         val (scroll, bounds, height) = settled
-                        val footerTop = height - pageEndInsetPx
                         val webViewTop = bounds.top - scroll
-                        val limit = footerTop - webViewTop
-                        // The visible page runs from under the strip at the top to the footer.
-                        val visibleTop = pageTopInsetPx - webViewTop
+                        val limit = height - webViewTop
                         coverTop =
                             if (bounds.height <= 0f || limit <= 0f || limit >= bounds.height) {
                                 null
                             } else {
-                                pageEnd.pageEnd(limit, visibleTop)
+                                pageEnd.pageEnd(limit, -webViewTop)
                                     ?.let { webViewTop + it }
-                                    ?.takeIf { it in pageTopInsetPx..<footerTop }
+                                    ?.takeIf { it in 0f..<height.toFloat() }
                             }
                     }
                 }
@@ -192,11 +207,17 @@ fun Content(
                                 drawRect(
                                     color = paper,
                                     topLeft = Offset(0f, top),
-                                    size = Size(size.width, size.height - pageEndInsetPx - top),
+                                    size = Size(size.width, size.height - top),
                                 )
                             }
                             .einkScrollCleanup(scrollState)
-                            .verticalScroll(scrollState),
+                            .then(
+                                if (scrollPagedState != null) {
+                                    Modifier.pagedVerticalScroll(scrollPagedState)
+                                } else {
+                                    Modifier.verticalScroll(scrollState)
+                                }
+                            ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Column(modifier = Modifier.then(maxWidthModifier)) {
@@ -212,6 +233,7 @@ fun Content(
                                     webViewBounds = Rect(it.positionInParent(), it.size.toSize())
                                 },
                                 pageEnd = pageEnd,
+                                pageHeight = pageHeight,
                                 onPageDrawn = { currentOnBodyDrawn() },
                                 content = content,
                                 refererDomain = link.extractDomain(),
@@ -229,30 +251,45 @@ fun Content(
             }
 
             ReadingRendererPreference.NativeComponent -> {
-                SelectionContainer {
-                    LazyColumn(
-                        modifier = modifier.fillMaxSize().einkScrollCleanup(listState),
-                        state = listState,
-                        contentPadding = contentPadding,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        item { headline() }
+                CompositionLocalProvider(
+                    LocalImageMaxHeight provides pageHeight?.minus(ImageCaptionRoom)
+                ) {
+                    SelectionContainer {
+                        LazyColumn(
+                            modifier =
+                                modifier
+                                    .fillMaxSize()
+                                    .onSizeChanged { viewportHeight = it.height }
+                                    .einkScrollCleanup(listState)
+                                    .then(
+                                        if (listPagedState != null) {
+                                            Modifier.paged(listPagedState)
+                                        } else {
+                                            Modifier
+                                        }
+                                    ),
+                            state = listState,
+                            contentPadding = contentPadding,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            item { headline() }
 
-                        if (isLoading) {
-                            item { Loading() }
-                        } else if (bodyState != null) {
-                            item { bodyState() }
-                        } else {
-                            Reader(
-                                context = context,
-                                subheadUpperCase = false, // Paper sets no text in capitals
-                                link = link ?: "",
-                                content = content,
-                                onImageClick = onImageClick,
-                                onLinkClick = { uriHandler.openUri(it) },
-                            )
+                            if (isLoading) {
+                                item { Loading() }
+                            } else if (bodyState != null) {
+                                item { bodyState() }
+                            } else {
+                                Reader(
+                                    context = context,
+                                    subheadUpperCase = false, // Paper sets no text in capitals
+                                    link = link ?: "",
+                                    content = content,
+                                    onImageClick = onImageClick,
+                                    onLinkClick = { uriHandler.openUri(it) },
+                                )
 
-                            item { endOfArticle() }
+                                item { endOfArticle() }
+                            }
                         }
                     }
                 }
