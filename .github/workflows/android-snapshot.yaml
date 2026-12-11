@@ -1,0 +1,63 @@
+name: Android Snapshot
+
+on:
+  workflow_call:
+    secrets:
+      READ_INK_KEYSTORE_BASE64:
+        required: true
+      READ_INK_KEYSTORE_PASSWORD:
+        required: true
+      READ_INK_KEY_ALIAS:
+        required: true
+      READ_INK_KEY_PASSWORD:
+        required: true
+  workflow_dispatch: {}
+
+# A newer push waits for the release in progress, so the last one published is
+# the newest.
+concurrency:
+  group: android-snapshot-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    uses: ./.github/workflows/android-build.yaml
+    with:
+      version: snapshot
+    secrets:
+      READ_INK_KEYSTORE_BASE64: ${{ secrets.READ_INK_KEYSTORE_BASE64 }}
+      READ_INK_KEYSTORE_PASSWORD: ${{ secrets.READ_INK_KEYSTORE_PASSWORD }}
+      READ_INK_KEY_ALIAS: ${{ secrets.READ_INK_KEY_ALIAS }}
+      READ_INK_KEY_PASSWORD: ${{ secrets.READ_INK_KEY_PASSWORD }}
+
+  # One floating prerelease, replaced by each build, so old snapshots don't pile
+  # up. Only the GitHub APK: the F-Droid repo has releases only.
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-release
+      - name: Replace the snapshot release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT: ${{ github.sha }}
+          VERSION_NAME: ${{ needs.build.outputs.versionName }}
+        run: |
+          gh release delete snapshot --cleanup-tag --yes || true
+          gh release create snapshot Read-Ink-snapshot.apk \
+            --target "$COMMIT" \
+            --prerelease \
+            --title "$VERSION_NAME" \
+            --notes "The latest build of \`$BRANCH\`, at $COMMIT. It replaces itself with each push."

@@ -24,6 +24,21 @@ fun fetchGitCommitHash(): String {
 }
 
 val gitCommitHash = fetchGitCommitHash()
+
+// Read Ink: releases set the version and the signing key through the environment (see
+// .github/workflows/android-build.yml and `mise run build:android:release`). The version code is
+// the commit count, which only grows, so every build can update the one before it.
+fun fetchGitCommitCount(): Int {
+    val process =
+        ProcessBuilder("git", "rev-list", "--count", "HEAD").redirectErrorStream(true).start()
+    return process.inputStream.bufferedReader().use { it.readText().trim() }.toIntOrNull() ?: 1
+}
+
+val readInkVersionName =
+    System.getenv("READ_INK_VERSION_NAME")?.takeIf { it.isNotBlank() } ?: "dev"
+val readInkVersionCode =
+    System.getenv("READ_INK_VERSION_CODE")?.toIntOrNull() ?: fetchGitCommitCount()
+val readInkKeystore = System.getenv("READ_INK_KEYSTORE")?.takeIf { it.isNotBlank() }
 val keyProps = Properties()
 val releaseKeyPropsFile: File = rootProject.file("signature/keystore_release.properties")
 val debugKeyPropsFile: File = rootProject.file("signature/keystore.properties")
@@ -43,8 +58,8 @@ android {
         applicationId = "dev.sargunv.readink"
         minSdk = 26
         targetSdk = 34
-        versionCode = 47
-        versionName = "0.16.2"
+        versionCode = readInkVersionCode
+        versionName = readInkVersionName
 
         buildConfigField(
             "String",
@@ -74,10 +89,17 @@ android {
     }
     signingConfigs {
         create("release") {
-            keyAlias = keyProps["keyAlias"] as String?
-            keyPassword = keyProps["keyPassword"] as String?
-            storeFile = keyProps["storeFile"]?.let { file(it as String) }
-            storePassword = keyProps["storePassword"] as String?
+            if (readInkKeystore != null) {
+                storeFile = file(readInkKeystore)
+                storePassword = System.getenv("READ_INK_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("READ_INK_KEY_ALIAS")
+                keyPassword = System.getenv("READ_INK_KEY_PASSWORD")
+            } else {
+                keyAlias = keyProps["keyAlias"] as String?
+                keyPassword = keyProps["keyPassword"] as String?
+                storeFile = keyProps["storeFile"]?.let { file(it as String) }
+                storePassword = keyProps["storePassword"] as String?
+            }
         }
     }
     lint { disable.addAll(listOf("MissingTranslation", "ExtraTranslation")) }

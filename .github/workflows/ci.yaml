@@ -38,3 +38,16 @@ jobs:
         with:
           name: ReadInk-debug-${{ github.sha }}
           path: app/build/outputs/apk/github/debug/*.apk
+
+  # Replaces the floating snapshot release with this commit's build.
+  snapshot:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, build]
+    uses: ./.github/workflows/android-snapshot.yaml
+    permissions:
+      contents: write
+    secrets:
+      READ_INK_KEYSTORE_BASE64: ${{ secrets.READ_INK_KEYSTORE_BASE64 }}
+      READ_INK_KEYSTORE_PASSWORD: ${{ secrets.READ_INK_KEYSTORE_PASSWORD }}
+      READ_INK_KEY_ALIAS: ${{ secrets.READ_INK_KEY_ALIAS }}
+      READ_INK_KEY_PASSWORD: ${{ secrets.READ_INK_KEY_PASSWORD }}

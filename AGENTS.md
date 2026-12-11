@@ -26,9 +26,11 @@ ink/                      e-ink design system (Android library, package dev.sarg
   src/main/kotlin/dev/sargunv/ink/internal/   EPD wrapper, window setup, indication
 docs/                     Read Ink design notes (boox-epd.md, paper.md)
 fastlane/                 upstream store metadata
+fdroid/                   fdroidserver config for the F-Droid repo on GitHub Pages
+fnox.toml                 release and F-Droid signing keys, age-encrypted
 gradle/libs.versions.toml dependency versions
 signature/                debug keystore (committed upstream)
-.github/workflows/        CI for this fork
+.github/workflows/        CI, releases, snapshots and the F-Droid repo for this fork
 ```
 
 ## Dev tool commands
@@ -53,10 +55,21 @@ it uses the pinned JDK.
   at the Palma's size to `ink/build/outputs/roborazzi/` (see
   [ink/README.md](ink/README.md#screenshots))
 
-Upstream files (`app/`, root Gradle scripts, translated READMEs, fastlane
-metadata) are excluded from dprint so upstream merges stay clean. Edits there
-follow upstream's existing style. `ink/` is ours and is formatted (ktfmt, Google
-style, 100 columns).
+- `mise run build:android:release`: build a release APK signed with the key in
+  `fnox.toml` (needs the age identity)
+- `mise run secrets:push`: copy the signing keys from `fnox.toml` to the
+  repository's Actions secrets
+
+Releases: pushing a `vX.Y.Z` tag builds the `github` and `fdroid` flavours,
+signed with the release key, publishes both to a GitHub release (Obtainium
+follows it) and rebuilds the F-Droid repo from the `fdroid` APKs. Each push to
+`main` replaces the `snapshot` prerelease. The version name comes from the tag
+(`dev` locally) and the version code is the commit count.
+
+Upstream files (`app/`, root Gradle scripts, fastlane metadata) are excluded
+from dprint so upstream merges stay clean. Edits there follow upstream's
+existing style. `ink/` is ours and is formatted (ktfmt, Google style, 100
+columns).
 
 ## Project invariants
 

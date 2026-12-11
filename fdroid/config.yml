@@ -1,0 +1,9 @@
+# fdroidserver's config for the F-Droid repo (.github/workflows/android-fdroid.yaml).
+# The workflow adds the signing settings from the repository's Actions secrets.
+repo_url: https://code.sargunv.dev/read-ink/repo
+repo_name: Read Ink
+repo_description: >-
+  Releases of Read Ink, an RSS reader for e-ink Android devices. Built and
+  signed by the sargunv/read-ink GitHub workflows.
+# Keeps the newest three releases in the repo, which is all the workflow downloads.
+archive_older: 3

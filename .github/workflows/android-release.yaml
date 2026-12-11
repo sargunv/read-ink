@@ -1,0 +1,79 @@
+name: Android Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*"
+
+concurrency:
+  group: android-release-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build
+    needs: version
+    uses: ./.github/workflows/android-build.yaml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets:
+      READ_INK_KEYSTORE_BASE64: ${{ secrets.READ_INK_KEYSTORE_BASE64 }}
+      READ_INK_KEYSTORE_PASSWORD: ${{ secrets.READ_INK_KEYSTORE_PASSWORD }}
+      READ_INK_KEY_ALIAS: ${{ secrets.READ_INK_KEY_ALIAS }}
+      READ_INK_KEY_PASSWORD: ${{ secrets.READ_INK_KEY_PASSWORD }}
+
+  publish:
+    name: Publish
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-release
+      # The GitHub APK goes first: the app's own update check downloads the
+      # release's first asset.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+          # The title is the app's version name, which Obtainium compares with
+          # the installed app's.
+          VERSION_NAME: ${{ needs.build.outputs.versionName }}
+        run: |
+          gh release create "$TAG" \
+            "Read-Ink-$VERSION.apk" "Read-Ink-F-Droid-$VERSION.apk" \
+            --verify-tag \
+            --generate-notes \
+            --title "$VERSION_NAME"
+
+  fdroid:
+    name: F-Droid
+    needs: publish
+    uses: ./.github/workflows/android-fdroid.yaml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    secrets:
+      FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+      FDROID_KEYSTORE_PASSWORD: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}

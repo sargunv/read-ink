@@ -1,0 +1,18 @@
+Categories:
+  - Reading
+  - Internet
+License: GPL-3.0-only
+SourceCode: https://github.com/sargunv/read-ink
+IssueTracker: https://github.com/sargunv/read-ink/issues
+Changelog: https://github.com/sargunv/read-ink/releases
+
+AutoName: Read Ink
+Summary: An RSS reader for e-ink Android devices
+Description: |-
+  An RSS reader for e-ink Android devices, forked from Read You. It draws in
+  black and white with no animation, turns pages instead of scrolling, and on
+  BOOX devices drives the display's refresh modes itself.
+
+  Read Ink keeps Read You's features: local feeds and Fever, Google Reader and
+  FreshRSS accounts, OPML import and export, full-content parsing, and
+  home-screen widgets.

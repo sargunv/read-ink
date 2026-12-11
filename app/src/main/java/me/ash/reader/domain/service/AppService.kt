@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.withContext
+import me.ash.reader.BuildConfig
 import me.ash.reader.R
 import me.ash.reader.domain.model.general.toVersion
 import me.ash.reader.infrastructure.di.IODispatcher
@@ -33,6 +34,8 @@ class AppService @Inject constructor(
 ) {
 
     suspend fun checkUpdate(showToast: Boolean = true): Boolean? = withContext(ioDispatcher) {
+        // Read Ink: dev and snapshot builds are newer than any release, so no release is an update.
+        if (BuildConfig.VERSION_NAME.firstOrNull()?.isDigit() != true) return@withContext false
         try {
             val response = networkDataSource.getReleaseLatest(context.getString(R.string.update_link))
             when {

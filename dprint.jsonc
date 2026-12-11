@@ -24,7 +24,6 @@
     "gradle/libs.versions.toml",
     "gradle/wrapper/**",
     "fastlane/**",
-    "README-*.md",
     ".github/FUNDING.yml",
     ".github/ISSUE_TEMPLATE/**",
   ],
