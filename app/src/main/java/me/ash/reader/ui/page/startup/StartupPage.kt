@@ -83,8 +83,8 @@ fun StartupPage(
                 style = InkTheme.type.entry,
             )
             Spacer(modifier = Modifier.height(16.dp))
-            val linkText = stringResource(R.string.ink_startup_terms_link)
-            val sentence = stringResource(R.string.ink_startup_terms_sentence, linkText)
+            val linkText = stringResource(R.string.read_ink_startup_terms_link)
+            val sentence = stringResource(R.string.read_ink_startup_terms_sentence, linkText)
             InlineLink(
                 text = buildAnnotatedString {
                     val start = sentence.indexOf(linkText)
@@ -108,7 +108,7 @@ fun StartupPage(
                 horizontalArrangement = Arrangement.End,
             ) {
                 Button(onClick = onAgree) {
-                    Text(text = stringResource(R.string.ink_startup_continue))
+                    Text(text = stringResource(R.string.read_ink_startup_continue))
                 }
             }
             Spacer(modifier = Modifier.height(24.dp))

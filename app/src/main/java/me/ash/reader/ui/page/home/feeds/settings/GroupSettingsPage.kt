@@ -111,7 +111,7 @@ fun GroupSettingsPageContent(
     val scrollState = rememberScrollState()
 
     RYScaffold(
-        title = group?.name ?: stringResource(R.string.ink_group_settings),
+        title = group?.name ?: stringResource(R.string.read_ink_group_settings),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         if (group == null) return@RYScaffold
@@ -129,7 +129,7 @@ fun GroupSettingsPageContent(
             )
             if (canMove && groups.size > 1) {
                 ValueMenuRow(
-                    title = stringResource(R.string.ink_feeds_move_all_feeds_to),
+                    title = stringResource(R.string.read_ink_feeds_move_all_feeds_to),
                     value = group.name,
                     showHairline = false,
                 ) { dismiss ->
@@ -145,10 +145,10 @@ fun GroupSettingsPageContent(
                     }
                 }
             }
-            SectionHeading(text = stringResource(R.string.ink_feeds_articles))
+            SectionHeading(text = stringResource(R.string.read_ink_feeds_articles))
             SettingsRow(
                 title = stringResource(R.string.clear_articles),
-                description = stringResource(R.string.ink_feeds_clear_group_articles_desc),
+                description = stringResource(R.string.read_ink_feeds_clear_group_articles_desc),
                 end = SettingsRowEnd.Chevron,
                 onClick = onClearArticles,
                 showHairline = false,
@@ -159,7 +159,7 @@ fun GroupSettingsPageContent(
                     modifier = Modifier.padding(start = InkTheme.space.gutter, top = 26.dp),
                     kind = ButtonKind.Secondary,
                 ) {
-                    Text(stringResource(R.string.ink_feeds_delete_group))
+                    Text(stringResource(R.string.read_ink_feeds_delete_group))
                 }
             }
             Spacer(

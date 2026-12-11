@@ -22,9 +22,9 @@ fun FeedsBanner(
     ContentsRow(
         name = stringResource(
             when (filter) {
-                Filter.Unread -> R.string.ink_feeds_all_unread
-                Filter.Starred -> R.string.ink_feeds_all_starred
-                else -> R.string.ink_feeds_all_articles
+                Filter.Unread -> R.string.read_ink_feeds_all_unread
+                Filter.Starred -> R.string.read_ink_feeds_all_starred
+                else -> R.string.read_ink_feeds_all_articles
             }
         ),
         onClick = onClick,

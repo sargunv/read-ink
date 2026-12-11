@@ -94,9 +94,10 @@ app-driven ones are the user's opt-ins on the E-ink display page
 (`einkScrollCleanup`, `EinkFullRefreshEveryEffect`, popups' flash) and explicit
 "Refresh screen" actions (`LocalInkDisplay.current.requestFullRefresh()`).
 
-Read Ink's own strings go in `res/values/strings_ink_*.xml`, one file per area
-(`strings_ink_shared.xml` for the shared layer), never in upstream's
-`strings.xml`.
+Read Ink's own strings go in `res/values/strings_read_ink_*.xml`, one file per
+area (`strings_read_ink_shared.xml` for the shared layer), named with the
+`read_ink_` prefix (`:ink` reserves `ink_` for its own resources), never in
+upstream's `strings.xml`.
 
 ## Upstream merge conventions
 

@@ -54,7 +54,7 @@ fun EinkDisplayPage(onBack: () -> Unit) {
     val scrollState = rememberScrollState()
 
     RYScaffold(
-        title = stringResource(R.string.ink_eink_display),
+        title = stringResource(R.string.read_ink_eink_display),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         Column(
@@ -64,39 +64,39 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                 .verticalScroll(scrollState)
         ) {
             SectionHeading(
-                text = stringResource(R.string.ink_mode),
+                text = stringResource(R.string.read_ink_mode),
                 contentPadding = SectionHeadingDefaults.FirstContentPadding,
             )
             SettingsRow(
-                title = stringResource(R.string.ink_refresh_mode),
+                title = stringResource(R.string.read_ink_refresh_mode),
                 onClick = null,
                 // Until the mode has been read, an empty line keeps the row's height, so the page
                 // doesn't reflow (or say "unknown") a frame later.
                 description = when {
-                    !display.isEink -> stringResource(R.string.ink_refresh_mode_not_eink_desc)
+                    !display.isEink -> stringResource(R.string.read_ink_refresh_mode_not_eink_desc)
                     mode == null -> ""
                     mode == InkRefreshMode.Standard ->
-                        stringResource(R.string.ink_refresh_mode_standard_desc)
+                        stringResource(R.string.read_ink_refresh_mode_standard_desc)
                     mode == InkRefreshMode.Speed ->
-                        stringResource(R.string.ink_refresh_mode_speed_desc)
+                        stringResource(R.string.read_ink_refresh_mode_speed_desc)
                     mode == InkRefreshMode.SystemSpeed ->
-                        stringResource(R.string.ink_refresh_mode_system_speed_desc)
-                    else -> stringResource(R.string.ink_refresh_mode_unknown_desc)
+                        stringResource(R.string.read_ink_refresh_mode_system_speed_desc)
+                    else -> stringResource(R.string.read_ink_refresh_mode_unknown_desc)
                 },
                 showHairline = display.isEink,
             )
             if (display.isEink) {
                 if (display.canOpenRefreshSettings) {
                     SettingsRow(
-                        title = stringResource(R.string.ink_open_eink_center),
+                        title = stringResource(R.string.read_ink_open_eink_center),
                         onClick = {
                             if (!display.openRefreshSettings()) {
                                 context.showToastLong(
-                                    context.getString(R.string.ink_open_eink_center_unavailable)
+                                    context.getString(R.string.read_ink_open_eink_center_unavailable)
                                 )
                             }
                         },
-                        description = stringResource(R.string.ink_open_eink_center_desc),
+                        description = stringResource(R.string.read_ink_open_eink_center_desc),
                         end = SettingsRowEnd.Chevron,
                         showHairline = false,
                     )
@@ -104,33 +104,33 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                     // No known way to open E-ink Center on this device: say where it is instead of
                     // drawing a row that looks like it navigates.
                     SettingsRow(
-                        title = stringResource(R.string.ink_eink_center),
+                        title = stringResource(R.string.read_ink_eink_center),
                         onClick = null,
-                        description = stringResource(R.string.ink_open_eink_center_unavailable),
+                        description = stringResource(R.string.read_ink_open_eink_center_unavailable),
                         showHairline = false,
                     )
                 }
             }
 
-            SectionHeading(text = stringResource(R.string.ink_refresh))
+            SectionHeading(text = stringResource(R.string.read_ink_refresh))
             // The clean-up only runs in Speed; elsewhere the row is off and says so.
             val isSpeed = mode == InkRefreshMode.Speed
             SettingsRow(
-                title = stringResource(R.string.ink_clean_up_after_long_scrolls),
+                title = stringResource(R.string.read_ink_clean_up_after_long_scrolls),
                 onClick = { (!scrollCleanup).put(context, scope) },
-                description = stringResource(R.string.ink_clean_up_after_long_scrolls_desc),
+                description = stringResource(R.string.read_ink_clean_up_after_long_scrolls_desc),
                 end = SettingsRowEnd.Switch(isSpeed && scrollCleanup.value),
                 enabled = isSpeed,
                 disabledReason = stringResource(
-                    if (display.isEink) R.string.ink_clean_up_speed_only
-                    else R.string.ink_display_not_eink_short
+                    if (display.isEink) R.string.read_ink_clean_up_speed_only
+                    else R.string.read_ink_display_not_eink_short
                 ),
             )
             ChoiceMenuRow(
-                title = stringResource(R.string.ink_full_refresh_every),
-                description = stringResource(R.string.ink_full_refresh_every_desc),
+                title = stringResource(R.string.read_ink_full_refresh_every),
+                description = stringResource(R.string.read_ink_full_refresh_every_desc),
                 enabled = display.isEink,
-                disabledReason = stringResource(R.string.ink_display_not_eink_short),
+                disabledReason = stringResource(R.string.read_ink_display_not_eink_short),
                 options = EinkFullRefreshEveryPreference.values.map {
                     RadioDialogOption(
                         text = it.toDesc(context),
@@ -141,22 +141,22 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                 },
             )
             SettingsRow(
-                title = stringResource(R.string.ink_refresh_screen),
+                title = stringResource(R.string.read_ink_refresh_screen),
                 onClick = { display.requestFullRefresh() },
-                description = stringResource(R.string.ink_refresh_screen_desc),
+                description = stringResource(R.string.read_ink_refresh_screen_desc),
                 enabled = display.isEink,
-                disabledReason = stringResource(R.string.ink_display_not_eink_short),
+                disabledReason = stringResource(R.string.read_ink_display_not_eink_short),
                 showHairline = false,
             )
 
-            SectionHeading(text = stringResource(R.string.ink_experiments))
+            SectionHeading(text = stringResource(R.string.read_ink_experiments))
             SettingsRow(
-                title = stringResource(R.string.ink_flash_new_popups),
+                title = stringResource(R.string.read_ink_flash_new_popups),
                 onClick = { (!flashPopups).put(context, scope) },
-                description = stringResource(R.string.ink_flash_new_popups_desc),
+                description = stringResource(R.string.read_ink_flash_new_popups_desc),
                 end = SettingsRowEnd.Switch(display.isEink && flashPopups.value),
                 enabled = display.isEink,
-                disabledReason = stringResource(R.string.ink_display_not_eink_short),
+                disabledReason = stringResource(R.string.read_ink_display_not_eink_short),
                 showHairline = false,
             )
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))

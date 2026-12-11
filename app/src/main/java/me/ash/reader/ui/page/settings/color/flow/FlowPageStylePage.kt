@@ -58,7 +58,7 @@ fun FlowPageStylePage(
     val listState = rememberLazyListState()
 
     RYScaffold(
-        title = stringResource(R.string.ink_settings_article_list),
+        title = stringResource(R.string.read_ink_settings_article_list),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
@@ -69,16 +69,16 @@ fun FlowPageStylePage(
         ) {
             item {
                 SectionHeading(
-                    text = stringResource(R.string.ink_settings_articles),
+                    text = stringResource(R.string.read_ink_settings_articles),
                     contentPadding = SectionHeadingDefaults.FirstContentPadding,
                 )
                 SettingsRow(
-                    title = stringResource(R.string.ink_settings_thumbnails),
+                    title = stringResource(R.string.read_ink_settings_thumbnails),
                     onClick = { (!articleListImage).put(context, scope) },
                     end = SettingsRowEnd.Switch(articleListImage.value),
                 )
                 SettingsRow(
-                    title = stringResource(R.string.ink_settings_summaries),
+                    title = stringResource(R.string.read_ink_settings_summaries),
                     onClick = {
                         if (articleListDesc == FlowArticleListDescPreference.NONE) {
                             FlowArticleListDescPreference.SHORT.put(context, scope)
@@ -94,27 +94,27 @@ fun FlowPageStylePage(
                     end = SettingsRowEnd.Switch(articleListFeedName.value),
                 )
                 SettingsRow(
-                    title = stringResource(R.string.ink_settings_feed_icons),
+                    title = stringResource(R.string.read_ink_settings_feed_icons),
                     onClick = { (!articleListFeedIcon).put(context, scope) },
-                    description = stringResource(R.string.ink_settings_feed_icons_articles_desc),
+                    description = stringResource(R.string.read_ink_settings_feed_icons_articles_desc),
                     end = SettingsRowEnd.Switch(articleListFeedIcon.value),
                 )
                 SettingsRow(
-                    title = stringResource(R.string.ink_settings_dates),
+                    title = stringResource(R.string.read_ink_settings_dates),
                     onClick = { (!articleListTime).put(context, scope) },
                     end = SettingsRowEnd.Switch(articleListTime.value),
                 )
                 ChoiceMenuRow(
-                    title = stringResource(R.string.ink_settings_unread_order),
+                    title = stringResource(R.string.read_ink_settings_unread_order),
                     options = SortUnreadArticlesPreference.values.map {
                         RadioDialogOption(
                             text = stringResource(
                                 when (it) {
                                     SortUnreadArticlesPreference.Latest ->
-                                        R.string.ink_settings_newest_first_value
+                                        R.string.read_ink_settings_newest_first_value
 
                                     SortUnreadArticlesPreference.Earliest ->
-                                        R.string.ink_settings_oldest_first_value
+                                        R.string.read_ink_settings_oldest_first_value
                                 }
                             ),
                             selected = it == sortUnreadArticles,
@@ -127,7 +127,7 @@ fun FlowPageStylePage(
             }
 
             feedsListSettings(
-                heading = { SectionHeading(text = stringResource(R.string.ink_settings_contents)) },
+                heading = { SectionHeading(text = stringResource(R.string.read_ink_settings_contents)) },
             )
 
             item {

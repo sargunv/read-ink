@@ -96,22 +96,22 @@ fun FeedSettingsPageContent(
     val scrollState = rememberScrollState()
 
     RYScaffold(
-        title = feed?.name ?: stringResource(R.string.ink_feed_settings),
+        title = feed?.name ?: stringResource(R.string.read_ink_feed_settings),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         if (feed == null) return@RYScaffold
         Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {
             SettingsRow(
-                title = stringResource(R.string.ink_feeds_address),
+                title = stringResource(R.string.read_ink_feeds_address),
                 description = feed.url,
                 end = if (canEditAddress) SettingsRowEnd.Chevron else SettingsRowEnd.None,
                 onClick = if (canEditAddress) onEditAddress else null,
             )
             ValueMenuRow(
-                title = stringResource(R.string.ink_feeds_group),
+                title = stringResource(R.string.read_ink_feeds_group),
                 value = groups.firstOrNull { it.id == feed.groupId }?.name.orEmpty(),
                 enabled = canMove,
-                disabledReason = stringResource(R.string.ink_feeds_unavailable_for_account),
+                disabledReason = stringResource(R.string.read_ink_feeds_unavailable_for_account),
             ) { dismiss ->
                 GroupChoiceMenuItems(
                     groups = groups,
@@ -134,10 +134,10 @@ fun FeedSettingsPageContent(
                 parseFullContentPresetOnClick = onToggleFullContent,
                 openInBrowserPresetOnClick = onToggleBrowser,
             )
-            SectionHeading(text = stringResource(R.string.ink_feeds_articles))
+            SectionHeading(text = stringResource(R.string.read_ink_feeds_articles))
             SettingsRow(
                 title = stringResource(R.string.clear_articles),
-                description = stringResource(R.string.ink_feeds_clear_articles_desc),
+                description = stringResource(R.string.read_ink_feeds_clear_articles_desc),
                 end = SettingsRowEnd.Chevron,
                 onClick = onClearArticles,
                 showHairline = false,

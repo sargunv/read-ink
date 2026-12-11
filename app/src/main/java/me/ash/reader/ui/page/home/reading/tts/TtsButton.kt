@@ -30,7 +30,7 @@ fun RowScope.TtsButton(
 ) {
     val context = LocalContext.current
     val hapticFeedback = LocalHapticFeedback.current
-    val settingsNotFound = stringResource(R.string.ink_reader_tts_settings_not_found)
+    val settingsNotFound = stringResource(R.string.read_ink_reader_tts_settings_not_found)
     val reading = state as? TextToSpeechManager.State.Reading
     ToolbarItem(
         modifier = modifier,
@@ -53,13 +53,13 @@ fun RowScope.TtsButton(
         label =
             if (reading != null) {
                 stringResource(
-                    R.string.ink_reader_stop_progress,
+                    R.string.read_ink_reader_stop_progress,
                     ((reading.progress.takeIf { it.isFinite() } ?: 0f) * 100)
                         .roundToInt()
                         .coerceIn(0, 100),
                 )
             } else {
-                stringResource(R.string.ink_reader_listen)
+                stringResource(R.string.read_ink_reader_listen)
             },
     )
 }

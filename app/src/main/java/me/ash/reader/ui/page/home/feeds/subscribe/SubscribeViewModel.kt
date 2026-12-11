@@ -232,9 +232,9 @@ constructor(
     private fun findFeedError(feedLink: String, th: Throwable): String =
         if (th is IOException) {
             val host = runCatching { URI(feedLink).host }.getOrNull() ?: feedLink
-            androidStringsHelper.getString(R.string.ink_feeds_unreachable, host)
+            androidStringsHelper.getString(R.string.read_ink_feeds_unreachable, host)
         } else {
-            androidStringsHelper.getString(R.string.ink_feeds_no_feed_found)
+            androidStringsHelper.getString(R.string.read_ink_feeds_no_feed_found)
         }
 
     fun showDrawer() {

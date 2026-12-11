@@ -47,11 +47,11 @@ private fun SponsorDialogContent(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SponsorItem(
-            name = stringResource(R.string.ink_about_sponsor_ash),
+            name = stringResource(R.string.read_ink_about_sponsor_ash),
             url = "https://ash7.io/sponsor/",
         )
         SponsorItem(
-            name = stringResource(R.string.ink_about_sponsor_junkfood),
+            name = stringResource(R.string.read_ink_about_sponsor_junkfood),
             url = "https://github.com/sponsors/JunkFood02",
         )
     }

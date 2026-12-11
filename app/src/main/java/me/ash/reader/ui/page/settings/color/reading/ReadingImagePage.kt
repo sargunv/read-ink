@@ -63,7 +63,7 @@ fun ReadingImagePage(
                     },
                     end = SettingsRowEnd.Switch(maximize.value),
                     enabled = renderer == ReadingRendererPreference.NativeComponent,
-                    disabledReason = stringResource(R.string.ink_settings_maximize_native_only),
+                    disabledReason = stringResource(R.string.read_ink_settings_maximize_native_only),
                     showHairline = false,
                 )
             }

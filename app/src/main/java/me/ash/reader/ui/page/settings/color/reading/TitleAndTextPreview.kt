@@ -42,12 +42,12 @@ fun TitleAndTextPreview(modifier: Modifier = Modifier) {
         Specimen(modifier) {
             val type = InkTheme.type
             Text(
-                text = stringResource(R.string.ink_settings_specimen_source),
+                text = stringResource(R.string.read_ink_settings_specimen_source),
                 style = type.source,
                 color = InkTheme.colors.ink2,
             )
             Text(
-                text = stringResource(R.string.ink_settings_specimen_title),
+                text = stringResource(R.string.read_ink_settings_specimen_title),
                 modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
                 style = type.head.copy(
                     fontSize = 20.sp,
@@ -59,7 +59,7 @@ fun TitleAndTextPreview(modifier: Modifier = Modifier) {
             val lineHeightDp = with(LocalDensity.current) { bodyLineHeight.sp.toDp() }
             Box(modifier = Modifier.height(SpecimenBodyHeight)) {
                 Text(
-                    text = stringResource(R.string.ink_settings_specimen_body),
+                    text = stringResource(R.string.read_ink_settings_specimen_body),
                     style = type.body.copy(
                         fontSize = fontSize.sp,
                         lineHeight = bodyLineHeight.sp,

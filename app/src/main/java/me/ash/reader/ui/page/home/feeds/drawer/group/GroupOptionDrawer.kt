@@ -33,7 +33,7 @@ fun ColumnScope.GroupOptionMenu(
     val rssService = groupOptionViewModel.rssService.get()
     if (rssService.updateSubscription) {
         MenuItem(
-            text = stringResource(R.string.ink_feeds_rename_ellipsis),
+            text = stringResource(R.string.read_ink_feeds_rename_ellipsis),
             onClick = {
                 dismiss()
                 groupOptionViewModel.showRenameDialog()
@@ -41,7 +41,7 @@ fun ColumnScope.GroupOptionMenu(
         )
     }
     MenuItem(
-        text = stringResource(R.string.ink_feeds_clear_articles_ellipsis),
+        text = stringResource(R.string.read_ink_feeds_clear_articles_ellipsis),
         onClick = {
             dismiss()
             groupOptionViewModel.showClearDialog()
@@ -49,7 +49,7 @@ fun ColumnScope.GroupOptionMenu(
     )
     if (canDeleteGroup(groupOptionViewModel, group)) {
         MenuItem(
-            text = stringResource(R.string.ink_feeds_delete_ellipsis),
+            text = stringResource(R.string.read_ink_feeds_delete_ellipsis),
             onClick = {
                 dismiss()
                 groupOptionViewModel.showDeleteDialog()
@@ -58,7 +58,7 @@ fun ColumnScope.GroupOptionMenu(
     }
     MenuDivider()
     MenuItem(
-        text = stringResource(R.string.ink_group_settings),
+        text = stringResource(R.string.read_ink_group_settings),
         onClick = {
             dismiss()
             onOpenSettings()

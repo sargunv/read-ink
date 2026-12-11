@@ -111,7 +111,7 @@ fun AddGoogleReaderAccountDialog(
                 Button(onClick = onConfirm, enabled = canAdd) {
                     Text(
                         stringResource(
-                            if (accountUiState.isLoading) R.string.ink_accounts_connecting
+                            if (accountUiState.isLoading) R.string.read_ink_accounts_connecting
                             else R.string.add
                         )
                     )
@@ -125,7 +125,7 @@ fun AddGoogleReaderAccountDialog(
                     readOnly = accountUiState.isLoading,
                     label = stringResource(R.string.server_url),
                     placeholder = "https://demo.freshrss.org/api/greader.php",
-                    help = stringResource(R.string.ink_accounts_google_reader_url_help),
+                    help = stringResource(R.string.read_ink_accounts_google_reader_url_help),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
                 RYTextField2(

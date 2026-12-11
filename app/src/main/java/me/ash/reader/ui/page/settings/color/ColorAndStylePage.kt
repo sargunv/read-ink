@@ -53,7 +53,7 @@ fun ColorAndStylePage(
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     RYScaffold(
-        title = stringResource(R.string.ink_settings_appearance),
+        title = stringResource(R.string.read_ink_settings_appearance),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
@@ -64,7 +64,7 @@ fun ColorAndStylePage(
         ) {
             item {
                 ChoiceMenuRow(
-                    title = stringResource(R.string.ink_settings_theme),
+                    title = stringResource(R.string.read_ink_settings_theme),
                     options = themeOptions().map { (theme, name) ->
                         RadioDialogOption(
                             text = name,
@@ -79,7 +79,7 @@ fun ColorAndStylePage(
             }
             item {
                 SettingsRow(
-                    title = stringResource(R.string.ink_settings_language),
+                    title = stringResource(R.string.read_ink_settings_language),
                     onClick = navigateToLanguages,
                     description = languages.run {
                         if (this == LanguagesPreference.UseDeviceLanguages ||
@@ -108,7 +108,7 @@ fun ColorAndStylePage(
 @Composable
 internal fun themeOptions(): List<Pair<DarkThemePreference, String>> =
     listOf(
-        DarkThemePreference.OFF to stringResource(R.string.ink_settings_theme_light),
-        DarkThemePreference.ON to stringResource(R.string.ink_settings_theme_dark),
-        DarkThemePreference.UseDeviceTheme to stringResource(R.string.ink_settings_theme_system),
+        DarkThemePreference.OFF to stringResource(R.string.read_ink_settings_theme_light),
+        DarkThemePreference.ON to stringResource(R.string.read_ink_settings_theme_dark),
+        DarkThemePreference.UseDeviceTheme to stringResource(R.string.read_ink_settings_theme_system),
     )

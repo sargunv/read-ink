@@ -64,7 +64,7 @@ fun LanguagesPage(
                             OpenLinkPreference.AutoPreferCustomTabs
                         )
                     },
-                    description = stringResource(R.string.ink_settings_help_translate_desc),
+                    description = stringResource(R.string.read_ink_settings_help_translate_desc),
                     end = SettingsRowEnd.Chevron,
                 )
             }

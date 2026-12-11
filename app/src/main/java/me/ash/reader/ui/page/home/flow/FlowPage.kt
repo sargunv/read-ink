@@ -140,7 +140,7 @@ fun FlowPage(
 
     val sourceName = filterUiState.group?.name ?: filterUiState.feed?.name
     // The title names what is listed, so switching tabs leaves it as it is.
-    val titleText = sourceName ?: stringResource(R.string.ink_flow_all_articles)
+    val titleText = sourceName ?: stringResource(R.string.read_ink_flow_all_articles)
 
     val scope = rememberCoroutineScope()
     var onSearch by rememberSaveable { mutableStateOf(false) }
@@ -212,11 +212,11 @@ fun FlowPage(
             AppToasts.show(
                 message =
                     context.resources.getQuantityString(
-                        R.plurals.ink_flow_marked_as_read,
+                        R.plurals.read_ink_flow_marked_as_read,
                         articles.size,
                         articles.size,
                     ),
-                actionLabel = context.getString(R.string.ink_flow_undo),
+                actionLabel = context.getString(R.string.read_ink_flow_undo),
                 onAction = { diffMapHolder.updateDiff(*articles.toTypedArray(), isUnread = true) },
             )
         }
@@ -323,7 +323,7 @@ fun FlowPage(
                     value = filterUiState.searchContent ?: "",
                     placeholder =
                         if (sourceName != null) {
-                            stringResource(R.string.ink_flow_search_in, sourceName)
+                            stringResource(R.string.read_ink_flow_search_in, sourceName)
                         } else {
                             stringResource(R.string.search)
                         },
@@ -486,8 +486,8 @@ fun FlowPage(
 
                             refresh is LoadState.Error ->
                                 ErrorState(
-                                    summary = stringResource(R.string.ink_flow_load_failed),
-                                    actionLabel = stringResource(R.string.ink_flow_try_again),
+                                    summary = stringResource(R.string.read_ink_flow_load_failed),
+                                    actionLabel = stringResource(R.string.read_ink_flow_try_again),
                                     onAction = pagingItems::retry,
                                 )
 
@@ -551,11 +551,11 @@ internal fun FlowOverflowMenu(
                 onClick = choose { onMarkAsRead(MarkAsReadConditions.All) },
             )
             MenuItem(
-                text = stringResource(R.string.ink_flow_older_than_a_day),
+                text = stringResource(R.string.read_ink_flow_older_than_a_day),
                 onClick = choose { onMarkAsRead(MarkAsReadConditions.OneDay) },
             )
             MenuItem(
-                text = stringResource(R.string.ink_flow_older_than_a_week),
+                text = stringResource(R.string.read_ink_flow_older_than_a_week),
                 onClick = choose { onMarkAsRead(MarkAsReadConditions.SevenDays) },
             )
             MenuDivider()
@@ -564,12 +564,12 @@ internal fun FlowOverflowMenu(
         // The sort order applies to unread articles only.
         if (filterState.filter.isUnread()) {
             ChoiceMenuItem(
-                text = stringResource(R.string.ink_flow_newest_first),
+                text = stringResource(R.string.read_ink_flow_newest_first),
                 selected = sortUnreadArticles == SortUnreadArticlesPreference.Latest,
                 onClick = choose { SortUnreadArticlesPreference.Latest.put(context, scope) },
             )
             ChoiceMenuItem(
-                text = stringResource(R.string.ink_flow_oldest_first),
+                text = stringResource(R.string.read_ink_flow_oldest_first),
                 selected = sortUnreadArticles == SortUnreadArticlesPreference.Earliest,
                 onClick = choose { SortUnreadArticlesPreference.Earliest.put(context, scope) },
             )
@@ -580,19 +580,19 @@ internal fun FlowOverflowMenu(
         val feed = filterState.feed
         if (group != null) {
             MenuItem(
-                text = stringResource(R.string.ink_flow_group_options),
+                text = stringResource(R.string.read_ink_flow_group_options),
                 onClick = choose { navigateToGroupSettings(group.id) },
             )
         } else if (feed != null) {
             MenuItem(
-                text = stringResource(R.string.ink_flow_feed_options),
+                text = stringResource(R.string.read_ink_flow_feed_options),
                 onClick = choose { navigateToFeedSettings(feed.id) },
             )
         }
         // A full refresh does nothing off Boox, so the item is only offered on a Boox panel.
         if (display.isEink) {
             MenuItem(
-                text = stringResource(R.string.ink_refresh_screen),
+                text = stringResource(R.string.read_ink_refresh_screen),
                 onClick = choose { display.requestFullRefresh() },
             )
         }
@@ -609,25 +609,25 @@ private fun FlowEmptyState(filterState: FilterState, onShowAll: () -> Unit) {
     val message =
         when {
             !search.isNullOrBlank() && filter.isUnread() ->
-                stringResource(R.string.ink_flow_empty_search_unread, search)
+                stringResource(R.string.read_ink_flow_empty_search_unread, search)
             !search.isNullOrBlank() && filter.isStarred() ->
-                stringResource(R.string.ink_flow_empty_search_starred, search)
-            !search.isNullOrBlank() -> stringResource(R.string.ink_flow_empty_search, search)
+                stringResource(R.string.read_ink_flow_empty_search_starred, search)
+            !search.isNullOrBlank() -> stringResource(R.string.read_ink_flow_empty_search, search)
             filter.isUnread() && name != null ->
-                stringResource(R.string.ink_flow_empty_unread_in, name)
-            filter.isUnread() -> stringResource(R.string.ink_flow_empty_unread)
+                stringResource(R.string.read_ink_flow_empty_unread_in, name)
+            filter.isUnread() -> stringResource(R.string.read_ink_flow_empty_unread)
             filter.isStarred() && name != null ->
-                stringResource(R.string.ink_flow_empty_starred_in, name)
-            filter.isStarred() -> stringResource(R.string.ink_flow_empty_starred)
-            name != null -> stringResource(R.string.ink_flow_empty_all_in, name)
-            else -> stringResource(R.string.ink_flow_empty_all)
+                stringResource(R.string.read_ink_flow_empty_starred_in, name)
+            filter.isStarred() -> stringResource(R.string.read_ink_flow_empty_starred)
+            name != null -> stringResource(R.string.read_ink_flow_empty_all_in, name)
+            else -> stringResource(R.string.read_ink_flow_empty_all)
         }
     EmptyState(
         message = message,
         actionLabel = when {
             filter.isAll() -> null
-            search.isNullOrBlank() -> stringResource(R.string.ink_flow_show_all_articles)
-            else -> stringResource(R.string.ink_flow_search_all_articles)
+            search.isNullOrBlank() -> stringResource(R.string.read_ink_flow_show_all_articles)
+            else -> stringResource(R.string.read_ink_flow_search_all_articles)
         },
         onAction = onShowAll,
     )
@@ -645,7 +645,7 @@ private fun DelayedLoadingLine() {
         visible = true
     }
     if (visible) {
-        LoadingLine(stringResource(R.string.ink_flow_loading_articles))
+        LoadingLine(stringResource(R.string.read_ink_flow_loading_articles))
     }
 }
 

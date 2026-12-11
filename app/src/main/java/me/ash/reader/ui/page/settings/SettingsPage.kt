@@ -88,10 +88,10 @@ fun SettingsPage(
             if (needUpdate) {
                 item {
                     SettingsRow(
-                        title = stringResource(R.string.ink_settings_update_available),
+                        title = stringResource(R.string.read_ink_settings_update_available),
                         onClick = { updateViewModel.showDialog() },
                         description = stringResource(
-                            R.string.ink_settings_update_available_desc,
+                            R.string.read_ink_settings_update_available_desc,
                             newVersion.toString(),
                         ),
                         showHairline = false,
@@ -101,7 +101,7 @@ fun SettingsPage(
 
             item {
                 SectionHeading(
-                    text = stringResource(R.string.ink_settings_reading),
+                    text = stringResource(R.string.read_ink_settings_reading),
                     contentPadding = if (needUpdate) {
                         SectionHeadingDefaults.ContentPadding
                     } else {
@@ -109,17 +109,17 @@ fun SettingsPage(
                     },
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.ink_settings_reading_view),
+                    title = stringResource(R.string.read_ink_settings_reading_view),
                     desc = readingViewSummary(),
                     onClick = navigateToReadingPageStyle,
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.ink_settings_article_list),
+                    title = stringResource(R.string.read_ink_settings_article_list),
                     desc = articleListSummary(),
                     onClick = navigateToFlowPageStyle,
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.ink_settings_appearance),
+                    title = stringResource(R.string.read_ink_settings_appearance),
                     desc = appearanceSummary(),
                     showHairline = false,
                     onClick = navigateToColorAndStyle,
@@ -127,17 +127,17 @@ fun SettingsPage(
             }
 
             item {
-                SectionHeading(text = stringResource(R.string.ink_settings_feeds))
+                SectionHeading(text = stringResource(R.string.read_ink_settings_feeds))
                 SelectableSettingGroupItem(
                     title = stringResource(R.string.accounts),
                     desc = stringResource(
-                        R.string.ink_settings_accounts_summary,
+                        R.string.read_ink_settings_accounts_summary,
                         LocalSyncInterval.current.toDesc(context),
                     ),
                     onClick = navigateToAccounts,
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.ink_settings_behavior),
+                    title = stringResource(R.string.read_ink_settings_behavior),
                     desc = behaviorSummary(),
                     showHairline = false,
                     onClick = navigateToInteraction,
@@ -145,9 +145,9 @@ fun SettingsPage(
             }
 
             item {
-                SectionHeading(text = stringResource(R.string.ink_settings_device))
+                SectionHeading(text = stringResource(R.string.read_ink_settings_device))
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.ink_eink_display),
+                    title = stringResource(R.string.read_ink_eink_display),
                     desc = einkDisplaySummary(),
                     showHairline = false,
                     onClick = navigateToEinkDisplay,
@@ -155,16 +155,16 @@ fun SettingsPage(
             }
 
             item {
-                SectionHeading(text = stringResource(R.string.ink_settings_about))
+                SectionHeading(text = stringResource(R.string.read_ink_settings_about))
                 SelectableSettingGroupItem(
                     title = stringResource(R.string.troubleshooting),
                     desc = stringResource(R.string.troubleshooting_desc),
                     onClick = navigateToTroubleshooting,
                 )
                 SelectableSettingGroupItem(
-                    title = stringResource(R.string.ink_settings_about_app),
+                    title = stringResource(R.string.read_ink_settings_about_app),
                     desc = stringResource(
-                        R.string.ink_settings_about_app_desc,
+                        R.string.read_ink_settings_about_app_desc,
                         currentVersion.toString(),
                     ),
                     showHairline = false,
@@ -186,13 +186,13 @@ fun SettingsPage(
 private fun readingViewSummary(): String {
     val context = LocalContext.current
     val align = when (LocalReadingTextAlign.current) {
-        ReadingTextAlignPreference.Start -> R.string.ink_settings_aligned_start
-        ReadingTextAlignPreference.End -> R.string.ink_settings_aligned_end
-        ReadingTextAlignPreference.Center -> R.string.ink_settings_aligned_center
-        ReadingTextAlignPreference.Justify -> R.string.ink_settings_aligned_justify
+        ReadingTextAlignPreference.Start -> R.string.read_ink_settings_aligned_start
+        ReadingTextAlignPreference.End -> R.string.read_ink_settings_aligned_end
+        ReadingTextAlignPreference.Center -> R.string.read_ink_settings_aligned_center
+        ReadingTextAlignPreference.Justify -> R.string.read_ink_settings_aligned_justify
     }
     return stringResource(
-        R.string.ink_settings_reading_view_summary,
+        R.string.read_ink_settings_reading_view_summary,
         LocalReadingFonts.current.toDesc(context),
         LocalReadingTextFontSize.current,
         stringResource(align),
@@ -205,17 +205,17 @@ private fun articleListSummary(): String {
     val images = LocalFlowArticleListImage.current.value
     val summaries = LocalFlowArticleListDesc.current != FlowArticleListDescPreference.NONE
     val shows = when {
-        images && summaries -> R.string.ink_settings_article_list_thumbnails_summaries
-        images -> R.string.ink_settings_article_list_thumbnails
-        summaries -> R.string.ink_settings_article_list_summaries
-        else -> R.string.ink_settings_article_list_headlines
+        images && summaries -> R.string.read_ink_settings_article_list_thumbnails_summaries
+        images -> R.string.read_ink_settings_article_list_thumbnails
+        summaries -> R.string.read_ink_settings_article_list_summaries
+        else -> R.string.read_ink_settings_article_list_headlines
     }
     val order = when (LocalSortUnreadArticles.current) {
-        SortUnreadArticlesPreference.Latest -> R.string.ink_settings_newest_first
-        SortUnreadArticlesPreference.Earliest -> R.string.ink_settings_oldest_first
+        SortUnreadArticlesPreference.Latest -> R.string.read_ink_settings_newest_first
+        SortUnreadArticlesPreference.Earliest -> R.string.read_ink_settings_oldest_first
     }
     return stringResource(
-        R.string.ink_settings_article_list_summary,
+        R.string.read_ink_settings_article_list_summary,
         stringResource(shows),
         stringResource(order),
     )
@@ -225,19 +225,19 @@ private fun articleListSummary(): String {
 @Composable
 private fun appearanceSummary(): String {
     val theme = when (LocalDarkTheme.current) {
-        DarkThemePreference.OFF -> R.string.ink_settings_theme_light
-        DarkThemePreference.ON -> R.string.ink_settings_theme_dark
-        DarkThemePreference.UseDeviceTheme -> R.string.ink_settings_theme_system_summary
+        DarkThemePreference.OFF -> R.string.read_ink_settings_theme_light
+        DarkThemePreference.ON -> R.string.read_ink_settings_theme_dark
+        DarkThemePreference.UseDeviceTheme -> R.string.read_ink_settings_theme_system_summary
     }
     val languages = LocalLanguages.current
     val language = when {
         languages == LanguagesPreference.UseDeviceLanguages ||
             languages.toLocale() != Locale.getDefault() ->
-            stringResource(R.string.ink_settings_follows_system_language)
+            stringResource(R.string.read_ink_settings_follows_system_language)
 
         else -> languages.toDesc()
     }
-    return stringResource(R.string.ink_settings_appearance_summary, stringResource(theme), language)
+    return stringResource(R.string.read_ink_settings_appearance_summary, stringResource(theme), language)
 }
 
 /** "Opens on Unread": the tab the article list opens on, and whether scrolling marks read. */
@@ -246,8 +246,8 @@ private fun behaviorSummary(): String {
     val context = LocalContext.current
     val filter = LocalInitialFilter.current.toDesc(context)
     return if (LocalMarkAsReadOnScroll.current.value) {
-        stringResource(R.string.ink_settings_behavior_summary_mark_on_scroll, filter)
+        stringResource(R.string.read_ink_settings_behavior_summary_mark_on_scroll, filter)
     } else {
-        stringResource(R.string.ink_settings_behavior_summary, filter)
+        stringResource(R.string.read_ink_settings_behavior_summary, filter)
     }
 }

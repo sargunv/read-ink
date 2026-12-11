@@ -78,8 +78,8 @@ fun TopBar(
                 val contentDescription =
                     when (navigationAction) {
                         NavigationAction.Close -> stringResource(R.string.back)
-                        NavigationAction.HideList -> stringResource(R.string.ink_reader_hide_list)
-                        NavigationAction.ExpandList -> stringResource(R.string.ink_reader_show_list)
+                        NavigationAction.HideList -> stringResource(R.string.read_ink_reader_hide_list)
+                        NavigationAction.ExpandList -> stringResource(R.string.read_ink_reader_show_list)
                     }
                 FeedbackIconButton(
                     imageVector = imageVector,
@@ -89,12 +89,12 @@ fun TopBar(
                 }
             },
             actions = {
-                val readingView = stringResource(R.string.ink_reader_reading_view)
+                val readingView = stringResource(R.string.read_ink_reader_reading_view)
                 IconButton(
                     onClick = onNavigateToStylePage,
                     modifier = Modifier.semantics { contentDescription = readingView },
                 ) {
-                    Text(stringResource(R.string.ink_reader_aa), style = InkTheme.type.aa)
+                    Text(stringResource(R.string.read_ink_reader_aa), style = InkTheme.type.aa)
                 }
                 FeedbackIconButton(
                     imageVector = InkIcons.Share,
@@ -117,7 +117,7 @@ fun TopBar(
         ) {
             if (onPreviousArticle != null) {
                 MenuItem(
-                    text = stringResource(R.string.ink_reader_previous_article),
+                    text = stringResource(R.string.read_ink_reader_previous_article),
                     onClick = {
                         showMenu = false
                         onPreviousArticle()
@@ -133,7 +133,7 @@ fun TopBar(
                 },
             )
             MenuItem(
-                text = stringResource(R.string.ink_reader_copy_link),
+                text = stringResource(R.string.read_ink_reader_copy_link),
                 enabled = !link.isNullOrBlank(),
                 onClick = {
                     showMenu = false
@@ -142,7 +142,7 @@ fun TopBar(
             )
             if (display.isEink) {
                 MenuItem(
-                    text = stringResource(R.string.ink_refresh_screen),
+                    text = stringResource(R.string.read_ink_refresh_screen),
                     onClick = {
                         showMenu = false
                         display.requestFullRefresh()
@@ -158,6 +158,6 @@ private fun Context.copyLink(title: String?, link: String) {
     val clipboard = getSystemService(ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(ClipData.newPlainText(title ?: link, link))
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        showToast(getString(R.string.ink_reader_link_copied))
+        showToast(getString(R.string.read_ink_reader_link_copied))
     }
 }

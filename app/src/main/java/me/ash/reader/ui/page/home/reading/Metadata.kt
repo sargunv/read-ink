@@ -55,9 +55,9 @@ fun Metadata(
             val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton)
             SimpleDateFormat(pattern, locale).format(publishedDate)
         }
-    val separator = stringResource(R.string.ink_reader_byline_separator)
+    val separator = stringResource(R.string.read_ink_reader_byline_separator)
     val minutes =
-        readingMinutes?.let { pluralStringResource(R.plurals.ink_reader_minutes_read, it, it) }
+        readingMinutes?.let { pluralStringResource(R.plurals.read_ink_reader_minutes_read, it, it) }
     val byline =
         listOfNotNull(author?.takeIf { it.isNotBlank() }, dateString, minutes)
             .joinToString(separator)

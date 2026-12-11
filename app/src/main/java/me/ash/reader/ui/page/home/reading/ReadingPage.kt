@@ -173,7 +173,7 @@ fun ReadingPage(
                                 when (it) {
                                     TextToSpeechManager.State.Error -> {
                                         context.showToast(
-                                            context.getString(R.string.ink_reader_tts_failed)
+                                            context.getString(R.string.read_ink_reader_tts_failed)
                                         )
                                     }
 
@@ -287,7 +287,7 @@ fun ReadingPage(
                         ReaderFooter(
                             modifier = Modifier.align(Alignment.BottomCenter),
                             start = footerStart(progress, readingMinutes),
-                            end = progress?.let { stringResource(R.string.ink_reader_percent, it) }
+                            end = progress?.let { stringResource(R.string.read_ink_reader_percent, it) }
                                 ?: "",
                         )
                     }
@@ -347,9 +347,9 @@ private fun bodyState(
             {
                 InkTheme(type = interfaceType) {
                     ErrorState(
-                        summary = stringResource(R.string.ink_reader_full_text_failed),
-                        explanation = stringResource(R.string.ink_reader_full_text_failed_desc),
-                        actionLabel = stringResource(R.string.ink_reader_try_again),
+                        summary = stringResource(R.string.read_ink_reader_full_text_failed),
+                        explanation = stringResource(R.string.read_ink_reader_full_text_failed_desc),
+                        actionLabel = stringResource(R.string.read_ink_reader_try_again),
                         onAction = onRetry,
                     )
                 }
@@ -360,8 +360,8 @@ private fun bodyState(
             {
                 InkTheme(type = interfaceType) {
                     EmptyState(
-                        message = stringResource(R.string.ink_reader_full_text_empty),
-                        actionLabel = stringResource(R.string.ink_reader_show_summary),
+                        message = stringResource(R.string.read_ink_reader_full_text_empty),
+                        actionLabel = stringResource(R.string.read_ink_reader_show_summary),
                         onAction = onShowSummary,
                     )
                 }
@@ -387,9 +387,9 @@ private fun destinationName(filterState: FilterState): String =
     when {
         filterState.group != null -> filterState.group.name
         filterState.feed != null -> filterState.feed.name
-        filterState.filter.isUnread() -> stringResource(R.string.ink_reader_all_unread)
+        filterState.filter.isUnread() -> stringResource(R.string.read_ink_reader_all_unread)
         filterState.filter.isStarred() -> stringResource(R.string.starred)
-        else -> stringResource(R.string.ink_reader_all_articles)
+        else -> stringResource(R.string.read_ink_reader_all_articles)
     }
 
 /** The footer's start note: the time left in the article, or that it has ended. */
@@ -397,10 +397,10 @@ private fun destinationName(filterState: FilterState): String =
 internal fun footerStart(progress: Int?, readingMinutes: Int?): String =
     when {
         progress == null || readingMinutes == null -> ""
-        progress >= 100 -> stringResource(R.string.ink_reader_end_of_article)
+        progress >= 100 -> stringResource(R.string.read_ink_reader_end_of_article)
         else -> {
             val left = (readingMinutes * (100 - progress) / 100f).roundToInt().coerceAtLeast(1)
-            pluralStringResource(R.plurals.ink_reader_minutes_left, left, left)
+            pluralStringResource(R.plurals.read_ink_reader_minutes_left, left, left)
         }
     }
 
@@ -420,12 +420,12 @@ internal fun EndOfArticle(destination: String, nextTitle: String?, onNext: (() -
     ) {
         Hairline()
         Text(
-            text = stringResource(R.string.ink_reader_next_in, destination),
+            text = stringResource(R.string.read_ink_reader_next_in, destination),
             modifier = Modifier.padding(horizontal = space.gutter).padding(top = space.gutter),
             style = InkTheme.type.divider,
         )
         SettingsRow(
-            title = nextTitle ?: stringResource(R.string.ink_reader_next_article),
+            title = nextTitle ?: stringResource(R.string.read_ink_reader_next_article),
             onClick = onNext,
             titleStyle = InkTheme.type.headRead,
             end = SettingsRowEnd.Chevron,

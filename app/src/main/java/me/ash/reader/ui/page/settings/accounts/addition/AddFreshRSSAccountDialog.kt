@@ -109,7 +109,7 @@ fun AddFreshRSSAccountDialog(
                 Button(onClick = onConfirm, enabled = canAdd) {
                     Text(
                         stringResource(
-                            if (accountUiState.isLoading) R.string.ink_accounts_connecting
+                            if (accountUiState.isLoading) R.string.read_ink_accounts_connecting
                             else R.string.add
                         )
                     )
@@ -123,7 +123,7 @@ fun AddFreshRSSAccountDialog(
                     readOnly = accountUiState.isLoading,
                     label = stringResource(R.string.server_url),
                     placeholder = "https://demo.freshrss.org/api/greader.php",
-                    help = stringResource(R.string.ink_accounts_freshrss_url_help),
+                    help = stringResource(R.string.read_ink_accounts_freshrss_url_help),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 )
                 RYTextField2(

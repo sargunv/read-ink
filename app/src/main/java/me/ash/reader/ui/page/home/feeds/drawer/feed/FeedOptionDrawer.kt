@@ -59,7 +59,7 @@ fun ColumnScope.FeedOptionMenu(
     }
     if (rssService.updateSubscription) {
         MenuItem(
-            text = stringResource(R.string.ink_feeds_rename_ellipsis),
+            text = stringResource(R.string.read_ink_feeds_rename_ellipsis),
             onClick = {
                 dismiss()
                 feedOptionViewModel.showRenameDialog()
@@ -68,13 +68,13 @@ fun ColumnScope.FeedOptionMenu(
     }
     if (rssService.moveSubscription) {
         MenuItem(
-            text = stringResource(R.string.ink_feeds_move_to_group_ellipsis),
+            text = stringResource(R.string.read_ink_feeds_move_to_group_ellipsis),
             onClick = { choosingGroup = true },
         )
     }
     if (rssService.updateSubscription) {
         MenuItem(
-            text = stringResource(R.string.ink_feeds_edit_address_ellipsis),
+            text = stringResource(R.string.read_ink_feeds_edit_address_ellipsis),
             onClick = {
                 dismiss()
                 feedOptionViewModel.showFeedUrlDialog()
@@ -82,7 +82,7 @@ fun ColumnScope.FeedOptionMenu(
         )
     }
     MenuItem(
-        text = stringResource(R.string.ink_feeds_clear_articles_ellipsis),
+        text = stringResource(R.string.read_ink_feeds_clear_articles_ellipsis),
         onClick = {
             dismiss()
             feedOptionViewModel.showClearDialog()
@@ -90,7 +90,7 @@ fun ColumnScope.FeedOptionMenu(
     )
     if (rssService.deleteSubscription) {
         MenuItem(
-            text = stringResource(R.string.ink_feeds_unsubscribe_ellipsis),
+            text = stringResource(R.string.read_ink_feeds_unsubscribe_ellipsis),
             onClick = {
                 dismiss()
                 feedOptionViewModel.showDeleteDialog()
@@ -99,7 +99,7 @@ fun ColumnScope.FeedOptionMenu(
     }
     MenuDivider()
     MenuItem(
-        text = stringResource(R.string.ink_feed_settings),
+        text = stringResource(R.string.read_ink_feed_settings),
         onClick = {
             dismiss()
             onOpenSettings()
@@ -126,7 +126,7 @@ fun ColumnScope.GroupChoiceMenuItems(
         )
     }
     MenuDivider()
-    MenuItem(text = stringResource(R.string.ink_feeds_new_group_ellipsis), onClick = onNewGroup)
+    MenuItem(text = stringResource(R.string.read_ink_feeds_new_group_ellipsis), onClick = onNewGroup)
 }
 
 /**
@@ -158,9 +158,9 @@ fun FeedOptionDialogs(
         val newGroupState = rememberTextFieldState()
         TextFieldDialog(
             textFieldState = newGroupState,
-            title = stringResource(R.string.ink_feeds_new_group),
-            placeholder = stringResource(R.string.ink_feeds_group_name),
-            confirmText = stringResource(R.string.ink_feeds_create_group),
+            title = stringResource(R.string.read_ink_feeds_new_group),
+            placeholder = stringResource(R.string.read_ink_feeds_group_name),
+            confirmText = stringResource(R.string.read_ink_feeds_create_group),
             onDismissRequest = { feedOptionViewModel.hideNewGroupDialog() },
             onConfirm = {
                 feedOptionViewModel.inputNewGroup(it)

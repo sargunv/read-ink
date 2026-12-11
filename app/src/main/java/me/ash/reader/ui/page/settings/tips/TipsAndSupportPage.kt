@@ -59,12 +59,12 @@ fun TipsAndSupportPage(
     val scrollState = rememberScrollState()
 
     RYScaffold(
-        title = stringResource(R.string.ink_about_title),
+        title = stringResource(R.string.read_ink_about_title),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {
             SettingsRow(
-                title = stringResource(R.string.ink_about_version),
+                title = stringResource(R.string.read_ink_about_version),
                 onClick =
                     if (isGitHub) {
                         {
@@ -89,19 +89,19 @@ fun TipsAndSupportPage(
                     },
                 description =
                     if (isGitHub) {
-                        stringResource(R.string.ink_about_version_check_desc, currentVersion)
+                        stringResource(R.string.read_ink_about_version_check_desc, currentVersion)
                     } else {
                         currentVersion
                     },
             )
             SettingsRow(
-                title = stringResource(R.string.ink_about_license),
+                title = stringResource(R.string.read_ink_about_license),
                 onClick = { openLink("$githubLink/blob/main/LICENSE") },
-                description = stringResource(R.string.ink_about_license_desc),
+                description = stringResource(R.string.read_ink_about_license_desc),
                 end = SettingsRowEnd.Chevron,
             )
             SettingsRow(
-                title = stringResource(R.string.ink_about_source),
+                title = stringResource(R.string.read_ink_about_source),
                 onClick = { openLink(githubLink) },
                 description = githubLink.removePrefix("https://"),
                 end = SettingsRowEnd.Chevron,
@@ -109,7 +109,7 @@ fun TipsAndSupportPage(
             SettingsRow(
                 title = stringResource(R.string.help),
                 onClick = { openLink(context.getString(R.string.wiki_link)) },
-                description = stringResource(R.string.ink_about_help_desc),
+                description = stringResource(R.string.read_ink_about_help_desc),
                 end = SettingsRowEnd.Chevron,
             )
             // Read Ink: no Telegram row; upstream's chat is for Read You.
@@ -119,13 +119,13 @@ fun TipsAndSupportPage(
                     view.playSoundEffect(SoundEffectConstants.CLICK)
                     showSponsorDialog = true
                 },
-                description = stringResource(R.string.ink_about_sponsor_desc),
+                description = stringResource(R.string.read_ink_about_sponsor_desc),
                 end = SettingsRowEnd.Chevron,
             )
             SettingsRow(
                 title = stringResource(R.string.open_source_licenses),
                 onClick = navigateToLicenseList,
-                description = stringResource(R.string.ink_about_libraries_desc),
+                description = stringResource(R.string.read_ink_about_libraries_desc),
                 end = SettingsRowEnd.Chevron,
                 showHairline = false,
             )

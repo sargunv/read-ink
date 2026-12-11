@@ -42,7 +42,7 @@ fun BottomBar(
             },
             icon = if (isStarred) InkIcons.StarOn else InkIcons.Star,
             label =
-                stringResource(if (isStarred) R.string.ink_reader_starred else R.string.ink_reader_star),
+                stringResource(if (isStarred) R.string.read_ink_reader_starred else R.string.read_ink_reader_star),
         )
         ToolbarItem(
             onClick = {
@@ -52,7 +52,7 @@ fun BottomBar(
             icon = if (isUnread) InkIcons.Read else InkIcons.Unread,
             label =
                 stringResource(
-                    if (isUnread) R.string.ink_reader_mark_read else R.string.ink_reader_mark_unread
+                    if (isUnread) R.string.read_ink_reader_mark_read else R.string.read_ink_reader_mark_unread
                 ),
         )
         ToolbarItem(
@@ -62,7 +62,7 @@ fun BottomBar(
                 onFullContent(it)
             },
             icon = if (isFullContent) InkIcons.ArticleOn else InkIcons.Article,
-            label = stringResource(R.string.ink_reader_full_text),
+            label = stringResource(R.string.read_ink_reader_full_text),
         )
         ttsButton()
         ToolbarItem(
@@ -71,7 +71,7 @@ fun BottomBar(
                 onNextArticle()
             },
             icon = InkIcons.ArrowRight,
-            label = stringResource(R.string.ink_reader_next),
+            label = stringResource(R.string.read_ink_reader_next),
             enabled = isNextArticleAvailable,
         )
     }

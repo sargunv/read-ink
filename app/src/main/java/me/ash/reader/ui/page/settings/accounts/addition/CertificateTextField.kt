@@ -39,7 +39,7 @@ fun CertificateSelector(
     val context = LocalContext.current
     val state = rememberTextFieldState(value)
     val interactionSource = remember { MutableInteractionSource() }
-    val noCertificate = stringResource(R.string.ink_accounts_no_certificate)
+    val noCertificate = stringResource(R.string.read_ink_accounts_no_certificate)
 
     val choose = {
         KeyChain.choosePrivateKeyAlias(
@@ -73,13 +73,13 @@ fun CertificateSelector(
         enabled = enabled,
         readOnly = true,
         label = stringResource(R.string.client_certificate),
-        placeholder = stringResource(R.string.ink_accounts_certificate_none),
+        placeholder = stringResource(R.string.read_ink_accounts_certificate_none),
         interactionSource = interactionSource,
         trailing = {
             IconButton(
                 onClick = choose,
                 icon = InkIcons.Key,
-                contentDescription = stringResource(R.string.ink_accounts_choose_certificate),
+                contentDescription = stringResource(R.string.read_ink_accounts_choose_certificate),
                 enabled = enabled,
             )
         },

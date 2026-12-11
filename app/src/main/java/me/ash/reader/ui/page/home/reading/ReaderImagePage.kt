@@ -142,8 +142,8 @@ fun ReaderImageViewer(
                         imageVector = InkIcons.Fit,
                         contentDescription =
                             stringResource(
-                                if (actualSize) R.string.ink_image_fit
-                                else R.string.ink_image_actual_size
+                                if (actualSize) R.string.read_ink_image_fit
+                                else R.string.read_ink_image_actual_size
                             ),
                         onClick = { actualSize = !actualSize },
                     )
@@ -189,18 +189,18 @@ fun ReaderImageViewer(
                         IconButton(
                             onClick = { index-- },
                             icon = InkIcons.ArrowLeft,
-                            contentDescription = stringResource(R.string.ink_image_previous),
+                            contentDescription = stringResource(R.string.read_ink_image_previous),
                             enabled = index > 0,
                         )
                     },
                     status = {
-                        Text(stringResource(R.string.ink_image_position, index + 1, gallery.size))
+                        Text(stringResource(R.string.read_ink_image_position, index + 1, gallery.size))
                     },
                     end = {
                         IconButton(
                             onClick = { index++ },
                             icon = InkIcons.ArrowRight,
-                            contentDescription = stringResource(R.string.ink_image_next),
+                            contentDescription = stringResource(R.string.read_ink_image_next),
                             enabled = index < gallery.lastIndex,
                         )
                     },

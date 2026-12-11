@@ -121,7 +121,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
         ) {
             item {
                 SectionHeading(
-                    text = stringResource(R.string.ink_troubleshooting_help),
+                    text = stringResource(R.string.read_ink_troubleshooting_help),
                     contentPadding = SectionHeadingDefaults.FirstContentPadding,
                 )
                 SettingsRow(
@@ -154,9 +154,9 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                 )
             }
             item {
-                SectionHeading(text = stringResource(R.string.ink_troubleshooting_background_sync))
+                SectionHeading(text = stringResource(R.string.read_ink_troubleshooting_background_sync))
                 if (workerInfos.isEmpty()) {
-                    Tips(text = stringResource(R.string.ink_troubleshooting_no_background_sync))
+                    Tips(text = stringResource(R.string.read_ink_troubleshooting_no_background_sync))
                 }
             }
             itemsIndexed(workerInfos) { index, info ->
@@ -169,8 +169,8 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
             }
             if (syncLogList.isNotEmpty()) {
                 item {
-                    SectionHeading(text = stringResource(R.string.ink_troubleshooting_sync_errors))
-                    Tips(text = stringResource(R.string.ink_troubleshooting_sync_errors_help))
+                    SectionHeading(text = stringResource(R.string.read_ink_troubleshooting_sync_errors))
+                    Tips(text = stringResource(R.string.read_ink_troubleshooting_sync_errors_help))
                 }
                 itemsIndexed(syncLogList) { index, log ->
                     SyncLogItem(log = log, showHairline = index < syncLogList.lastIndex)
@@ -185,7 +185,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                             },
                             kind = ButtonKind.Secondary,
                         ) {
-                            Text(stringResource(R.string.ink_troubleshooting_clear_errors))
+                            Text(stringResource(R.string.read_ink_troubleshooting_clear_errors))
                         }
                     }
                 }
@@ -202,7 +202,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
             onDismissRequest = { viewModel.hideWarningDialog() },
             title = stringResource(R.string.import_from_json),
             text = stringResource(R.string.invalid_json_file_warning),
-            confirmLabel = stringResource(R.string.ink_troubleshooting_import),
+            confirmLabel = stringResource(R.string.read_ink_troubleshooting_import),
             onConfirm = {
                 viewModel.hideWarningDialog()
                 viewModel.importPreferencesFromJSON(context, byteArray)
@@ -241,16 +241,16 @@ fun WorkInfo(
         title =
             stringResource(
                 if (periodic) {
-                    R.string.ink_troubleshooting_periodic_sync
+                    R.string.read_ink_troubleshooting_periodic_sync
                 } else {
-                    R.string.ink_troubleshooting_onetime_sync
+                    R.string.read_ink_troubleshooting_onetime_sync
                 }
             ),
         onClick = null,
         modifier = modifier,
         description =
             if (periodic && state != WorkInfo.State.FAILED) {
-                stringResource(R.string.ink_troubleshooting_next_sync, stateName, date)
+                stringResource(R.string.read_ink_troubleshooting_next_sync, stateName, date)
             } else {
                 stateName
             },

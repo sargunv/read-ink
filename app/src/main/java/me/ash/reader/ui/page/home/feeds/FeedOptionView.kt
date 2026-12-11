@@ -35,10 +35,10 @@ fun FeedOptionView(
 ) {
     Column(modifier = modifier) {
         SettingsRow(
-            title = stringResource(R.string.ink_feeds_full_article_text),
+            title = stringResource(R.string.read_ink_feeds_full_article_text),
             description = stringResource(
-                if (forGroup) R.string.ink_feeds_group_full_article_text_desc
-                else R.string.ink_feeds_full_article_text_desc
+                if (forGroup) R.string.read_ink_feeds_group_full_article_text_desc
+                else R.string.read_ink_feeds_full_article_text_desc
             ),
             end = SettingsRowEnd.Switch(selectedParseFullContentPreset),
             onClick = parseFullContentPresetOnClick,
@@ -46,8 +46,8 @@ fun FeedOptionView(
         SettingsRow(
             title = stringResource(R.string.open_in_browser),
             description = stringResource(
-                if (forGroup) R.string.ink_feeds_group_open_in_browser_desc
-                else R.string.ink_feeds_open_in_browser_desc
+                if (forGroup) R.string.read_ink_feeds_group_open_in_browser_desc
+                else R.string.read_ink_feeds_open_in_browser_desc
             ),
             end = SettingsRowEnd.Switch(selectedOpenInBrowserPreset),
             onClick = openInBrowserPresetOnClick,
@@ -55,8 +55,8 @@ fun FeedOptionView(
         SettingsRow(
             title = stringResource(R.string.notifications),
             description = stringResource(
-                if (forGroup) R.string.ink_feeds_group_notifications_desc
-                else R.string.ink_feeds_notifications_desc
+                if (forGroup) R.string.read_ink_feeds_group_notifications_desc
+                else R.string.read_ink_feeds_notifications_desc
             ),
             end = SettingsRowEnd.Switch(selectedAllowNotificationPreset),
             onClick = allowNotificationPresetOnClick,

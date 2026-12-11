@@ -76,14 +76,14 @@ fun AddLocalAccountDialog(
             dismissLabel = stringResource(R.string.cancel),
             confirmEnabled = nameState.text.isNotBlank(),
             inProgressLabel =
-                if (accountUiState.isLoading) stringResource(R.string.ink_accounts_adding) else null,
+                if (accountUiState.isLoading) stringResource(R.string.read_ink_accounts_adding) else null,
         ) {
             RYTextField2(
                 state = nameState,
                 modifier = Modifier.fillMaxWidth(),
                 readOnly = accountUiState.isLoading,
                 placeholder = stringResource(R.string.name),
-                help = stringResource(R.string.ink_accounts_local_name_help),
+                help = stringResource(R.string.read_ink_accounts_local_name_help),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 onKeyboardAction = { onConfirm() },
             )

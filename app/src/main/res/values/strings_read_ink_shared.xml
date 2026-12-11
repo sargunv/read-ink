@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Read Ink: strings of the shared UI layer (theme, shared components, E-ink display settings),
+     kept apart from upstream's strings.xml so upstream and Weblate changes merge cleanly. Until
+     they are translated, every language shows the English text. -->
+<resources>
+    <!-- A setting that is turned off, as a value at a row's end. -->
+    <string name="read_ink_off">Off</string>
+    <!-- How many screens pass between full refreshes, as a value at a row's end. -->
+    <plurals name="read_ink_screens">
+        <item quantity="one">%d screen</item>
+        <item quantity="other">%d screens</item>
+    </plurals>
+
+    <!-- Feed and group settings pages, and the menu items that open them. -->
+    <string name="read_ink_feed_settings">Feed settings</string>
+    <string name="read_ink_group_settings">Group settings</string>
+
+    <!-- The E-ink display settings page. -->
+    <string name="read_ink_eink_display">E-ink display</string>
+    <string name="read_ink_mode">Mode</string>
+    <string name="read_ink_refresh">Refresh</string>
+    <string name="read_ink_experiments">Experiments</string>
+
+    <!-- Boox refresh modes, as a short name ("Speed mode, cleans up after long scrolls"). Boox
+         doesn't tell apps whether its standard modes are HD or Regal. -->
+    <string name="read_ink_mode_standard">HD or Regal mode</string>
+    <string name="read_ink_mode_speed">Speed mode</string>
+    <string name="read_ink_mode_system_speed">Fast mode for all apps</string>
+    <string name="read_ink_mode_unknown">Refresh mode unknown</string>
+    <string name="read_ink_display_summary_cleanup">%1$s, cleans up after long scrolls</string>
+    <string name="read_ink_display_not_eink_short">Not a Boox e-ink display</string>
+
+    <string name="read_ink_refresh_mode">Refresh mode</string>
+    <string name="read_ink_refresh_mode_standard_desc">HD or Regal: text, grays and photos draw cleanly.</string>
+    <string name="read_ink_refresh_mode_speed_desc">Speed: grays and photos look rough. HD is recommended.</string>
+    <string name="read_ink_refresh_mode_system_speed_desc">Boox\'s fast mode is on for every app, so grays and photos look rough. Turn it off in the control center; HD is recommended.</string>
+    <string name="read_ink_refresh_mode_unknown_desc">This device doesn\'t say which mode Read Ink is in. HD is recommended.</string>
+    <string name="read_ink_refresh_mode_not_eink_desc">This isn\'t a Boox e-ink display, so these settings change nothing here.</string>
+    <string name="read_ink_open_eink_center">Open E-ink Center</string>
+    <string name="read_ink_eink_center">E-ink Center</string>
+    <string name="read_ink_open_eink_center_desc">Choose HD for Read Ink</string>
+    <string name="read_ink_open_eink_center_unavailable">Open the Boox control center, tap E-ink Center, and choose HD for Read Ink.</string>
+    <string name="read_ink_clean_up_after_long_scrolls">Clean up after long scrolls</string>
+    <string name="read_ink_clean_up_after_long_scrolls_desc">One full refresh after you scroll more than a screen. Applies in Speed mode.</string>
+    <string name="read_ink_clean_up_speed_only">Only in Speed mode</string>
+    <string name="read_ink_full_refresh_every">Full refresh every</string>
+    <string name="read_ink_full_refresh_every_desc">Counts the pages and articles you open</string>
+    <string name="read_ink_refresh_screen">Refresh screen</string>
+    <string name="read_ink_refresh_screen_desc">Clear ghosting now</string>
+    <string name="read_ink_flash_new_popups">Flash new popups once</string>
+    <string name="read_ink_flash_new_popups_desc">Clears ghosting inside menus and dialogs as they open</string>
+</resources>

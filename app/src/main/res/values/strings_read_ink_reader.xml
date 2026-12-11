@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Read Ink: strings of the reader and the image viewer, kept apart from upstream's strings.xml
+     so upstream and Weblate changes merge cleanly. Until they are translated, every language
+     shows the English text. -->
+<resources>
+    <!-- The reader bar's label for the unread articles of every feed ("← All unread"). -->
+    <string name="read_ink_reader_all_unread">All unread</string>
+    <!-- The reader bar's label for every article of every feed ("← All articles"). -->
+    <string name="read_ink_reader_all_articles">All articles</string>
+    <!-- "Aa" in the reader bar, set as type; it opens the reading view settings. -->
+    <string name="read_ink_reader_aa">Aa</string>
+    <string name="read_ink_reader_reading_view">Reading view</string>
+    <string name="read_ink_reader_previous_article">Previous article</string>
+    <string name="read_ink_reader_copy_link">Copy link</string>
+    <string name="read_ink_reader_link_copied">Link copied</string>
+    <string name="read_ink_reader_hide_list">Hide list</string>
+    <string name="read_ink_reader_show_list">Show list</string>
+
+    <!-- The reader's toolbar. Off, an item names its action; on, it names the state. -->
+    <string name="read_ink_reader_star">Star</string>
+    <string name="read_ink_reader_starred">Starred</string>
+    <string name="read_ink_reader_mark_read">Mark read</string>
+    <string name="read_ink_reader_mark_unread">Mark unread</string>
+    <string name="read_ink_reader_full_text">Full text</string>
+    <string name="read_ink_reader_listen">Listen</string>
+    <!-- Read aloud while it runs: "Stop · 40%". -->
+    <string name="read_ink_reader_stop_progress">Stop · %1$d%%</string>
+    <string name="read_ink_reader_next">Next</string>
+    <string name="read_ink_reader_tts_failed">Text to speech couldn\'t start</string>
+
+    <!-- Full text, when it could not be fetched or held no text. -->
+    <string name="read_ink_reader_full_text_failed">Couldn\'t load the full text</string>
+    <string name="read_ink_reader_full_text_failed_desc">Check the connection and try again, or read the summary.</string>
+    <string name="read_ink_reader_try_again">Try again</string>
+    <string name="read_ink_reader_full_text_empty">Read Ink couldn\'t find the article text on this page.</string>
+    <string name="read_ink_reader_show_summary">Show summary</string>
+
+    <!-- The article's byline: "Mara Lindqvist · Dec 10 · 9 min read". -->
+    <string name="read_ink_reader_byline_separator">" · "</string>
+    <plurals name="read_ink_reader_minutes_read">
+        <item quantity="one">%d min read</item>
+        <item quantity="other">%d min read</item>
+    </plurals>
+
+    <!-- The quiet footer of the reader at rest. -->
+    <plurals name="read_ink_reader_minutes_left">
+        <item quantity="one">%d min left in article</item>
+        <item quantity="other">%d min left in article</item>
+    </plurals>
+    <string name="read_ink_reader_end_of_article">End of article</string>
+    <!-- How far into the article the page is: "12%". -->
+    <string name="read_ink_reader_percent">%1$d%%</string>
+
+    <!-- The end of an article: "Next in Technology", then the next headline. -->
+    <string name="read_ink_reader_next_in">Next in %1$s</string>
+    <string name="read_ink_reader_next_article">Next article</string>
+
+    <!-- Video in an article, drawn as an empty slot with a play glyph. -->
+    <string name="read_ink_reader_play_video">Play video</string>
+
+    <!-- The image viewer. -->
+    <string name="read_ink_image_fit">Fit to width</string>
+    <string name="read_ink_image_actual_size">Actual size</string>
+    <string name="read_ink_image_previous">Previous image</string>
+    <string name="read_ink_image_next">Next image</string>
+    <!-- Which image of the article the viewer shows: "2 of 3". -->
+    <string name="read_ink_image_position">%1$d of %2$d</string>
+    <!-- Toast when long-pressing Listen finds no system text-to-speech settings screen. -->
+    <string name="read_ink_reader_tts_settings_not_found">Text-to-speech settings aren\'t available on this device</string>
+</resources>

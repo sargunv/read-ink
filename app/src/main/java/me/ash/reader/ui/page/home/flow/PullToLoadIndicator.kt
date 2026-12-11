@@ -48,7 +48,7 @@ fun ArticleListEnd(
             ) {
                 Text(
                     pluralStringResource(
-                        R.plurals.ink_flow_mark_all_as_read,
+                        R.plurals.read_ink_flow_mark_all_as_read,
                         unreadCount,
                         unreadCount,
                     )
@@ -58,7 +58,7 @@ fun ArticleListEnd(
         if (nextName != null) {
             if (unreadCount > 0) Hairline()
             SettingsRow(
-                title = stringResource(R.string.ink_flow_next, nextName),
+                title = stringResource(R.string.read_ink_flow_next, nextName),
                 onClick = onLoadNext,
                 end = SettingsRowEnd.Chevron,
                 showHairline = false,

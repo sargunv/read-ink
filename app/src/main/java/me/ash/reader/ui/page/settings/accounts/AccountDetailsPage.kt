@@ -114,15 +114,15 @@ fun AccountDetailsPage(
         ) {
             item {
                 SectionHeading(
-                    text = stringResource(R.string.ink_accounts_sync),
+                    text = stringResource(R.string.read_ink_accounts_sync),
                     contentPadding = SectionHeadingDefaults.FirstContentPadding,
                 )
                 ChoiceMenuRow(
-                    title = stringResource(R.string.ink_accounts_sync_schedule),
+                    title = stringResource(R.string.read_ink_accounts_sync_schedule),
                     description =
                         selectedAccount?.updateAt?.let {
                             stringResource(
-                                R.string.ink_accounts_last_updated,
+                                R.string.read_ink_accounts_last_updated,
                                 DateUtils.formatDateTime(
                                     context,
                                     it.time,
@@ -182,7 +182,7 @@ fun AccountDetailsPage(
                 Tips(text = stringResource(R.string.synchronous_tips))
             }
             item {
-                SectionHeading(text = stringResource(R.string.ink_accounts_storage))
+                SectionHeading(text = stringResource(R.string.read_ink_accounts_storage))
                 ChoiceMenuRow(
                     title = stringResource(R.string.keep_archived_articles),
                     value = selectedAccount?.keepArchived?.toDesc(context).orEmpty(),
@@ -201,7 +201,7 @@ fun AccountDetailsPage(
                 SettingsRow(
                     title =
                         stringResource(
-                            R.string.ink_accounts_opens_step,
+                            R.string.read_ink_accounts_opens_step,
                             stringResource(R.string.clear_all_articles),
                         ),
                     onClick = { viewModel.showClearDialog() },
@@ -235,7 +235,7 @@ fun AccountDetailsPage(
                             }
                         )
                     },
-                    description = stringResource(R.string.ink_accounts_opml_info_desc),
+                    description = stringResource(R.string.read_ink_accounts_opml_info_desc),
                     end =
                         SettingsRowEnd.Switch(
                             uiState.exportOPMLMode == ExportOPMLMode.ATTACH_INFO
@@ -250,7 +250,7 @@ fun AccountDetailsPage(
                 SettingsRow(
                     title =
                         stringResource(
-                            R.string.ink_accounts_opens_step,
+                            R.string.read_ink_accounts_opens_step,
                             stringResource(R.string.delete_account),
                         ),
                     onClick = { viewModel.showDeleteDialog() },

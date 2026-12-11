@@ -98,7 +98,7 @@ fun ArticleItem(
     val time = timeString.takeIf { articleListDate.value && !it.isNullOrBlank() }
     val source =
         when {
-            name != null && time != null -> stringResource(R.string.ink_flow_source, name, time)
+            name != null && time != null -> stringResource(R.string.read_ink_flow_source, name, time)
             else -> name ?: time
         }
 
@@ -232,7 +232,7 @@ fun ArticleItemMenuContent(
     }
 
     MenuItem(
-        text = stringResource(if (isStarred) R.string.ink_flow_unstar else R.string.ink_flow_star),
+        text = stringResource(if (isStarred) R.string.read_ink_flow_unstar else R.string.read_ink_flow_star),
         onClick = choose(onToggleStarred),
     )
     MenuItem(

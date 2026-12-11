@@ -71,10 +71,10 @@ fun rememberInkRefreshMode(): InkRefreshMode? {
 fun InkRefreshMode.toName(context: Context): String =
     context.getString(
         when (this) {
-            InkRefreshMode.Standard -> R.string.ink_mode_standard
-            InkRefreshMode.Speed -> R.string.ink_mode_speed
-            InkRefreshMode.SystemSpeed -> R.string.ink_mode_system_speed
-            InkRefreshMode.Unknown -> R.string.ink_mode_unknown
+            InkRefreshMode.Standard -> R.string.read_ink_mode_standard
+            InkRefreshMode.Speed -> R.string.read_ink_mode_speed
+            InkRefreshMode.SystemSpeed -> R.string.read_ink_mode_system_speed
+            InkRefreshMode.Unknown -> R.string.read_ink_mode_unknown
         }
     )
 
@@ -89,10 +89,10 @@ fun einkDisplaySummary(): String {
     val mode = rememberInkRefreshMode()
     val cleanUp = LocalEinkScrollCleanup.current == EinkScrollCleanupPreference.ON
     return when {
-        !isEink -> context.getString(R.string.ink_display_not_eink_short)
+        !isEink -> context.getString(R.string.read_ink_display_not_eink_short)
         mode == null -> ""
         mode == InkRefreshMode.Speed && cleanUp ->
-            context.getString(R.string.ink_display_summary_cleanup, mode.toName(context))
+            context.getString(R.string.read_ink_display_summary_cleanup, mode.toName(context))
         else -> mode.toName(context)
     }
 }

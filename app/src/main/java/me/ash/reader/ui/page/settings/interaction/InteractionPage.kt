@@ -66,7 +66,7 @@ fun InteractionPage(
     }
 
     RYScaffold(
-        title = stringResource(R.string.ink_settings_behavior),
+        title = stringResource(R.string.read_ink_settings_behavior),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
@@ -106,7 +106,7 @@ fun InteractionPage(
             }
 
             item {
-                SectionHeading(text = stringResource(R.string.ink_settings_contents))
+                SectionHeading(text = stringResource(R.string.read_ink_settings_contents))
                 SettingsRow(
                     title = stringResource(R.string.hide_empty_groups),
                     onClick = { hideEmptyGroups.toggle(context, scope) },
@@ -155,7 +155,7 @@ fun InteractionPage(
                     value = "",
                     description = openLinkSpecificBrowser.toDesc(context),
                     enabled = isOpenLinkSpecificBrowserItemEnabled,
-                    disabledReason = stringResource(R.string.ink_settings_specific_browser_disabled),
+                    disabledReason = stringResource(R.string.read_ink_settings_specific_browser_disabled),
                     showHairline = false,
                 )
             }

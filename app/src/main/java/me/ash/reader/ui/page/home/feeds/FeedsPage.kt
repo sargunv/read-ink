@@ -374,7 +374,7 @@ private fun syncStatus(isSyncing: Boolean, syncedAt: Long?): String {
     val context = LocalContext.current
     return when {
         isSyncing -> stringResource(R.string.syncing)
-        syncedAt != null -> stringResource(R.string.ink_feeds_synced, formatSyncTime(context, syncedAt))
+        syncedAt != null -> stringResource(R.string.read_ink_feeds_synced, formatSyncTime(context, syncedAt))
         else -> ""
     }
 }

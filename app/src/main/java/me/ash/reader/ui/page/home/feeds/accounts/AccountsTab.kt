@@ -47,12 +47,12 @@ fun AccountsTab(
         MenuDivider()
         if (currentAccountId != null) {
             MenuItem(
-                text = stringResource(R.string.ink_feeds_account_settings),
+                text = stringResource(R.string.read_ink_feeds_account_settings),
                 onClick = onClickSettings,
             )
         }
         MenuItem(
-            text = stringResource(R.string.ink_feeds_manage_accounts),
+            text = stringResource(R.string.read_ink_feeds_manage_accounts),
             onClick = onClickManage,
         )
     }

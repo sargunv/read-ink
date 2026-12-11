@@ -63,10 +63,10 @@ fun AccountsPage(
                             account.type.toDesc(context)
                         } else {
                             stringResource(
-                                R.string.ink_accounts_account_summary,
+                                R.string.read_ink_accounts_account_summary,
                                 account.type.toDesc(context),
                                 pluralStringResource(
-                                    R.plurals.ink_accounts_feed_count,
+                                    R.plurals.read_ink_accounts_feed_count,
                                     feedCount,
                                     feedCount,
                                 ),
