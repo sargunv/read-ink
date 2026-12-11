@@ -32,6 +32,9 @@ import timber.log.Timber
 
 @Parcelize data class ArticleData(val articleId: String, val listIndex: Int? = null) : Parcelable
 
+/** What [ArticleListReaderPage] reports as its screen while it shows only the list. */
+private const val ListScreen = "list"
+
 /** Windows at least this wide show the article list and the reader side by side. */
 private val TwoPaneMinWidth = 840.dp
 
@@ -46,6 +49,8 @@ private val ListPaneWidth = 360.dp
  * Nothing animates: panes switch at once, as ordinary partial updates, like Boox's own apps.
  *
  * @param initialArticleId an article to open right away, for example from a notification.
+ * @param onScreenChange called with what the page shows, for the opt-in "Full refresh every N
+ *   screens": the list, or an article once it has drawn.
  */
 @Composable
 fun ArticleListReaderPage(
@@ -56,6 +61,7 @@ fun ArticleListReaderPage(
     onNavigateToStylePage: () -> Unit,
     navigateToFeedSettings: (feedId: String) -> Unit = {},
     navigateToGroupSettings: (groupId: String) -> Unit = {},
+    onScreenChange: (screen: Any?) -> Unit = {},
 ) {
     var article by
         rememberSaveable { mutableStateOf(initialArticleId?.let { ArticleData(articleId = it) }) }
@@ -92,6 +98,14 @@ fun ArticleListReaderPage(
                 isListHidden -> NavigationAction.ExpandList
                 else -> NavigationAction.HideList
             }
+
+        // The article the reader has drawn, once it matches the one asked for; the screen changes
+        // only then, so a full refresh never lands before the article.
+        var drawnArticleId by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(showReader) { if (!showReader) drawnArticleId = null }
+        val screen = if (showReader) drawnArticleId ?: if (isTwoPane) null else ListScreen
+            else ListScreen
+        LaunchedEffect(screen) { onScreenChange(screen) }
 
         BackHandler(enabled = isTwoPane && isListHidden) { isListHidden = false }
         BackHandler(enabled = !isTwoPane && article != null) { article = null }
@@ -137,6 +151,9 @@ fun ArticleListReaderPage(
                                 }
                             },
                             onNavigateToStylePage = onNavigateToStylePage,
+                            onArticleDrawn = { id ->
+                                if (id == article?.articleId) drawnArticleId = id
+                            },
                         )
                     }
                 }

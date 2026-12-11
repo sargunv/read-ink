@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -61,7 +62,13 @@ public fun Modifier.cleanUpAfterLongScroll(
  * Requests one full refresh ([InkDisplay.requestFullRefresh]) every [screens] screens, for a "Full
  * refresh every N screens" setting: each time [screenKey] changes (a new article, a page turn), a
  * screen is counted, and on the [screens]th the panel flashes once after the new screen has drawn.
- * The first screen shown is not counted.
+ * The first screen shown is not counted, and a key that changes again within two frames (a screen
+ * that settles on its final key a frame after it appears) counts once.
+ *
+ * Change [screenKey] once the new screen's content has drawn (an article after its page has loaded,
+ * not when its id is known), so the flash never lands before the content does. Keep one effect for
+ * the whole app, keyed on everything that makes a new screen, so every kind of screen change counts
+ * toward the same [screens].
  *
  * It applies in every refresh mode, and is opt-in: pass the user's setting as [screens], where 0
  * (Paper's default) turns it off. Ink never refreshes on navigation on its own.
@@ -75,6 +82,9 @@ public fun FullRefreshEveryEffect(screens: Int, screenKey: Any?) {
   val counter = remember { ScreenCounter() }
   val every by rememberUpdatedState(screens)
   LaunchedEffect(counter, screenKey) {
+    // A key that changes again before this resumes cancels it, so it counts once.
+    withFrameNanos {}
+    withFrameNanos {}
     if (counter.onScreen(screenKey, every)) panel.requestFullRefresh()
   }
 }

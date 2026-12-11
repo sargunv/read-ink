@@ -6,6 +6,9 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -50,7 +53,8 @@ import me.ash.reader.ui.page.startup.StartupPage
  * Screens switch at once, with no slide or fade (including predictive back). Like Boox's own apps,
  * a switch is an ordinary partial update with no full refresh; ghosting is left to the user's
  * E-ink settings and to the opt-in "Full refresh every N screens" ([EinkFullRefreshEveryEffect]),
- * which counts the screens on the back stack.
+ * which counts the screens on the back stack together with what a screen shows inside itself (the
+ * article list, or each article once drawn), in one count.
  */
 private val NoTransition =
     ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null)
@@ -63,7 +67,12 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         if (backStack.size == 1) backStack[0] = Route.Feeds else backStack.removeLastOrNull()
     }
 
-    EinkFullRefreshEveryEffect(screenKey = backStack.lastOrNull())
+    // What each entry shows inside itself, for the full refresh count; kept per entry, so coming
+    // back to an entry is one screen change, not two.
+    val screenDetails = remember { mutableStateMapOf<NavKey, Any?>() }
+    LaunchedEffect(backStack.size) { screenDetails.keys.retainAll(backStack.toSet()) }
+    val top = backStack.lastOrNull()
+    EinkFullRefreshEveryEffect(screenKey = top to top?.let { screenDetails[it] })
 
     NavDisplay(
         modifier = Modifier.fillMaxSize().background(InkTheme.colors.paper),
@@ -99,6 +108,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                 is Route.GroupSettings ->
                     NavEntry(key) { GroupSettingsPage(groupId = key.groupId, onBack = onBack) }
                 is Route.Reading -> {
+                    val route = key
                     NavEntry(key) {
                         val key = rememberSaveable(saver = Route.Reading.Saver) { key }
 
@@ -111,6 +121,7 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                             onNavigateToStylePage = { backStack.add(Route.ReadingPageStyle) },
                             navigateToFeedSettings = { backStack.add(Route.FeedSettings(it)) },
                             navigateToGroupSettings = { backStack.add(Route.GroupSettings(it)) },
+                            onScreenChange = { screenDetails[route] = it },
                         )
                     }
                 }

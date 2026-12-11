@@ -39,9 +39,9 @@ fun Modifier.einkScrollCleanup(state: ScrollableState): Modifier =
 /**
  * Applies the "Full refresh every N screens" setting: each time [screenKey] changes (a new page, a
  * new article), a screen is counted, and every Nth one the panel flashes once after it has drawn.
- * Off by default. The app counts its back stack already ([me.ash.reader.ui.page.nav3.AppEntry]);
- * add one only where screens change without navigating, such as the reader moving to the next
- * article, keyed by what changes there.
+ * Off by default. The app keeps one, in [me.ash.reader.ui.page.nav3.AppEntry], keyed on the top of
+ * the back stack and what that entry shows inside itself (the list, or an article once drawn), so
+ * every kind of screen change counts toward the same N. Don't add another.
  */
 @Composable
 fun EinkFullRefreshEveryEffect(screenKey: Any?) {
