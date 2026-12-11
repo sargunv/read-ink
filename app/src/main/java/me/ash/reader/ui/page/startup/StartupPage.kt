@@ -36,6 +36,7 @@ import dev.sargunv.ink.TextAction
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.ext.DataStoreKey
 import me.ash.reader.ui.ext.dataStore
 import me.ash.reader.ui.ext.put
@@ -60,11 +61,14 @@ fun StartupPage(
         Unit
     }
 
+    val scrollState = rememberScrollState()
+
     RYScaffold {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .einkScrollCleanup(scrollState)
+                .verticalScroll(scrollState)
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp)
         ) {

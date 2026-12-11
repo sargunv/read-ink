@@ -28,6 +28,7 @@ import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.ValueMenuRow
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.home.feeds.FeedOptionView
 import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionDialogs
@@ -92,12 +93,14 @@ fun FeedSettingsPageContent(
     onClearArticles: () -> Unit = {},
     onUnsubscribe: () -> Unit = {},
 ) {
+    val scrollState = rememberScrollState()
+
     RYScaffold(
         title = feed?.name ?: stringResource(R.string.ink_feed_settings),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         if (feed == null) return@RYScaffold
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {
             SettingsRow(
                 title = stringResource(R.string.ink_feeds_address),
                 description = feed.url,

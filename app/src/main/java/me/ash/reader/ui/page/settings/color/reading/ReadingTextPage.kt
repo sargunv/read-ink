@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import me.ash.reader.ui.component.base.ChoiceMenuRow
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.RadioDialogOption
 import me.ash.reader.ui.component.base.TextFieldDialog
+import me.ash.reader.ui.component.base.einkScrollCleanup
 
 /**
  * The body text's finer settings: every alignment (the Reading view has only "Justify text") and
@@ -48,13 +50,17 @@ fun ReadingTextPage(
     var letterSpacingDialogVisible by remember { mutableStateOf(false) }
     var letterSpacingValue: String? by remember { mutableStateOf(letterSpacing.toString()) }
 
+    val listState = rememberLazyListState()
+
     RYScaffold(
         title = stringResource(R.string.text),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .einkScrollCleanup(listState)
                 .padding(top = 8.dp)
         ) {
             item {

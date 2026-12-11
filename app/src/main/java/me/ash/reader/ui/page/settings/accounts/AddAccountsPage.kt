@@ -19,6 +19,7 @@ import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.page.settings.accounts.addition.*
 
 @Composable
@@ -28,11 +29,13 @@ fun AddAccountsPage(
     onBack: () -> Unit,
     navigateToAccountDetails: (Int) -> Unit,
 ) {
+    val scrollState = rememberScrollState()
+
     RYScaffold(
         title = stringResource(R.string.add_accounts),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {
             // One row per service. Paper's rows carry no icons, so the service's name identifies
             // it; the brand marks stay in res/drawable for anywhere a mark is needed.
             SettingsRow(

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.einkScrollCleanup
 
 /**
  * The theme as a list of options on a page, with a check on the current one and no hairlines
@@ -35,13 +37,17 @@ fun DarkThemePage(
     val scope = rememberCoroutineScope()
     val options = themeOptions()
 
+    val listState = rememberLazyListState()
+
     RYScaffold(
         title = stringResource(R.string.ink_settings_theme),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .einkScrollCleanup(listState)
                 .padding(top = 8.dp)
         ) {
             items(options) { (theme, name) ->

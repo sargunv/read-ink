@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -23,6 +24,7 @@ import me.ash.reader.infrastructure.preference.ReadingThemePreference
 import me.ash.reader.infrastructure.preference.not
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.einkScrollCleanup
 
 /**
  * How the reader sizes article images. Paper sets images square-cornered within the reader's
@@ -39,13 +41,17 @@ fun ReadingImagePage(
     val maximize = LocalReadingImageMaximize.current
     val renderer = LocalReadingRenderer.current
 
+    val listState = rememberLazyListState()
+
     RYScaffold(
         title = stringResource(R.string.images),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .einkScrollCleanup(listState)
                 .padding(top = 8.dp)
         ) {
             item {

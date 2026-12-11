@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -15,6 +16,7 @@ import dev.sargunv.ink.SettingsRow
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.einkScrollCleanup
 
 /**
  * How the reader sets videos. Upstream never implemented these settings, so the rows are disabled
@@ -24,13 +26,17 @@ import me.ash.reader.ui.component.base.RYScaffold
 fun ReadingVideoPage(
     onBack: () -> Unit,
 ) {
+    val listState = rememberLazyListState()
+
     RYScaffold(
         title = stringResource(R.string.videos),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .einkScrollCleanup(listState)
                 .padding(top = 8.dp)
         ) {
             item {

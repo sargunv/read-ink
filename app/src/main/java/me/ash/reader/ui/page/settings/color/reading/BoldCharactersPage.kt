@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -19,6 +20,7 @@ import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
 import me.ash.reader.infrastructure.preference.not
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.component.webview.RYWebView
 
 /**
@@ -34,11 +36,16 @@ fun BoldCharactersPage(
 
     val boldCharacters = LocalReadingBoldCharacters.current
 
+    val listState = rememberLazyListState()
+
     RYScaffold(
         title = stringResource(R.string.bold_characters),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            state = listState,
+        ) {
             item {
                 Specimen {
                     RYWebView(

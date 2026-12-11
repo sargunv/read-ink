@@ -30,6 +30,7 @@ import me.ash.reader.domain.model.group.Group
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.ValueMenuRow
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.page.home.feeds.FeedOptionView
 import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionDialogs
@@ -107,12 +108,14 @@ fun GroupSettingsPageContent(
     onClearArticles: () -> Unit = {},
     onDelete: () -> Unit = {},
 ) {
+    val scrollState = rememberScrollState()
+
     RYScaffold(
         title = group?.name ?: stringResource(R.string.ink_group_settings),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         if (group == null) return@RYScaffold
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {
             FeedOptionView(
                 selectedAllowNotificationPreset =
                     feeds.isNotEmpty() && feeds.all { it.isNotification },

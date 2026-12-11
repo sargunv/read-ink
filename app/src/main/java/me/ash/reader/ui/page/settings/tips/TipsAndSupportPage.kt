@@ -26,6 +26,7 @@ import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.einkScrollCleanup
 import me.ash.reader.ui.ext.DataStoreKey
 import me.ash.reader.ui.ext.dataStore
 import me.ash.reader.ui.ext.getCurrentVersion
@@ -55,11 +56,13 @@ fun TipsAndSupportPage(
         context.openURL(url, OpenLinkPreference.AutoPreferCustomTabs)
     }
 
+    val scrollState = rememberScrollState()
+
     RYScaffold(
         title = stringResource(R.string.ink_about_title),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {
             SettingsRow(
                 title = stringResource(R.string.ink_about_version),
                 onClick =
