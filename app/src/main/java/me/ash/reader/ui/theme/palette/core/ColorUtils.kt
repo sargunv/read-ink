@@ -7,10 +7,7 @@
 
 package me.ash.reader.ui.theme.palette.core
 
-import androidx.compose.animation.core.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import me.ash.reader.ui.theme.palette.colorspace.rgb.Rgb
@@ -47,26 +44,3 @@ fun Color.toRgb(): Rgb {
     )
 }
 
-@Composable
-fun animateZcamLchAsState(
-    targetValue: ZcamLch,
-    animationSpec: AnimationSpec<ZcamLch> = spring(),
-    finishedListener: ((ZcamLch) -> Unit)? = null,
-): State<ZcamLch> {
-    val converter = remember {
-        TwoWayConverter<ZcamLch, AnimationVector3D>(
-            convertToVector = {
-                AnimationVector3D(it.L.toFloat(), it.C.toFloat(), it.h.toFloat())
-            },
-            convertFromVector = {
-                ZcamLch(L = it.v1.toDouble(), C = it.v2.toDouble(), h = it.v3.toDouble())
-            }
-        )
-    }
-    return animateValueAsState(
-        targetValue,
-        converter,
-        animationSpec,
-        finishedListener = finishedListener
-    )
-}

@@ -109,12 +109,12 @@ Read Ink's own strings go in `res/values/strings_ink_*.xml`, one file per area
   filter bar style, tonal elevation, previews' color controls) stay stored and
   keep their keys; only their UI goes.
 - Upstream code that the port leaves unused stays in place rather than being
-  deleted, so upstream changes to it merge cleanly (unless it depends on a
-  Material or legacy component, which no longer exist): the color-science
-  package `ui/theme/palette`, `PullToLoadDefaults.ContentOffsetMultiple`, the
-  Material-sized shapes in `ui/theme/Shapes.kt`, and helpers that were already
-  dead upstream (`Modifier.pagerAnimate`, `PagerState.animateScrollToPage`). Do
-  not call the animation helpers: e-ink UI does not animate.
+  deleted, so upstream changes to it merge cleanly, unless it depends on a
+  Material or legacy component (which no longer exist) or exists only to animate
+  (e-ink UI does not animate: motion specs, pager fades, pull to load, animated
+  color helpers are deleted). Kept examples: the color-science package
+  `ui/theme/palette`, upstream's rounded shapes in `ui/theme/Shapes.kt`,
+  `CurlyCornerShape`, and the scroll indicator, which Paper doesn't draw.
 - `FlowPage`'s title is in its top bar, not item 0 of its `LazyColumn` as
   upstream has it, so list indices equal paging indices (`HEADER_ITEM_COUNT` is
   0). Index math still goes through `toListIndex()` / `toPagingIndex()`, and

@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.dp
 
-// Paper draws square corners; these Material-sized shapes are unused in Read Ink and stay so
+// Paper draws square corners; upstream's own rounded shapes are unused in Read Ink and stay so
 // upstream changes merge.
 
 @Stable
