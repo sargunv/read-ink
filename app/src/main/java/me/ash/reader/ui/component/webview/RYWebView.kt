@@ -1,5 +1,6 @@
 package me.ash.reader.ui.component.webview
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -10,8 +11,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import dev.sargunv.ink.ErrorState
 import dev.sargunv.ink.InkTheme
+import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
@@ -67,21 +71,35 @@ fun RYWebView(
     val currentOnPageTap by rememberUpdatedState(onPageTap)
     val currentOnPageDrawn by rememberUpdatedState(onPageDrawn)
 
+    // Read Ink: a device without a WebView provider throws here; say so rather than crash.
     val webView =
         remember(refererDomain) {
-            WebViewLayout.get(
-                context = context,
-                webViewClient =
-                    WebViewClient(
-                        context = context,
-                        refererDomain = refererDomain,
-                        onOpenLink = { url -> currentOnOpenLink(url) },
-                        onPageVisible = { currentOnPageDrawn() },
-                    ),
-                onImageClick = { url, alt -> currentOnImageClick?.invoke(url, alt) },
-                onPageTap = { x -> currentOnPageTap?.invoke(x) },
-            )
+            runCatching {
+                WebViewLayout.get(
+                    context = context,
+                    webViewClient =
+                        WebViewClient(
+                            context = context,
+                            refererDomain = refererDomain,
+                            onOpenLink = { url -> currentOnOpenLink(url) },
+                            onPageVisible = { currentOnPageDrawn() },
+                        ),
+                    onImageClick = { url, alt -> currentOnImageClick?.invoke(url, alt) },
+                    onPageTap = { x -> currentOnPageTap?.invoke(x) },
+                )
+            }
+                .onFailure { Log.e("RLog", "RYWebView: no WebView", it) }
+                .getOrNull()
         }
+    if (webView == null) {
+        ErrorState(
+            summary = stringResource(R.string.read_ink_reader_no_webview),
+            explanation = stringResource(R.string.read_ink_reader_no_webview_desc),
+            actionLabel = stringResource(R.string.open_in_browser),
+            onAction = { baseUrl?.let { currentOnOpenLink(it) } },
+        )
+        return
+    }
     val loaded = remember(webView) { LoadedPage() }
     if (pageEnd != null) {
         DisposableEffect(webView, pageEnd) {

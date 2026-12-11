@@ -34,6 +34,9 @@
     <string name="read_ink_reader_try_again">Try again</string>
     <string name="read_ink_reader_full_text_empty">Read Ink couldn\'t find the article text on this page.</string>
     <string name="read_ink_reader_show_summary">Show summary</string>
+    <!-- The WebView renderer on a device with no WebView installed. -->
+    <string name="read_ink_reader_no_webview">Can\'t show this article</string>
+    <string name="read_ink_reader_no_webview_desc">This device has no WebView. Choose the native renderer in Reading view, or open the article in a browser.</string>
 
     <!-- The article's byline: "Mara Lindqvist · Dec 10 · 9 min read". -->
     <string name="read_ink_reader_byline_separator">" · "</string>
