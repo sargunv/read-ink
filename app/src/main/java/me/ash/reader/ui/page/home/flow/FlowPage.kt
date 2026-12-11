@@ -41,14 +41,12 @@ import dev.sargunv.ink.Menu
 import dev.sargunv.ink.MenuAnchor
 import dev.sargunv.ink.MenuDivider
 import dev.sargunv.ink.MenuItem
-import dev.sargunv.ink.MenuItemEnd
 import dev.sargunv.ink.MenuLabel
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextAction
 import dev.sargunv.ink.TopBar
 import dev.sargunv.ink.TopBarTitle
 import dev.sargunv.ink.icons.InkIcons
-import java.util.Date
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -71,7 +69,6 @@ import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalSettings
 import me.ash.reader.infrastructure.preference.LocalSharedContent
 import me.ash.reader.infrastructure.preference.LocalSortUnreadArticles
-import me.ash.reader.infrastructure.preference.PullToLoadNextFeedPreference
 import me.ash.reader.infrastructure.preference.SortUnreadArticlesPreference
 import me.ash.reader.ui.component.FilterBar
 import me.ash.reader.ui.component.base.AppToasts
@@ -131,7 +128,6 @@ fun FlowPage(
     val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
 
     val settings = LocalSettings.current
-    val pullToSwitchFeed = settings.pullToSwitchFeed
 
     val flowUiState = viewModel.flowUiState.collectAsStateValue()
     if (flowUiState == null) return
@@ -352,10 +348,15 @@ fun FlowPage(
                         expanded = isMenuExpanded,
                         onDismissRequest = { isMenuExpanded = false },
                         filterState = filterUiState,
-                        unreadArticles = {
-                            currentPagingItems?.unreadArticles(diffMap).orEmpty()
+                        onMarkAsRead = { conditions ->
+                            viewModel.updateReadStatus(
+                                groupId = filterUiState.group?.id,
+                                feedId = filterUiState.feed?.id,
+                                articleId = null,
+                                conditions = conditions,
+                                isUnread = false,
+                            )
                         },
-                        onMarkAsRead = onMarkAsRead,
                         navigateToFeedSettings = navigateToFeedSettings,
                         navigateToGroupSettings = navigateToGroupSettings,
                     )
@@ -428,9 +429,7 @@ fun FlowPage(
                 val markAllCount =
                     if (filterState.filter.isStarred()) 0 else unreadInList.size
                 val nextName =
-                    flowUiState.nextFilterState
-                        ?.takeIf { pullToSwitchFeed != PullToLoadNextFeedPreference.None }
-                        ?.let { it.group?.name ?: it.feed?.name }
+                    flowUiState.nextFilterState?.let { it.group?.name ?: it.feed?.name }
                 val isEndReached = pagingItems.loadState.append.endOfPaginationReached
 
                 LazyColumn(
@@ -517,20 +516,20 @@ fun FlowPage(
 }
 
 /**
- * The article list's overflow menu, hanging from the tabs' rule at the end edge: marking the list
- * as read by age (with counts), the unread sort order, the group or feed's options, and an explicit
- * full refresh of the panel.
+ * The article list's overflow menu, hanging from the tabs' rule at the end edge: marking the group
+ * or feed (or every article) as read by age, the unread sort order, the group or feed's options,
+ * and, on a Boox panel, an explicit full refresh.
  *
- * The counts are the unread articles loaded in the list ([unreadArticles], read when the menu
- * opens), which is what the items mark as read, with a toast to undo it.
+ * Marking as read acts on every unread article in the database, not only the pages loaded in the
+ * list, so the items show no count; the end of the list offers "Mark all N as read" for what has
+ * been scrolled through.
  */
 @Composable
 internal fun FlowOverflowMenu(
     expanded: Boolean,
     onDismissRequest: () -> Unit,
     filterState: FilterState,
-    unreadArticles: () -> List<ArticleWithFeed>,
-    onMarkAsRead: (List<ArticleWithFeed>) -> Unit,
+    onMarkAsRead: (MarkAsReadConditions) -> Unit,
     navigateToFeedSettings: (feedId: String) -> Unit,
     navigateToGroupSettings: (groupId: String) -> Unit,
 ) {
@@ -546,21 +545,18 @@ internal fun FlowOverflowMenu(
         }
 
         if (!filterState.filter.isStarred()) {
-            val all = remember { unreadArticles() }
-            val dayOld = remember(all) { all.publishedBefore(MarkAsReadConditions.OneDay.toDate()) }
-            val weekOld =
-                remember(all) { all.publishedBefore(MarkAsReadConditions.SevenDays.toDate()) }
             MenuLabel(stringResource(R.string.mark_as_read))
-            MarkAsReadMenuItem(stringResource(R.string.all), all, choose { onMarkAsRead(all) })
-            MarkAsReadMenuItem(
-                stringResource(R.string.ink_flow_older_than_a_day),
-                dayOld,
-                choose { onMarkAsRead(dayOld) },
+            MenuItem(
+                text = stringResource(R.string.all),
+                onClick = choose { onMarkAsRead(MarkAsReadConditions.All) },
             )
-            MarkAsReadMenuItem(
-                stringResource(R.string.ink_flow_older_than_a_week),
-                weekOld,
-                choose { onMarkAsRead(weekOld) },
+            MenuItem(
+                text = stringResource(R.string.ink_flow_older_than_a_day),
+                onClick = choose { onMarkAsRead(MarkAsReadConditions.OneDay) },
+            )
+            MenuItem(
+                text = stringResource(R.string.ink_flow_older_than_a_week),
+                onClick = choose { onMarkAsRead(MarkAsReadConditions.SevenDays) },
             )
             MenuDivider()
         }
@@ -601,16 +597,6 @@ internal fun FlowOverflowMenu(
             )
         }
     }
-}
-
-@Composable
-private fun MarkAsReadMenuItem(text: String, articles: List<ArticleWithFeed>, onClick: () -> Unit) {
-    MenuItem(
-        text = text,
-        onClick = onClick,
-        end = MenuItemEnd.Count(articles.size),
-        enabled = articles.isNotEmpty(),
-    )
 }
 
 /** Says the list is empty, and offers all articles when a tab hides some. */
@@ -667,5 +653,3 @@ private fun LazyPagingItems<ArticleFlowItem>.unreadArticles(
         .distinctBy { it.article.id }
         .toList()
 
-private fun List<ArticleWithFeed>.publishedBefore(date: Date?): List<ArticleWithFeed> =
-    if (date == null) this else filter { it.article.date.before(date) }

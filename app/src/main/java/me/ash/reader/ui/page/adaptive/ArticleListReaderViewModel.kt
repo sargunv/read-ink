@@ -43,7 +43,6 @@ import me.ash.reader.infrastructure.android.AndroidImageDownloader
 import me.ash.reader.infrastructure.android.TextToSpeechManager
 import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.di.IODispatcher
-import me.ash.reader.infrastructure.preference.PullToLoadNextFeedPreference
 import me.ash.reader.infrastructure.preference.SettingsProvider
 import me.ash.reader.infrastructure.rss.ReaderCacheHelper
 import timber.log.Timber
@@ -187,14 +186,13 @@ constructor(
         }
     }
 
+    /**
+     * Read Ink: opens the next group or feed. The end of the list labels this "Next: <name>", so
+     * it only navigates, whatever upstream's "pull to switch" preference says; marking as read has
+     * its own button.
+     */
     fun loadNextFeedOrGroup() {
         viewModelScope.launch {
-            if (
-                settingsProvider.settings.pullToSwitchFeed ==
-                    PullToLoadNextFeedPreference.MarkAsReadAndLoadNextFeed
-            ) {
-                markAllAsRead()
-            }
             flowUiState.value?.nextFilterState?.let { filterStateUseCase.updateFilterState(it) }
         }
     }
