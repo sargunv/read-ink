@@ -79,7 +79,6 @@ import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.FeedbackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.einkScrollCleanup
-import me.ash.reader.ui.component.scrollbar.drawVerticalScrollIndicator
 import me.ash.reader.ui.ext.collectAsStateValue
 import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.page.adaptive.ArticleListReaderViewModel
@@ -436,9 +435,9 @@ fun FlowPage(
 
                 LazyColumn(
                     modifier =
-                        Modifier.fillMaxSize()
-                            .einkScrollCleanup(listState)
-                            .drawVerticalScrollIndicator(listState),
+                        // Paper draws no scroll indicator: hiding one would be one more panel
+                        // update after the system's (or the clean-up's) refresh.
+                        Modifier.fillMaxSize().einkScrollCleanup(listState),
                     state = listState,
                 ) {
                     ArticleList(

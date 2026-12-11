@@ -59,9 +59,9 @@ data class VerticalScrollIndicatorFactory(
     ): DelegatableNode {
         return object : Modifier.Node(), DrawModifierNode {
 
-            // E-ink: the thumb appears and disappears at once instead of fading. It shows only
-            // while scrolling (not when a list first appears), and hides before the system's
-            // refresh after a touch scroll (about a second after it stops), which clears its trace.
+            // E-ink: the thumb appears and disappears at once instead of fading, and only while
+            // scrolling. Read Ink's screens don't use it (Paper has no scroll indicator): hiding
+            // it lands after the system's refresh about 400 ms after a scroll, adding an update.
             private var visible by mutableStateOf(false)
 
             override fun onAttach() {
