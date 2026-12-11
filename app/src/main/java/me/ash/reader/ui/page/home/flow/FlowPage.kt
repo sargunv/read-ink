@@ -489,8 +489,8 @@ fun FlowPage(
                             refresh is LoadState.Error ->
                                 ErrorState(
                                     summary = stringResource(R.string.ink_flow_load_failed),
-                                    retryLabel = stringResource(R.string.ink_flow_try_again),
-                                    onRetry = pagingItems::retry,
+                                    actionLabel = stringResource(R.string.ink_flow_try_again),
+                                    onAction = pagingItems::retry,
                                 )
 
                             else ->

@@ -72,13 +72,13 @@ public fun EmptyState(
 }
 
 /**
- * Says that something went wrong and offers to try again: the [InkIcons.Alert] glyph and a one-line
- * [summary] in [InkType.rowTitle] (600), an [explanation] in plain words in [InkColors.ink2], and a
- * [ButtonKind.Secondary] button. Centred in the width it is given.
+ * Says that something went wrong and offers a way on, usually to try again: the [InkIcons.Alert]
+ * glyph and a one-line [summary] in [InkType.rowTitle] (600), an [explanation] in plain words in
+ * [InkColors.ink2], and a [ButtonKind.Secondary] button. Centred in the width it is given.
  *
  * @param summary what went wrong, in one line ("Couldn't load articles").
- * @param retryLabel the button's label ("Try again").
- * @param onRetry called when the button is tapped.
+ * @param actionLabel the button's label, usually "Try again".
+ * @param onAction called when the button is tapped.
  * @param modifier the [Modifier] for the state.
  * @param explanation why, and what to do, in plain words; or null.
  * @param contentPadding the padding around the state.
@@ -86,8 +86,8 @@ public fun EmptyState(
 @Composable
 public fun ErrorState(
   summary: String,
-  retryLabel: String,
-  onRetry: () -> Unit,
+  actionLabel: String,
+  onAction: () -> Unit,
   modifier: Modifier = Modifier,
   explanation: String? = null,
   contentPadding: PaddingValues = StateDefaults.ContentPadding,
@@ -97,8 +97,8 @@ public fun ErrorState(
   }
   ErrorState(
     summary = summary,
-    retryLabel = retryLabel,
-    onRetry = onRetry,
+    actionLabel = actionLabel,
+    onAction = onAction,
     modifier = modifier,
     horizontalAlignment = Alignment.CenterHorizontally,
     contentPadding = contentPadding,
@@ -114,9 +114,9 @@ public fun ErrorState(
  * The explanation is drawn in [InkType.meta] in [InkColors.ink2] (both provided to it as the
  * defaults for [Text]).
  *
- * @param summary what went wrong, in one line ("Read Ink stopped").
- * @param retryLabel the button's label ("Try again", "Copy error report").
- * @param onRetry called when the button is tapped.
+ * @param summary what went wrong, in one line ("The app stopped").
+ * @param actionLabel the button's label ("Try again", "Copy error report").
+ * @param onAction called when the button is tapped.
  * @param modifier the [Modifier] for the state.
  * @param horizontalAlignment where the glyph, summary, explanation and button sit across the width:
  *   centred by default, or [Alignment.Start] above other content.
@@ -126,8 +126,8 @@ public fun ErrorState(
 @Composable
 public fun ErrorState(
   summary: String,
-  retryLabel: String,
-  onRetry: () -> Unit,
+  actionLabel: String,
+  onAction: () -> Unit,
   modifier: Modifier = Modifier,
   horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
   contentPadding: PaddingValues = StateDefaults.ContentPadding,
@@ -154,7 +154,7 @@ public fun ErrorState(
       )
     }
     Spacer(Modifier.height(StateDefaults.ButtonSpacing))
-    Button(onClick = onRetry, kind = ButtonKind.Secondary) { Text(retryLabel) }
+    Button(onClick = onAction, kind = ButtonKind.Secondary) { Text(actionLabel) }
   }
 }
 
@@ -166,8 +166,8 @@ private fun StatesPreview() {
       EmptyState("No unread articles.", actionLabel = "Show all articles")
       ErrorState(
         "Couldn't load articles",
-        retryLabel = "Try again",
-        onRetry = {},
+        actionLabel = "Try again",
+        onAction = {},
         explanation = "The server didn't answer. Check the connection and try again.",
       )
     }

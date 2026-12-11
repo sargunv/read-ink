@@ -130,8 +130,8 @@ fun CrashReportPage(
 
             ErrorState(
                 summary = stringResource(R.string.unexpected_error_title),
-                retryLabel = stringResource(R.string.copy_error_report),
-                onRetry = onClick,
+                actionLabel = stringResource(R.string.copy_error_report),
+                onAction = onClick,
                 horizontalAlignment = Alignment.Start,
                 contentPadding = PaddingValues(0.dp),
             ) {

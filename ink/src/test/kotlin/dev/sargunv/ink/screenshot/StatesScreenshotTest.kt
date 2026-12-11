@@ -58,8 +58,8 @@ private fun States() {
     EmptyState("No unread articles.", actionLabel = "Show all articles")
     ErrorState(
       "Couldn't load articles",
-      retryLabel = "Try again",
-      onRetry = {},
+      actionLabel = "Try again",
+      onAction = {},
       explanation = "The server didn't answer. Check the connection and try again.",
     )
   }
