@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +83,14 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
   val pageKeys = remember(view) { if (transientKind == null) PageKeyRouter() else null }
   val pageTurns = remember(view) { PageTurns() }
   if (pageKeys != null) PageKeysEffect(view, pageKeys)
+  // A menu or dialog over a page that turns on the volume keys takes them and does nothing, as
+  // Boox's Reader does: neither a page turn behind it nor the system's volume panel over it.
+  val behind = LocalPageKeyRouter.current
+  if (transientKind != null && behind != null) {
+    KeysEffect(view) { event ->
+      PageKeyRouter.pageKeyOf(event.keyCode)?.second == true && behind.takesVolumeKeys()
+    }
+  }
   SystemBarsAppearance()
   if (transientKind == null) NightModeEffect(session, view, dark = !LocalInkColors.current.isLight)
   if (transientKind != null) {
@@ -113,18 +123,40 @@ internal fun InkWindow(transientKind: String?, content: @Composable () -> Unit) 
  */
 @Composable
 private fun PageKeysEffect(view: View, router: PageKeyRouter) {
-  DisposableEffect(view, router) {
-    val listener = OnUnhandledKeyEventListenerCompat { _, event -> router.onKeyEvent(event) }
+  KeysEffect(
+    view,
+    early = { event ->
+      PageKeyRouter.pageKeyOf(event.keyCode) != null &&
+        !view.onCheckIsTextEditor() &&
+        router.onKeyEvent(event)
+    },
+    late = router::onKeyEvent,
+  )
+}
+
+/**
+ * Offers [view]'s window's key events to [early] before the view hierarchy sees them (where the
+ * window has a callback to wrap), and those it leaves to [late] after it, before the system takes a
+ * volume key as a volume change. Each returns whether it took the event.
+ */
+@Composable
+private fun KeysEffect(
+  view: View,
+  late: (KeyEvent) -> Boolean = { false },
+  early: (KeyEvent) -> Boolean,
+) {
+  val currentEarly by rememberUpdatedState(early)
+  val currentLate by rememberUpdatedState(late)
+  DisposableEffect(view) {
+    val listener = OnUnhandledKeyEventListenerCompat { _, event ->
+      currentEarly(event) || currentLate(event)
+    }
     ViewCompat.addOnUnhandledKeyEventListener(view, listener)
     val window = view.ownWindow()
     val original = window?.callback
     val callback =
       if (window != null && original != null) {
-        PageKeysCallback(original) { event ->
-          PageKeyRouter.pageKeyOf(event.keyCode) != null &&
-            !view.onCheckIsTextEditor() &&
-            router.onKeyEvent(event)
-        }
+        PageKeysCallback(original) { event -> currentEarly(event) }
       } else {
         null
       }

@@ -172,6 +172,8 @@ private class RowBoundaryNode(var bottomRulePx: Int, var keepWithNext: Boolean) 
       pageRows?.remove(this)
       pageRows = current
       current?.add(this, keepWithNext, ::placedCoordinates)
+    } else {
+      current?.placed(this)
     }
   }
 
@@ -197,7 +199,16 @@ private class RowBoundaryNode(var bottomRulePx: Int, var keepWithNext: Boolean) 
     return if (bottom > top) top until bottom else null
   }
 
-  override fun onDetach() {
+  override fun onDetach() = unregister()
+
+  /**
+   * A lazy list's item that leaves the screen may be kept for reuse: deactivated, still attached
+   * and never placed again until it is reused, so its coordinates keep their last place. It is
+   * reset then, and must not count as a row where it last was.
+   */
+  override fun onReset() = unregister()
+
+  private fun unregister() {
     registry?.remove(this)
     registry = null
     pageRows?.remove(this)

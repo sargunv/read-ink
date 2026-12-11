@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
@@ -140,6 +142,16 @@ class PagingTest {
   }
 
   @Test
+  fun beforeItIsMeasuredAListEndsOnTheLastWholeRowPlaced() {
+    setLazyList()
+    val px = with(rule.density) { 180.dp.roundToPx() }
+    // Rows 0 to 5 fill 180 dp; row 6 would be cut at 200.
+    rule.runOnIdle { assertEquals(px, lazy.provisionalPageEnd()) }
+    turn(PageDirection.Forward)
+    rule.runOnIdle { assertEquals(px, lazy.provisionalPageEnd()) }
+  }
+
+  @Test
   fun lazyLastPageStartsOnARowWithPaperBelow() {
     // 7 items, 14 rows of 30 dp: pages start at rows 0, 6, 12; the last shows rows 12 and 13 at
     // the top, beyond the list's scroll range.
@@ -154,6 +166,48 @@ class PagingTest {
     assertTrue(turn(PageDirection.Backward))
     assertEquals(0.dp, rowTop(6))
     assertEquals(2, lazy.currentPage)
+  }
+
+  /**
+   * Items that leave the screen go to the lazy list's reuse pool still attached and never placed:
+   * their rows must not count where they last were (the Reading page from a reader: back on page 1
+   * the next items' rows landed inside a long item, and the list counted three pages and stuck).
+   */
+  @Test
+  fun rowsOfItemsKeptForReuseDoNotCountWhereTheyWere() {
+    rule.setContent {
+      CompositionLocalProvider(LocalPagingPolicy provides policy) {
+        InkTheme {
+          val listState = rememberLazyListState()
+          lazy = rememberPagedState(listState)
+          Column {
+            Box(Modifier.size(200.dp)) {
+              LazyColumn(Modifier.fillMaxSize().testTag("list").paged(lazy), listState) {
+                // Content 46, then rows at 46..98, 98..210 and 210..305: page 2 starts at row 10
+                // (194) and is the last, drawn shifted; rows 0 to 3 are scrolled out under it.
+                item { Box(Modifier.fillMaxWidth().height(46.dp)) }
+                item { Column { repeat(4) { TestRow(it, 13.dp) } } }
+                item { Column { repeat(7) { TestRow(4 + it, 16.dp) } } }
+                item { Column { repeat(5) { TestRow(11 + it, 19.dp) } } }
+              }
+            }
+            PageFooter(lazy, Modifier.testTag("footer"))
+          }
+        }
+      }
+    }
+    rule.waitForIdle()
+    assertEquals(2, lazy.pageCount)
+    repeat(2) {
+      assertTrue(turn(PageDirection.Forward))
+      assertEquals(2, lazy.currentPage)
+      assertEquals(0.dp, rowTop(10))
+      assertTrue(turn(PageDirection.Backward))
+      assertEquals(1, lazy.currentPage)
+      assertEquals(2, lazy.pageCount)
+      assertEquals(46.dp, rowTop(0))
+      rule.onNodeWithTag("row9", useUnmergedTree = true).assertIsDisplayed()
+    }
   }
 
   @Test
@@ -184,6 +238,63 @@ class PagingTest {
     }
     rule.waitForIdle()
     assertEquals(0.dp, rowTop(6))
+  }
+
+  @Test
+  fun twoFingersNeitherTurnNorScrollAList() {
+    setLazyList()
+    rule.onNodeWithTag("list").performTouchInput {
+      down(0, Offset(centerX, centerY - 10f))
+      down(1, Offset(centerX, centerY + 10f))
+      repeat(10) {
+        moveBy(0, Offset(0f, -8f))
+        moveBy(1, Offset(0f, 8f))
+      }
+      up(0)
+      up(1)
+    }
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(0))
+    assertEquals(1, lazy.currentPage)
+  }
+
+  @Test
+  fun aPinchIsLeftToTheContentUnderPageSwipes() {
+    var turns = 0
+    var consumedSeen = false
+    var moves = 0
+    rule.setContent {
+      Box(
+        Modifier.size(200.dp)
+          .testTag("page")
+          .pageSwipes { turns++ }
+          .pointerInput(Unit) {
+            awaitPointerEventScope {
+              while (true) {
+                val event = awaitPointerEvent()
+                if (event.type == PointerEventType.Move) moves++
+                if (event.changes.any { it.isConsumed }) consumedSeen = true
+              }
+            }
+          },
+      )
+    }
+    rule.onNodeWithTag("page").performTouchInput {
+      // The first finger lands alone, then the second; they spread apart.
+      down(0, Offset(centerX, centerY - 10f))
+      moveBy(0, Offset(0f, -1f))
+      down(1, Offset(centerX, centerY + 10f))
+      repeat(10) {
+        moveBy(0, Offset(0f, -8f))
+        moveBy(1, Offset(0f, 8f))
+      }
+      up(0)
+      up(1)
+    }
+    rule.waitForIdle()
+    assertEquals(0, turns)
+    assertTrue(moves > 0)
+    assertFalse(consumedSeen)
   }
 
   @Test
@@ -267,6 +378,35 @@ class PagingTest {
     }
     rule.waitForIdle()
     assertEquals(0.dp, rowTop(6))
+  }
+
+  @Test
+  fun aSwipeOnThePaperBelowAShortLastPageTurnsBack() {
+    // 7 items, 14 rows: the last page shows rows 12 and 13 (60 dp), drawn shifted, paper below.
+    setLazyList(items = 7)
+    turn(PageDirection.Forward)
+    turn(PageDirection.Forward)
+    assertEquals(0.dp, rowTop(12))
+    rule.onNodeWithTag("list").performTouchInput {
+      swipe(Offset(centerX, 100.dp.toPx()), Offset(centerX, 190.dp.toPx()), durationMillis = 300)
+    }
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(6))
+    assertEquals(2, lazy.currentPage)
+  }
+
+  @Test
+  fun continuousPageKeysStopAtTheEndOfTheScrollRange() {
+    policy = PagingPolicy(paged = false)
+    setLazyList(items = 7)
+    // 420 dp of rows in 200: the range ends at 220 dp, so the screen after the one from row 6
+    // (row 12 at the top) is not reached; the list stops at its end, not drawn past it.
+    key(KeyEvent.KEYCODE_PAGE_DOWN)
+    assertEquals(0.dp, rowTop(6))
+    key(KeyEvent.KEYCODE_PAGE_DOWN)
+    assertEquals(140.dp, rowTop(12))
+    assertFalse(lazy.listState.canScrollForward)
+    assertFalse(turn(PageDirection.Forward))
   }
 
   @Test

@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputScope
@@ -28,9 +30,20 @@ internal class PageRows {
     val coordinates: () -> LayoutCoordinates?,
     /** For a block of lines: their extents in the block's own pixels. Null for a single row. */
     val lines: (() -> List<IntRange>?)? = null,
-  )
+  ) {
+    /** The key of the lazy item it was last placed in ([itemAt]), or null if not known. */
+    var item: Any? = null
+  }
 
   private val rows = LinkedHashMap<Any, Entry>()
+
+  /**
+   * In a lazy list, the key of the item that a row placed at these coordinates is in, or null if
+   * none is. A row records it each time it is placed, so a row in an item that has left the screen
+   * but is still attached (kept for reuse until the next frame, not placed, its coordinates where
+   * it last was) is not taken for a row of the item that is there now.
+   */
+  var itemAt: ((LayoutCoordinates) -> Any?)? = null
 
   /**
    * Bumped when a block's lines change without its layout changing (a `WebView`'s text, measured
@@ -41,7 +54,7 @@ internal class PageRows {
 
   /** Registers a row; a [keepWithNext] row (a heading) never ends a page if a row follows it. */
   fun add(key: Any, keepWithNext: Boolean, coordinates: () -> LayoutCoordinates?) {
-    rows[key] = Entry(keepWithNext, coordinates)
+    put(key, Entry(keepWithNext, coordinates))
   }
 
   /**
@@ -49,7 +62,21 @@ internal class PageRows {
    * bottom`) in the pixels of the block that [coordinates] places, or null while they are unknown.
    */
   fun addLines(key: Any, coordinates: () -> LayoutCoordinates?, lines: () -> List<IntRange>?) {
-    rows[key] = Entry(keepWithNext = false, coordinates, lines)
+    put(key, Entry(keepWithNext = false, coordinates, lines))
+  }
+
+  private fun put(key: Any, entry: Entry) {
+    entry.item = rows[key]?.item
+    rows[key] = entry
+    placed(key)
+  }
+
+  /** Records that the row registered as [key] has just been placed: see [itemAt]. */
+  fun placed(key: Any) {
+    val entry = rows[key] ?: return
+    val itemAt = itemAt ?: return
+    val coordinates = entry.coordinates() ?: return
+    itemAt(coordinates)?.let { entry.item = it }
   }
 
   /** Records that a block's lines changed; see [version]. */
@@ -71,11 +98,12 @@ internal class PageRows {
       val lines = entry.lines
       if (lines == null) {
         val bottom = top + row.size.height
-        if (bottom > top) ranges += PageRow(top, bottom, entry.keepWithNext)
+        if (bottom > top) ranges += PageRow(top, bottom, entry.keepWithNext, item = entry.item)
       } else {
         for (line in lines() ?: continue) {
           if (line.last >= line.first) {
-            ranges += PageRow(top + line.first, top + line.last + 1, false, isLine = true)
+            ranges +=
+              PageRow(top + line.first, top + line.last + 1, false, isLine = true, entry.item)
           }
         }
       }
@@ -85,14 +113,16 @@ internal class PageRows {
 }
 
 /**
- * A row's extent, from [top] to one past [bottom], whether it keeps with the next row, and whether
- * it is a line of a block of lines ([PageRows.addLines]) rather than a row of its own.
+ * A row's extent, from [top] to one past [bottom], whether it keeps with the next row, whether it
+ * is a line of a block of lines ([PageRows.addLines]) rather than a row of its own, and the key of
+ * the lazy item it was last placed in ([PageRows.itemAt]), if known.
  */
 internal data class PageRow(
   val top: Int,
   val bottom: Int,
   val keepWithNext: Boolean,
   val isLine: Boolean = false,
+  val item: Any? = null,
 ) {
   fun offset(by: Int) = copy(top = top + by, bottom = bottom + by)
 
@@ -137,6 +167,10 @@ internal class PageKeyRouter {
     if (receivers.lastOrNull() !== receiver && receivers.remove(receiver)) receivers += receiver
   }
 
+  /** Whether the page in front turns on the volume keys now. */
+  fun takesVolumeKeys(): Boolean =
+    receivers.lastOrNull { it.acceptsKeys }?.acceptsVolumeKeys == true
+
   /** Handles [event] if it is a page key a receiver takes, and returns whether it did. */
   fun onKeyEvent(event: KeyEvent): Boolean {
     val (direction, volume) = pageKeyOf(event.keyCode) ?: return false
@@ -174,12 +208,16 @@ internal val LocalPageKeyRouter = staticCompositionLocalOf<PageKeyRouter?> { nul
  * pass and consumed once the pointer has moved past [touchSlop], so the scrollable underneath never
  * starts a drag or a fling and a row the swipe started on is not clicked. Before that nothing is
  * consumed, so taps and long presses reach the rows; a pointer held past [longPressMillis] before
- * it moves is a long press, not a swipe. A mouse wheel turns a page per notch.
+ * it moves is a long press, not a swipe. A second pointer down before the swipe starts makes it a
+ * gesture of another kind (a pinch): left alone, or with [absorbMultiTouch] taken whole and turned
+ * into nothing (a list has no pinch, and must not scroll under two fingers). A mouse wheel turns a
+ * page per notch.
  *
  * @param onPress called on each first touch, before anything else sees it.
  */
 internal suspend fun PointerInputScope.detectPageSwipes(
   enabled: () -> Boolean,
+  absorbMultiTouch: Boolean,
   touchSlop: () -> Float,
   longPressMillis: () -> Long,
   layoutDirection: () -> LayoutDirection,
@@ -212,6 +250,13 @@ internal suspend fun PointerInputScope.detectPageSwipes(
               // A swipe a paged element around this one already took (a reader's page around its
               // paged column) is not turned twice.
               if (change.isConsumed) break
+              // A second finger: a pinch or another gesture, not a swipe.
+              if (next.changes.count { it.pressed } > 1) {
+                if (absorbMultiTouch) absorb(next)
+                break
+              }
+              // Turned off meanwhile (an image zoomed in by the gesture before this one).
+              if (!enabled()) break
               val held = change.uptimeMillis - down.uptimeMillis
               if (held > longPressMillis()) break // A long press: leave it to the row.
               if (delta.getDistance() > touchSlop()) swiping = true
@@ -228,6 +273,16 @@ internal suspend fun PointerInputScope.detectPageSwipes(
         else -> {}
       }
     }
+  }
+}
+
+/** Consumes [event] and every event after it until no pointer is down. */
+private suspend fun AwaitPointerEventScope.absorb(event: PointerEvent) {
+  var current = event
+  while (true) {
+    current.changes.forEach { it.consume() }
+    if (current.changes.none { it.pressed }) return
+    current = awaitPointerEvent(PointerEventPass.Initial)
   }
 }
 
