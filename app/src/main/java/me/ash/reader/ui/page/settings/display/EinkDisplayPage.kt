@@ -113,18 +113,20 @@ fun EinkDisplayPage(onBack: () -> Unit) {
             }
 
             SectionHeading(text = stringResource(R.string.read_ink_refresh))
-            // The clean-up only runs in Speed; elsewhere the row is off and says so.
+            // The clean-up only runs in Speed; elsewhere the row is off. Its description already
+            // says so, and stays as the reason, so the row keeps its height when the mode arrives
+            // a frame after the page opens: only the switch and the text's tone change.
             val isSpeed = mode == InkRefreshMode.Speed
+            val cleanUpDesc = stringResource(R.string.read_ink_clean_up_after_long_scrolls_desc)
             SettingsRow(
                 title = stringResource(R.string.read_ink_clean_up_after_long_scrolls),
                 onClick = { (!scrollCleanup).put(context, scope) },
-                description = stringResource(R.string.read_ink_clean_up_after_long_scrolls_desc),
+                description = cleanUpDesc,
                 end = SettingsRowEnd.Switch(isSpeed && scrollCleanup.value),
                 enabled = isSpeed,
-                disabledReason = stringResource(
-                    if (display.isEink) R.string.read_ink_clean_up_speed_only
-                    else R.string.read_ink_display_not_eink_short
-                ),
+                disabledReason =
+                    if (display.isEink) cleanUpDesc
+                    else stringResource(R.string.read_ink_display_not_eink_short),
             )
             ChoiceMenuRow(
                 title = stringResource(R.string.read_ink_full_refresh_every),
