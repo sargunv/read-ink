@@ -211,7 +211,8 @@ internal val LocalPageKeyRouter = staticCompositionLocalOf<PageKeyRouter?> { nul
  * it moves is a long press, not a swipe. A second pointer down before the swipe starts makes it a
  * gesture of another kind (a pinch): left alone, or with [absorbMultiTouch] taken whole and turned
  * into nothing (a list has no pinch, and must not scroll under two fingers). A mouse wheel turns a
- * page per notch.
+ * page per notch. A swipe the system takes over (a cancel, as when the system's gesture navigation
+ * recognizes its own gesture) turns nothing.
  *
  * @param onPress called on each first touch, before anything else sees it.
  */
@@ -261,9 +262,13 @@ internal suspend fun PointerInputScope.detectPageSwipes(
               if (held > longPressMillis()) break // A long press: leave it to the row.
               if (delta.getDistance() > touchSlop()) swiping = true
             }
+            // Compose stands for a cancel (the system took the pointer: Boox's gesture navigation
+            // does once it sees its own swipe up from the bottom edge) with a lift that arrives
+            // already consumed. That gesture was the system's, not a page turn.
+            val cancelled = !change.pressed && change.isConsumed
             if (swiping) next.changes.forEach { it.consume() }
             if (change.changedToUpIgnoreConsumed() || !change.pressed) {
-              if (swiping) {
+              if (swiping && !cancelled) {
                 swipeDirection(delta, layoutDirection())?.let(onTurn)
               }
               break

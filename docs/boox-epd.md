@@ -503,6 +503,20 @@ into a second update that changes nothing visible.
 shows the status bar's own updates (its Wi-Fi icon), so count app frames when a
 turn's update count matters.
 
+**System gestures.** Boox's gesture navigation is its own, in SystemUI's
+`TouchInteractionService` (`system_navigation_mode_key=gesture`; Android's own
+navigation mode stays three-button and no bottom gesture inset is reported). It
+watches every touch through a gesture monitor named `swipe-up`: a horizontal
+swipe in from either side edge goes back (`SideSlideInputConsumer`, the edge
+strip about 38 px wide on a Palma), and swipes up from the bottom edge, in three
+zones, are the user's configured actions (app switcher, home, ...). The app sees
+the touch until the monitor recognizes its gesture and calls `pilferPointers`;
+the window then gets a cancel. Compose stands for that cancel with a lift whose
+change is already consumed, which ink's swipe detector treats as no turn, so a
+back gesture navigates without first turning the page. The monitor also skips a
+touch that starts in a region the app excludes with
+`View.setSystemGestureExclusionRects`.
+
 Android eats the first Page Down or Page Up after a touch to leave touch mode
 (`ViewRootImpl`'s `checkForLeavingTouchModeAndConsume`, before any view sees the
 key); it drew one partial update and turned nothing. The volume keys are not

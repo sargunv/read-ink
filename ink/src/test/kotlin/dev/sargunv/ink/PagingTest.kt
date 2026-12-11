@@ -248,6 +248,21 @@ class PagingTest {
   }
 
   @Test
+  fun aSwipeTheSystemTakesOverDoesNotTurn() {
+    // Boox's gesture navigation watches every touch and, once it sees its own gesture (a swipe up
+    // from the bottom edge goes back), takes the pointer: the window gets a cancel, not a lift.
+    setLazyList()
+    rule.onNodeWithTag("list").performTouchInput {
+      down(Offset(centerX, height * 0.95f))
+      repeat(10) { moveBy(Offset(0f, -height * 0.05f)) }
+      cancel()
+    }
+    rule.waitForIdle()
+    assertEquals(0.dp, rowTop(0))
+    assertEquals(1, lazy.currentPage)
+  }
+
+  @Test
   fun twoFingersNeitherTurnNorScrollAList() {
     setLazyList()
     rule.onNodeWithTag("list").performTouchInput {
