@@ -97,7 +97,13 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                                 )
                             }
                         },
-                        description = stringResource(R.string.read_ink_open_eink_center_desc),
+                        description = stringResource(
+                            if (mode == InkRefreshMode.Standard) {
+                                R.string.read_ink_open_eink_center_standard_desc
+                            } else {
+                                R.string.read_ink_open_eink_center_desc
+                            }
+                        ),
                         end = SettingsRowEnd.Chevron,
                         showHairline = false,
                     )
@@ -107,7 +113,14 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                     SettingsRow(
                         title = stringResource(R.string.read_ink_eink_center),
                         onClick = null,
-                        description = stringResource(R.string.read_ink_open_eink_center_unavailable),
+                        // In HD or Regal there is nothing to fix: say where the mode is set.
+                        description = stringResource(
+                            if (mode == InkRefreshMode.Standard) {
+                                R.string.read_ink_eink_center_standard_desc
+                            } else {
+                                R.string.read_ink_open_eink_center_unavailable
+                            }
+                        ),
                         showHairline = false,
                     )
                 }
