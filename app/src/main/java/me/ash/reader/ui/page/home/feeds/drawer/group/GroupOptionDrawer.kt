@@ -15,11 +15,11 @@ import me.ash.reader.ui.ext.getDefaultGroupId
 import me.ash.reader.ui.ext.showToast
 
 /**
- * A group's long-press menu: Rename…, Clear articles…, Delete…; then "Collapse all" (or "Expand
- * all" when every group is folded), upstream's fold toggle above the group list; then Group
- * settings, where the switches for all of its feeds are. Items the account's service does not
- * support are left out, and the default group cannot be deleted. This replaces upstream's group
- * options sheet.
+ * A group's long-press menu: Rename, Clear articles, Delete; then "Collapse all" (or "Expand all"
+ * when every group is folded), upstream's fold toggle above the group list; then Options, the
+ * group's settings page, where the switches for all of its feeds are. Items the account's service
+ * does not support are left out, and the default group cannot be deleted. This replaces upstream's
+ * group options sheet. The items themselves are [GroupOptionMenuItems].
  *
  * [onSetAllExpanded] is null where the groups cannot be folded, which leaves the fold item out.
  *
@@ -36,13 +36,41 @@ fun ColumnScope.GroupOptionMenu(
     anyGroupExpanded: Boolean = false,
     onSetAllExpanded: ((expanded: Boolean) -> Unit)? = null,
 ) {
-    val rssService = groupOptionViewModel.rssService.get()
-    if (rssService.updateSubscription) {
+    GroupOptionMenuItems(
+        canRename = groupOptionViewModel.rssService.get().updateSubscription,
+        canDelete = canDeleteGroup(groupOptionViewModel, group),
+        dismiss = dismiss,
+        onRename = groupOptionViewModel::showRenameDialog,
+        onClear = groupOptionViewModel::showClearDialog,
+        onDelete = groupOptionViewModel::showDeleteDialog,
+        onOpenSettings = onOpenSettings,
+        anyGroupExpanded = anyGroupExpanded,
+        onSetAllExpanded = onSetAllExpanded,
+    )
+}
+
+/**
+ * The items of [GroupOptionMenu], given what the account allows. Each item calls [dismiss] before
+ * its action.
+ */
+@Composable
+fun ColumnScope.GroupOptionMenuItems(
+    canRename: Boolean,
+    canDelete: Boolean,
+    dismiss: () -> Unit,
+    onRename: () -> Unit,
+    onClear: () -> Unit,
+    onDelete: () -> Unit,
+    onOpenSettings: () -> Unit,
+    anyGroupExpanded: Boolean = false,
+    onSetAllExpanded: ((expanded: Boolean) -> Unit)? = null,
+) {
+    if (canRename) {
         MenuItem(
             text = stringResource(R.string.rename),
             onClick = {
                 dismiss()
-                groupOptionViewModel.showRenameDialog()
+                onRename()
             },
         )
     }
@@ -50,15 +78,15 @@ fun ColumnScope.GroupOptionMenu(
         text = stringResource(R.string.clear_articles),
         onClick = {
             dismiss()
-            groupOptionViewModel.showClearDialog()
+            onClear()
         },
     )
-    if (canDeleteGroup(groupOptionViewModel, group)) {
+    if (canDelete) {
         MenuItem(
             text = stringResource(R.string.delete),
             onClick = {
                 dismiss()
-                groupOptionViewModel.showDeleteDialog()
+                onDelete()
             },
         )
     }

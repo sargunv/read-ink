@@ -27,6 +27,7 @@ import me.ash.reader.domain.model.group.GroupWithFeed
 import me.ash.reader.ui.page.home.feeds.FeedsPageContent
 import me.ash.reader.ui.page.home.feeds.accounts.AccountsTab
 import me.ash.reader.ui.page.home.feeds.drawer.feed.GroupChoiceMenuItems
+import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionMenuItems
 import me.ash.reader.ui.page.home.feeds.settings.FeedSettingsPageContent
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeDialogBox
 import me.ash.reader.ui.page.home.feeds.subscribe.SubscribeState
@@ -235,13 +236,17 @@ private fun FeedsHome(status: String? = "Synced 10:40", withMenus: Boolean = fal
         groupMenu =
             if (withMenus) {
                 { _, dismiss ->
-                    MenuItem("Rename", onClick = dismiss)
-                    MenuItem("Clear articles", onClick = dismiss)
-                    MenuItem("Delete", onClick = dismiss)
-                    MenuDivider()
-                    MenuItem("Collapse all", onClick = dismiss)
-                    MenuDivider()
-                    MenuItem("Options", onClick = dismiss)
+                    GroupOptionMenuItems(
+                        canRename = true,
+                        canDelete = true,
+                        dismiss = dismiss,
+                        onRename = {},
+                        onClear = {},
+                        onDelete = {},
+                        onOpenSettings = {},
+                        anyGroupExpanded = expanded.isNotEmpty(),
+                        onSetAllExpanded = {},
+                    )
                 }
             } else {
                 null

@@ -98,8 +98,9 @@ public fun lightInk(
  * `wash` #222. Row hairlines drop to a dim #555 so white lines do not ladder down the page, and the
  * bar rule dims to #BBB, still clearly brighter than the hairlines.
  *
- * If the device's own dark mode already inverts the app (Boox's per-app dark mode), use [lightInk]
- * instead, so the screen is not inverted twice.
+ * Pick it from the system's `uiMode` or the user's choice; a Boox device has no dark mode of its
+ * own that inverts the app. While it shows, [InkTheme] switches the panel to its night-mode
+ * waveform.
  */
 public fun darkInk(
   ink: Color = Color(0xFFFFFFFF),

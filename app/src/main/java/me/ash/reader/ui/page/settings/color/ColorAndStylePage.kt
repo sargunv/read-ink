@@ -74,8 +74,8 @@ fun ColorAndStylePage(
                         }
                     },
                 )
-                // Boox's per-app dark mode can't be read without the Onyx SDK, which :ink keeps
-                // to itself, so "Match Boox dark mode" waits for :ink to report it.
+                // Boox has no dark mode to follow, system-wide or per app (docs/boox-epd.md#dark-mode):
+                // "Use device theme" follows uiMode, and Light / Dark is the real control.
             }
             item {
                 SettingsRow(
