@@ -59,7 +59,7 @@ fun TipsAndSupportPage(
     val scrollState = rememberScrollState()
 
     RYScaffold(
-        title = stringResource(R.string.read_ink_about_title),
+        title = stringResource(R.string.tips_and_support),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {

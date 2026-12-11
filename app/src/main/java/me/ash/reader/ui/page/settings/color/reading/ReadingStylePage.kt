@@ -69,7 +69,7 @@ private enum class LineSpacing(val multiple: Float, @StringRes val label: Int) {
 /**
  * Reading view (Paper `13-settings-reading`, Kobo's reading settings and Kindle's Aa panel): a live
  * specimen, the typeface as a list with a check (each name in its own face), the text size as a
- * slider, line spacing as a menu, and switches for justified text, hyphenation, "Bolder text" and
+ * slider, line spacing as a menu, and switches for justified text, hyphenation, bold text and
  * hiding the toolbars. "More" holds the renderer (a sub-page of explained choices), bold
  * characters and the title, text and image pages.
  *
@@ -130,7 +130,7 @@ fun ReadingStylePage(
     }
 
     RYScaffold(
-        title = stringResource(R.string.read_ink_settings_reading_view),
+        title = stringResource(R.string.reading_page),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
@@ -142,7 +142,7 @@ fun ReadingStylePage(
             item { TitleAndTextPreview() }
 
             item {
-                SectionHeading(text = stringResource(R.string.read_ink_settings_typeface))
+                SectionHeading(text = stringResource(R.string.reading_fonts))
                 ReadingFontsPreference.values.forEach {
                     SettingsRow(
                         title = it.toDesc(context),
@@ -157,7 +157,7 @@ fun ReadingStylePage(
             item {
                 SectionHeading(text = stringResource(R.string.read_ink_settings_layout))
                 SliderRow(
-                    title = stringResource(R.string.read_ink_settings_text_size),
+                    title = stringResource(R.string.font_size),
                     value = fontSize.coerceIn(TextSizes),
                     onValueChange = {
                         ReadingTextFontSizePreference.put(context, scope, it)
@@ -167,7 +167,7 @@ fun ReadingStylePage(
                 )
                 val spacing = LineSpacing.of(lineHeight)
                 ChoiceMenuRow(
-                    title = stringResource(R.string.read_ink_settings_line_spacing),
+                    title = stringResource(R.string.line_spacing),
                     options = LineSpacing.entries.map {
                         RadioDialogOption(
                             text = stringResource(it.label),
@@ -180,7 +180,7 @@ fun ReadingStylePage(
                     value = spacing?.let { stringResource(it.label) } ?: "%.2f×".format(lineHeight),
                 )
                 SettingsRow(
-                    title = stringResource(R.string.read_ink_settings_justify_text),
+                    title = stringResource(R.string.justify),
                     onClick = {
                         if (align == ReadingTextAlignPreference.Justify) {
                             ReadingTextAlignPreference.Start.put(context, scope)
@@ -197,7 +197,7 @@ fun ReadingStylePage(
                     end = SettingsRowEnd.Switch(hyphenation.value),
                 )
                 SettingsRow(
-                    title = stringResource(R.string.read_ink_settings_bolder_text),
+                    title = stringResource(R.string.bold),
                     onClick = {
                         (!bolder).put(context, scope)
                         ReadingThemePreference.Custom.put(context, scope)
@@ -206,7 +206,7 @@ fun ReadingStylePage(
                     end = SettingsRowEnd.Switch(bolder.value),
                 )
                 SettingsRow(
-                    title = stringResource(R.string.read_ink_settings_hide_toolbars),
+                    title = stringResource(R.string.auto_hide_toolbars),
                     onClick = { (!autoHideToolbar).put(context, scope) },
                     description = stringResource(R.string.read_ink_settings_hide_toolbars_desc),
                     end = SettingsRowEnd.Switch(autoHideToolbar.value),
@@ -215,7 +215,7 @@ fun ReadingStylePage(
             }
 
             item {
-                SectionHeading(text = stringResource(R.string.read_ink_settings_more))
+                SectionHeading(text = stringResource(R.string.more))
                 SettingsRow(
                     title = stringResource(R.string.content_renderer),
                     onClick = { rendererPageVisible = true },
@@ -228,7 +228,7 @@ fun ReadingStylePage(
                     description = stringResource(if (boldCharacters.value) R.string.on else R.string.off),
                     end = SettingsRowEnd.Chevron,
                     enabled = isWebView,
-                    disabledReason = stringResource(R.string.read_ink_settings_bold_characters_webview_only),
+                    disabledReason = stringResource(R.string.only_available_on_webview),
                 )
                 SettingsRow(
                     title = stringResource(R.string.text),

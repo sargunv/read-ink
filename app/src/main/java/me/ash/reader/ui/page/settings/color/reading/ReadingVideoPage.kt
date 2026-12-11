@@ -44,13 +44,13 @@ fun ReadingVideoPage(
                     title = stringResource(R.string.rounded_corners),
                     onClick = {},
                     enabled = false,
-                    disabledReason = stringResource(R.string.read_ink_settings_not_available_yet),
+                    disabledReason = stringResource(R.string.coming_soon),
                 )
                 SettingsRow(
                     title = stringResource(R.string.horizontal_padding),
                     onClick = {},
                     enabled = false,
-                    disabledReason = stringResource(R.string.read_ink_settings_not_available_yet),
+                    disabledReason = stringResource(R.string.coming_soon),
                     showHairline = false,
                 )
             }

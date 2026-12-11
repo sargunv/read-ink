@@ -76,7 +76,7 @@ fun AddLocalAccountDialog(
             dismissLabel = stringResource(R.string.cancel),
             confirmEnabled = nameState.text.isNotBlank(),
             inProgressLabel =
-                if (accountUiState.isLoading) stringResource(R.string.read_ink_accounts_adding) else null,
+                if (accountUiState.isLoading) stringResource(R.string.loading) else null,
         ) {
             RYTextField2(
                 state = nameState,

@@ -232,7 +232,7 @@ fun ArticleItemMenuContent(
     }
 
     MenuItem(
-        text = stringResource(if (isStarred) R.string.read_ink_flow_unstar else R.string.read_ink_flow_star),
+        text = stringResource(if (isStarred) R.string.mark_as_unstar else R.string.mark_as_starred),
         onClick = choose(onToggleStarred),
     )
     MenuItem(

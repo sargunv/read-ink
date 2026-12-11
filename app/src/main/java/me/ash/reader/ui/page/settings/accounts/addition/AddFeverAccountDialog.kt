@@ -106,7 +106,7 @@ fun AddFeverAccountDialog(
                 Button(onClick = onConfirm, enabled = canAdd) {
                     Text(
                         stringResource(
-                            if (accountUiState.isLoading) R.string.read_ink_accounts_connecting
+                            if (accountUiState.isLoading) R.string.loading
                             else R.string.add
                         )
                     )

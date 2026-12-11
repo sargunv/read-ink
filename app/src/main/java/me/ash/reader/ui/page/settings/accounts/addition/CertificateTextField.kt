@@ -73,7 +73,7 @@ fun CertificateSelector(
         enabled = enabled,
         readOnly = true,
         label = stringResource(R.string.client_certificate),
-        placeholder = stringResource(R.string.read_ink_accounts_certificate_none),
+        placeholder = stringResource(R.string.none),
         interactionSource = interactionSource,
         trailing = {
             IconButton(

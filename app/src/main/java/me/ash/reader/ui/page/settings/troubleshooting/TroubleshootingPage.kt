@@ -121,7 +121,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
         ) {
             item {
                 SectionHeading(
-                    text = stringResource(R.string.read_ink_troubleshooting_help),
+                    text = stringResource(R.string.help),
                     contentPadding = SectionHeadingDefaults.FirstContentPadding,
                 )
                 SettingsRow(
@@ -185,7 +185,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
                             },
                             kind = ButtonKind.Secondary,
                         ) {
-                            Text(stringResource(R.string.read_ink_troubleshooting_clear_errors))
+                            Text(stringResource(R.string.clear))
                         }
                     }
                 }
@@ -202,7 +202,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
             onDismissRequest = { viewModel.hideWarningDialog() },
             title = stringResource(R.string.import_from_json),
             text = stringResource(R.string.invalid_json_file_warning),
-            confirmLabel = stringResource(R.string.read_ink_troubleshooting_import),
+            confirmLabel = stringResource(R.string.confirm),
             onConfirm = {
                 viewModel.hideWarningDialog()
                 viewModel.importPreferencesFromJSON(context, byteArray)

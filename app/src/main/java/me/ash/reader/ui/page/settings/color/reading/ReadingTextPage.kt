@@ -33,8 +33,8 @@ import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.component.base.einkScrollCleanup
 
 /**
- * The body text's finer settings: every alignment (the Reading view has only "Justify text") and
- * letter spacing. Text size, line spacing and "Bolder text" are on the Reading view; Paper's
+ * The body text's finer settings: every alignment (the Reading view has only "Justify") and
+ * letter spacing. Font size, line spacing and "Bold" are on the Reading view; Paper's
  * reader keeps its 24 dp margins, so the horizontal padding has no control (it stays stored).
  */
 @Composable

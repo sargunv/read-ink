@@ -68,10 +68,10 @@ import me.ash.reader.ui.page.settings.accounts.AccountViewModel
 
 /**
  * The feeds home (Paper's `06-feeds`): a table of contents under the masthead and the Unread /
- * Starred / All tabs. "All unread" opens every article; then each group, with a chevron that folds
- * it, its name that opens it, and its feeds indented beneath. A long-press on a feed or a group
- * opens its action menu. The masthead opens the account menu, and the bar holds sync, subscribe
- * and settings.
+ * Starred / All tabs. The tab's row ("Unread") opens every article; then each group, with a
+ * chevron that folds it, its name that opens it, and its feeds indented beneath. A long-press on a
+ * feed or a group opens its action menu. The masthead opens the account menu, and the bar holds
+ * sync, subscribe and settings.
  */
 @Composable
 fun FeedsPage(
@@ -374,7 +374,7 @@ private fun syncStatus(isSyncing: Boolean, syncedAt: Long?): String {
     val context = LocalContext.current
     return when {
         isSyncing -> stringResource(R.string.syncing)
-        syncedAt != null -> stringResource(R.string.read_ink_feeds_synced, formatSyncTime(context, syncedAt))
+        syncedAt != null -> stringResource(R.string.read_ink_synced, formatSyncTime(context, syncedAt))
         else -> ""
     }
 }

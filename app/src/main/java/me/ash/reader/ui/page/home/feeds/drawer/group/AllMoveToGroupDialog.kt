@@ -23,10 +23,10 @@ fun AllMoveToGroupDialog(
     if (groupOptionUiState.allMoveToGroupDialogVisible) {
         ConfirmDialog(
             onDismissRequest = { groupOptionViewModel.hideAllMoveToGroupDialog() },
-            title = stringResource(R.string.read_ink_feeds_move_feeds_title, targetGroupName),
-            text = stringResource(R.string.read_ink_feeds_move_feeds_text, groupName, targetGroupName),
+            title = stringResource(R.string.move_to_group),
+            text = stringResource(R.string.all_move_to_group_tips, groupName, targetGroupName),
             dismissLabel = stringResource(R.string.cancel),
-            confirmLabel = stringResource(R.string.read_ink_feeds_move_feeds),
+            confirmLabel = stringResource(R.string.confirm),
             onConfirm = {
                 groupOptionViewModel.allMoveToGroup {
                     groupOptionViewModel.hideAllMoveToGroupDialog()

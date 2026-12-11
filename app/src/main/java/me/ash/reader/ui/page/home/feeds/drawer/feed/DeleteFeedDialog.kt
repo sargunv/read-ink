@@ -22,9 +22,9 @@ fun DeleteFeedDialog(
     if (feedOptionUiState.deleteDialogVisible) {
         ConfirmDialog(
             onDismissRequest = { feedOptionViewModel.hideDeleteDialog() },
-            title = stringResource(R.string.read_ink_feeds_unsubscribe_title, feedName),
-            text = stringResource(R.string.read_ink_feeds_unsubscribe_text),
-            dismissLabel = stringResource(R.string.read_ink_feeds_keep),
+            title = stringResource(R.string.unsubscribe),
+            text = stringResource(R.string.unsubscribe_tips, feedName),
+            dismissLabel = stringResource(R.string.cancel),
             confirmLabel = stringResource(R.string.unsubscribe),
             onConfirm = {
                 feedOptionViewModel.delete {

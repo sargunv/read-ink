@@ -52,7 +52,7 @@ fun AccountsTab(
             )
         }
         MenuItem(
-            text = stringResource(R.string.read_ink_feeds_manage_accounts),
+            text = stringResource(R.string.accounts),
             onClick = onClickManage,
         )
     }

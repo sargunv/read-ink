@@ -27,7 +27,7 @@ private val SpecimenBodyHeight = 112.dp
 /**
  * The reading view's specimen (Paper `13-settings-reading`): a source line, a headline and a
  * paragraph set as the reader sets articles, in the chosen face, size, line spacing, alignment,
- * hyphenation and "Bolder text", with a hairline under it. It redraws in place as a setting
+ * hyphenation and "Bold", with a hairline under it. It redraws in place as a setting
  * changes, and keeps its height: the paragraph shows as many whole lines as fit in a fixed box, so
  * a step of the text size slider redraws only the specimen and the slider, not the page below.
  */
@@ -42,12 +42,12 @@ fun TitleAndTextPreview(modifier: Modifier = Modifier) {
         Specimen(modifier) {
             val type = InkTheme.type
             Text(
-                text = stringResource(R.string.read_ink_settings_specimen_source),
+                text = stringResource(R.string.preview_feed_name),
                 style = type.source,
                 color = InkTheme.colors.ink2,
             )
             Text(
-                text = stringResource(R.string.read_ink_settings_specimen_title),
+                text = stringResource(R.string.preview_article_title),
                 modifier = Modifier.padding(top = 4.dp, bottom = 2.dp),
                 style = type.head.copy(
                     fontSize = 20.sp,
@@ -59,7 +59,7 @@ fun TitleAndTextPreview(modifier: Modifier = Modifier) {
             val lineHeightDp = with(LocalDensity.current) { bodyLineHeight.sp.toDp() }
             Box(modifier = Modifier.height(SpecimenBodyHeight)) {
                 Text(
-                    text = stringResource(R.string.read_ink_settings_specimen_body),
+                    text = stringResource(R.string.preview_article_desc),
                     style = type.body.copy(
                         fontSize = fontSize.sp,
                         lineHeight = bodyLineHeight.sp,

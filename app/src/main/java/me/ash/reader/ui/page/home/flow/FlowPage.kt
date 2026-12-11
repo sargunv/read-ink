@@ -91,7 +91,7 @@ private const val END_ITEM_KEY = "me.ash.reader.flow.end"
 private const val CONTENT_TYPE_END = 3
 
 /**
- * How long a list may take to load before "Loading articles…" is drawn, so that a quick load never
+ * How long a list may take to load before "Loading…" is drawn, so that a quick load never
  * flashes it.
  */
 private const val LOADING_LINE_DELAY_MILLIS = 300L
@@ -140,7 +140,7 @@ fun FlowPage(
 
     val sourceName = filterUiState.group?.name ?: filterUiState.feed?.name
     // The title names what is listed, so switching tabs leaves it as it is.
-    val titleText = sourceName ?: stringResource(R.string.read_ink_flow_all_articles)
+    val titleText = sourceName ?: stringResource(R.string.all)
 
     val scope = rememberCoroutineScope()
     var onSearch by rememberSaveable { mutableStateOf(false) }
@@ -323,9 +323,13 @@ fun FlowPage(
                     value = filterUiState.searchContent ?: "",
                     placeholder =
                         if (sourceName != null) {
-                            stringResource(R.string.read_ink_flow_search_in, sourceName)
+                            stringResource(
+                                R.string.search_for_in,
+                                filterUiState.filter.toName(),
+                                sourceName,
+                            )
                         } else {
-                            stringResource(R.string.search)
+                            stringResource(R.string.search_for, filterUiState.filter.toName())
                         },
                     onValueChange = { viewModel.inputSearchContent(it) },
                 )
@@ -487,7 +491,7 @@ fun FlowPage(
                             refresh is LoadState.Error ->
                                 ErrorState(
                                     summary = stringResource(R.string.read_ink_flow_load_failed),
-                                    actionLabel = stringResource(R.string.read_ink_flow_try_again),
+                                    actionLabel = stringResource(R.string.read_ink_try_again),
                                     onAction = pagingItems::retry,
                                 )
 
@@ -521,7 +525,7 @@ fun FlowPage(
  * and, on a Boox panel, an explicit full refresh.
  *
  * Marking as read acts on every unread article in the database, not only the pages loaded in the
- * list, so the items show no count; the end of the list offers "Mark all N as read" for what has
+ * list, so the items show no count; the end of the list offers "Mark all as read" for what has
  * been scrolled through.
  */
 @Composable
@@ -551,11 +555,11 @@ internal fun FlowOverflowMenu(
                 onClick = choose { onMarkAsRead(MarkAsReadConditions.All) },
             )
             MenuItem(
-                text = stringResource(R.string.read_ink_flow_older_than_a_day),
+                text = stringResource(R.string.mark_as_read_one_day),
                 onClick = choose { onMarkAsRead(MarkAsReadConditions.OneDay) },
             )
             MenuItem(
-                text = stringResource(R.string.read_ink_flow_older_than_a_week),
+                text = stringResource(R.string.mark_as_read_seven_days),
                 onClick = choose { onMarkAsRead(MarkAsReadConditions.SevenDays) },
             )
             MenuDivider()
@@ -564,12 +568,12 @@ internal fun FlowOverflowMenu(
         // The sort order applies to unread articles only.
         if (filterState.filter.isUnread()) {
             ChoiceMenuItem(
-                text = stringResource(R.string.read_ink_flow_newest_first),
+                text = stringResource(R.string.latest),
                 selected = sortUnreadArticles == SortUnreadArticlesPreference.Latest,
                 onClick = choose { SortUnreadArticlesPreference.Latest.put(context, scope) },
             )
             ChoiceMenuItem(
-                text = stringResource(R.string.read_ink_flow_oldest_first),
+                text = stringResource(R.string.earliest),
                 selected = sortUnreadArticles == SortUnreadArticlesPreference.Earliest,
                 onClick = choose { SortUnreadArticlesPreference.Earliest.put(context, scope) },
             )
@@ -580,12 +584,12 @@ internal fun FlowOverflowMenu(
         val feed = filterState.feed
         if (group != null) {
             MenuItem(
-                text = stringResource(R.string.read_ink_flow_group_options),
+                text = stringResource(R.string.options),
                 onClick = choose { navigateToGroupSettings(group.id) },
             )
         } else if (feed != null) {
             MenuItem(
-                text = stringResource(R.string.read_ink_flow_feed_options),
+                text = stringResource(R.string.options),
                 onClick = choose { navigateToFeedSettings(feed.id) },
             )
         }
@@ -615,7 +619,7 @@ private fun FlowEmptyState(filterState: FilterState, onShowAll: () -> Unit) {
             !search.isNullOrBlank() -> stringResource(R.string.read_ink_flow_empty_search, search)
             filter.isUnread() && name != null ->
                 stringResource(R.string.read_ink_flow_empty_unread_in, name)
-            filter.isUnread() -> stringResource(R.string.read_ink_flow_empty_unread)
+            filter.isUnread() -> stringResource(R.string.no_unread_articles)
             filter.isStarred() && name != null ->
                 stringResource(R.string.read_ink_flow_empty_starred_in, name)
             filter.isStarred() -> stringResource(R.string.read_ink_flow_empty_starred)
@@ -634,7 +638,7 @@ private fun FlowEmptyState(filterState: FilterState, onShowAll: () -> Unit) {
 }
 
 /**
- * "Loading articles…", drawn only once loading has taken [LOADING_LINE_DELAY_MILLIS], so that a
+ * "Loading…", drawn only once loading has taken [LOADING_LINE_DELAY_MILLIS], so that a
  * list that loads at once goes from empty to full in one panel update.
  */
 @Composable
@@ -645,7 +649,7 @@ private fun DelayedLoadingLine() {
         visible = true
     }
     if (visible) {
-        LoadingLine(stringResource(R.string.read_ink_flow_loading_articles))
+        LoadingLine(stringResource(R.string.loading))
     }
 }
 

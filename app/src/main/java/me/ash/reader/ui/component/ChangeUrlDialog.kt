@@ -24,9 +24,9 @@ fun ChangeUrlDialog(
         }
         TextFieldDialog(
             textFieldState = textFieldState,
-            title = stringResource(R.string.read_ink_feeds_edit_address),
+            title = stringResource(R.string.change_url),
             placeholder = stringResource(R.string.feed_url_placeholder),
-            confirmText = stringResource(R.string.read_ink_feeds_save),
+            confirmText = stringResource(R.string.save),
             onDismissRequest = onDismissRequest,
             onConfirm = onConfirm,
         )

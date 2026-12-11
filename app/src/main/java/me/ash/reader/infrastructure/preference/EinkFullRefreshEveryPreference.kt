@@ -33,7 +33,7 @@ sealed class EinkFullRefreshEveryPreference(val value: Int) : Preference() {
 
     fun toDesc(context: Context): String =
         when (this) {
-            Off -> context.getString(R.string.read_ink_off)
+            Off -> context.getString(R.string.off)
             else -> context.resources.getQuantityString(R.plurals.read_ink_screens, value, value)
         }
 

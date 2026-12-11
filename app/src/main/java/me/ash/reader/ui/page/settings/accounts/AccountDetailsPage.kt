@@ -114,15 +114,15 @@ fun AccountDetailsPage(
         ) {
             item {
                 SectionHeading(
-                    text = stringResource(R.string.read_ink_accounts_sync),
+                    text = stringResource(R.string.synchronous),
                     contentPadding = SectionHeadingDefaults.FirstContentPadding,
                 )
                 ChoiceMenuRow(
-                    title = stringResource(R.string.read_ink_accounts_sync_schedule),
+                    title = stringResource(R.string.sync_interval),
                     description =
                         selectedAccount?.updateAt?.let {
                             stringResource(
-                                R.string.read_ink_accounts_last_updated,
+                                R.string.read_ink_synced,
                                 DateUtils.formatDateTime(
                                     context,
                                     it.time,
@@ -199,11 +199,7 @@ fun AccountDetailsPage(
                         },
                 )
                 SettingsRow(
-                    title =
-                        stringResource(
-                            R.string.read_ink_accounts_opens_step,
-                            stringResource(R.string.clear_all_articles),
-                        ),
+                    title = stringResource(R.string.clear_all_articles),
                     onClick = { viewModel.showClearDialog() },
                     showHairline = false,
                 )
@@ -248,11 +244,7 @@ fun AccountDetailsPage(
                     end = SettingsRowEnd.Chevron,
                 )
                 SettingsRow(
-                    title =
-                        stringResource(
-                            R.string.read_ink_accounts_opens_step,
-                            stringResource(R.string.delete_account),
-                        ),
+                    title = stringResource(R.string.delete_account),
                     onClick = { viewModel.showDeleteDialog() },
                     showHairline = false,
                 )

@@ -38,8 +38,8 @@ import me.ash.reader.ui.page.home.feeds.drawer.group.GroupOptionViewModel
 import me.ash.reader.ui.page.home.feeds.drawer.group.canDeleteGroup
 
 /**
- * A group's settings page, opened from the group's long-press menu and the article list's "Group
- * options…" through `Route.GroupSettings(groupId)`: the feed settings' switches, each applied to
+ * A group's settings page, opened from the group's long-press menu and the article list's
+ * "Options" through `Route.GroupSettings(groupId)`: the feed settings' switches, each applied to
  * every feed in the group (on when every feed has it on), moving all of its feeds to another group,
  * clearing its articles, and deleting it at the foot. Deleting goes back.
  *
@@ -112,7 +112,7 @@ fun GroupSettingsPageContent(
     val scrollState = rememberScrollState()
 
     RYScaffold(
-        title = group?.name ?: stringResource(R.string.read_ink_group_settings),
+        title = group?.name ?: stringResource(R.string.options),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         if (group == null) return@RYScaffold
@@ -130,7 +130,7 @@ fun GroupSettingsPageContent(
             )
             if (canMove && groups.size > 1) {
                 ValueMenuRow(
-                    title = stringResource(R.string.read_ink_feeds_move_all_feeds_to),
+                    title = stringResource(R.string.move_to_group),
                     value = group.name,
                     showHairline = false,
                 ) { dismiss ->
@@ -146,10 +146,10 @@ fun GroupSettingsPageContent(
                     }
                 }
             }
-            SectionHeading(text = stringResource(R.string.read_ink_feeds_articles))
+            SectionHeading(text = stringResource(R.string.read_ink_articles))
             SettingsRow(
                 title = stringResource(R.string.clear_articles),
-                description = stringResource(R.string.read_ink_feeds_clear_group_articles_desc),
+                description = stringResource(R.string.clear_articles_group_tips, group.name),
                 end = SettingsRowEnd.Chevron,
                 onClick = onClearArticles,
                 showHairline = false,
@@ -160,7 +160,7 @@ fun GroupSettingsPageContent(
                     modifier = Modifier.padding(start = InkTheme.space.gutter, top = 26.dp),
                     kind = ButtonKind.Secondary,
                 ) {
-                    Text(stringResource(R.string.read_ink_feeds_delete_group))
+                    Text(stringResource(R.string.delete_group))
                 }
             }
             Spacer(

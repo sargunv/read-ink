@@ -22,9 +22,9 @@ fun ClearGroupDialog(
     if (groupOptionUiState.clearDialogVisible) {
         ConfirmDialog(
             onDismissRequest = { groupOptionViewModel.hideClearDialog() },
-            title = stringResource(R.string.read_ink_feeds_clear_title, groupName),
-            text = stringResource(R.string.read_ink_feeds_clear_text),
-            dismissLabel = stringResource(R.string.read_ink_feeds_keep),
+            title = stringResource(R.string.clear_articles),
+            text = stringResource(R.string.clear_articles_group_tips, groupName),
+            dismissLabel = stringResource(R.string.cancel),
             confirmLabel = stringResource(R.string.clear_articles),
             onConfirm = {
                 groupOptionViewModel.clear {

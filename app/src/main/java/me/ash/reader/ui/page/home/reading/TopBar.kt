@@ -43,7 +43,7 @@ import dev.sargunv.ink.TopBar as InkTopBar
  * In two panes the navigation icon shows or hides the article list instead of going back
  * ([NavigationAction]).
  *
- * @param destination the name of where back goes: the group or feed, or the filter ("All unread").
+ * @param destination the name of where back goes: the group or feed, or the filter ("Unread").
  * @param onPreviousArticle opens the article before this one in the list, or null when there is
  *   none.
  */
@@ -89,7 +89,7 @@ fun TopBar(
                 }
             },
             actions = {
-                val readingView = stringResource(R.string.read_ink_reader_reading_view)
+                val readingView = stringResource(R.string.reading_page)
                 IconButton(
                     onClick = onNavigateToStylePage,
                     modifier = Modifier.semantics { contentDescription = readingView },
