@@ -192,14 +192,14 @@ exposed as `FontFamily` values on `InkFonts`. The license texts ship in every
 APK, in the assets under `ink/licenses/`
 ([src/main/assets/ink/licenses](src/main/assets/ink/licenses)).
 
-| `InkFonts`                 | Files                                          | Source                                                                                                                   |
-| -------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `Literata`                 | text (12 pt) Regular, Italic, Medium, SemiBold | [googlefonts/literata](https://github.com/googlefonts/literata) 3.103, instanced from the variable font                  |
-| `LiterataDisplay`          | display (24 pt) Regular, Medium, SemiBold      | same                                                                                                                     |
-| `SourceSans3`              | Regular, Italic, SemiBold, Bold                | [adobe-fonts/source-sans](https://github.com/adobe-fonts/source-sans) 3.052R, Adobe's static TTFs unmodified             |
-| `SourceSerif4`             | Regular, Italic, Bold                          | [adobe-fonts/source-serif](https://github.com/adobe-fonts/source-serif) 4.005R, Adobe's static TTFs unmodified           |
-| `AtkinsonHyperlegibleNext` | Regular, Italic, Bold                          | [google/fonts](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext), instanced from the variable font |
-| `SourceCodePro`            | Regular                                        | [adobe-fonts/source-code-pro](https://github.com/adobe-fonts/source-code-pro) 2.042R, Adobe's static TTF unmodified      |
+| `InkFonts`                 | Files                                          | Source                                                                                                                                                                                  |
+| -------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Literata`                 | text (12 pt) Regular, Italic, Medium, SemiBold | [googlefonts/literata](https://github.com/googlefonts/literata) 3.103, instanced from the variable font                                                                                 |
+| `LiterataDisplay`          | display (24 pt) Regular, Medium, SemiBold      | same                                                                                                                                                                                    |
+| `SourceSans3`              | Regular, Italic, SemiBold, Bold                | [adobe-fonts/source-sans](https://github.com/adobe-fonts/source-sans) 3.052R, Adobe's static TTFs unmodified                                                                            |
+| `SourceSerif4`             | Regular, Italic, Bold                          | [adobe-fonts/source-serif](https://github.com/adobe-fonts/source-serif) 4.005R, Adobe's static TTFs unmodified                                                                          |
+| `AtkinsonHyperlegibleNext` | Regular, Italic, Bold                          | 2.001 from [google/fonts](https://github.com/google/fonts/tree/afbb27a87bc4be2b0005e17c144831438e82ab37/ofl/atkinsonhyperlegiblenext) (pinned commit), instanced from the variable font |
+| `SourceCodePro`            | Regular                                        | [adobe-fonts/source-code-pro](https://github.com/adobe-fonts/source-code-pro) 2.042R, Adobe's static TTF unmodified                                                                     |
 
 Adobe's fonts reserve the name "Source", so they are bundled as released.
 Literata Display Medium is one more file than the Paper spec lists: the masthead

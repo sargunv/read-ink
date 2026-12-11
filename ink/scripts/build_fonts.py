@@ -25,7 +25,8 @@ LITERATA = "https://github.com/googlefonts/literata/releases/download/3.103/3.10
 SOURCE_SANS = "https://github.com/adobe-fonts/source-sans/releases/download/3.052R/TTF-source-sans-3.052R.zip"
 SOURCE_SERIF = "https://github.com/adobe-fonts/source-serif/releases/download/4.005R/source-serif-4.005_Desktop.zip"
 SOURCE_CODE = "https://github.com/adobe-fonts/source-code-pro/releases/download/2.042R-u/1.062R-i/1.026R-vf/TTF-source-code-pro-2.042R-u_1.062R-i.zip"
-ATKINSON = "https://raw.githubusercontent.com/google/fonts/main/ofl/atkinsonhyperlegiblenext/"
+# Atkinson Hyperlegible Next 2.001, pinned to a google/fonts commit (it has no release download).
+ATKINSON = "https://raw.githubusercontent.com/google/fonts/afbb27a87bc4be2b0005e17c144831438e82ab37/ofl/atkinsonhyperlegiblenext/"
 
 
 def fetch(url: str) -> bytes:
