@@ -36,7 +36,8 @@ kotlin {
 }
 
 dependencies {
-  api(platform(libs.ink.compose.bom))
+  // The app's Compose BOM, so ink compiles and is tested against the Compose the app ships.
+  api(platform(libs.compose.bom.alpha))
   api(libs.compose.foundation)
   api(libs.compose.runtime)
   api(libs.compose.ui)
@@ -49,7 +50,7 @@ dependencies {
   // Lets the SDK reach the panel's hidden framework methods from a normal (non-system) app.
   implementation(libs.hiddenapibypass)
 
-  testImplementation(platform(libs.ink.compose.bom))
+  testImplementation(platform(libs.compose.bom.alpha))
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
   testImplementation(libs.compose.ui.test.junit4)
