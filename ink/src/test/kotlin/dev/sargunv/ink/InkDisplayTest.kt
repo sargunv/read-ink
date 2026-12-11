@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,6 +49,20 @@ class InkDisplayTest {
       InkRefreshMode.Unknown,
       runBlocking { display(FakeEpd().apply { fastModes = listOf(3) }).refreshMode() },
     )
+  }
+
+  @Test
+  fun aBusyPanelDoesNotStretchTheWaitPastAboutASecond() {
+    val epd =
+      FakeEpd().apply {
+        fastModes = listOf(3)
+        waitMillis = 400
+      }
+    val start = System.nanoTime()
+    assertEquals(InkRefreshMode.Unknown, runBlocking { display(epd).refreshMode() })
+    val elapsedMillis = (System.nanoTime() - start) / 1_000_000
+    assertTrue("waited $elapsedMillis ms", elapsedMillis < 2_000)
+    assertEquals(1, epd.calls.count { it == "waitForUpdateFinished" })
   }
 
   @Test

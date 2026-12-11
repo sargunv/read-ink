@@ -63,7 +63,7 @@ public sealed class InkDisplay {
    * The mode is the user's per-app choice in Boox's E-ink settings and can change while the app
    * runs, so read it again when it matters (when a settings page resumes, for instance) rather than
    * keeping it. If a transient update is in progress (the system draws scrolls in a fast mode),
-   * this waits for it to finish and reads again, for up to about a second; if the update outlasts
+   * this waits for it to finish and reads again, for at most about a second; if the update outlasts
    * that, it returns the last mode it read outside one, or [InkRefreshMode.Unknown] if none.
    * Returns [InkRefreshMode.Unknown] at once on devices without an Onyx panel.
    */
@@ -174,14 +174,18 @@ internal class WindowInkDisplay(
     if (!session.isEink) return InkRefreshMode.Unknown
     return withContext(Dispatchers.IO) {
       // The system's fast scroll handling can report the transient index for a while after a
-      // fling, even once the panel says it is idle: read again until it ends, for about a second.
+      // fling, even once the panel says it is idle: wait for the panel once, then read again
+      // until it ends, for at most about a second in all. Waiting for the panel blocks, and the
+      // system can keep it busy during a fling, so the bound is a deadline rather than a count.
       var index = session.fastModeIndex("refresh mode")
-      var retries = 0
-      while (index == TransientFastModeIndex && retries < TransientRetries) {
+      if (index == TransientFastModeIndex) {
+        val deadline = System.nanoTime() + TransientWaitMillis * 1_000_000
         session.waitForUpdateFinished("refresh mode")
-        if (retries > 0) delay(TransientRetryMillis)
         index = session.fastModeIndex("refresh mode")
-        retries++
+        while (index == TransientFastModeIndex && System.nanoTime() < deadline) {
+          delay(TransientRetryMillis)
+          index = session.fastModeIndex("refresh mode")
+        }
       }
       if (index == TransientFastModeIndex) {
         lastSettledMode ?: InkRefreshMode.Unknown
@@ -224,10 +228,10 @@ internal const val RefreshSettleMillis: Long = 250
 /** The fast mode index while a transient update (such as the system's scroll handling) draws. */
 private const val TransientFastModeIndex = 3
 
-/** How many times [InkDisplay.refreshMode] reads again while the index is transient. */
-private const val TransientRetries = 20
+/** How long [InkDisplay.refreshMode] keeps reading while the index is transient. */
+private const val TransientWaitMillis = 1_000L
 
-/** The pause between those reads after the first, so they span about a second. */
+/** The pause between those reads after the first. */
 private const val TransientRetryMillis = 50L
 
 internal val LocalWindowInkDisplay =
