@@ -391,8 +391,20 @@ Calculator and Clock, all in HD:
 | Scroll (Boox Settings)                     | 7–8 W255 partials, the list jumps one step                                               | 487–742 ms | 0              |
 | Go Home                                    | GC16 FULL (flags 1000) mid-transition: "Full Refresh When Back to Home Screen"           | 1.0 s      | 1 (system)     |
 
-37 injected Calculator taps did not trigger the tap-count GC (`gcInterval`), so
-it may count only real touches.
+37 injected Calculator taps did not trigger a GC. `gcInterval` is not a tap
+count: `EACUtils.applySFDebouncer` hands it to SurfaceFlinger's debouncer
+(`ViewUpdateHelper.debouncer(..., gcInterval)`), which counts the panel updates
+it debounces and adds a full GC16 refresh every `gcInterval`th one (20 by
+default, so a few taps of Calculator did not reach it). In Read Ink's HD mode
+this counter runs whatever the app does: a full GC (`update_mode = 1`, flags
+`1000`) with no `InkEpd` line before it can land on any tap, long after the last
+scroll, and with the opt-in "Full refresh every N screens" on, it can come right
+after the app's own GC (seen on the Palma, Dec 2026: the app's GC, then the
+system's on the next navigation 1.6 s later). The app cannot read or reset the
+counter (it lives in SurfaceFlinger; the setting is the user's, in E-ink
+Center), so the two counters are independent: someone who wants the app's
+every-N-screens refresh may want to turn the system's off, and the other way
+round.
 
 ### Read Ink before and after
 
@@ -470,7 +482,23 @@ The policy ink follows, grounded in the traces above:
   (`waitForUpdateFinished`, then `applyGCOnce` and a redraw). A GC issued before
   the destination's first frame is what produced the flash sequence above.
 - **Experiment, "Flash new popups once"** (off by default): one GC limited to a
-  new popup's rectangle after its first frame.
+  new popup's rectangle, once the popup is on the panel and at rest.
+  `applyGCOnce` cannot do this: it applies to the panel's next update, and a new
+  window's first updates are the compositor's full-screen recompositions, so the
+  GC flashed the whole screen before the popup had reached the panel (Palma, Dec
+  2026: `applyGCOnce` 120 ms after the menu showed, then a full-screen GC, then
+  the menu in the next partial). Instead the popup waits 250 ms after its first
+  draw (longer while it moves, its insets animate, or a focused field waits for
+  the keyboard, which on the Palma comes up about 600 ms after a dialog and then
+  moves it), waits for the panel to finish, and calls
+  `ViewUpdateHelper.refreshScreen(left, top, width, height, UI_GC_MODE)` on its
+  window's screen rectangle. SurfaceFlinger refreshes that rectangle from what
+  is on screen
+  (`I SurfaceFlinger: refresh screen (...) waveform_mode 2 flags 0x1000`; there
+  is no `SDM update_to_display` line for it), and `InkEpd` logs
+  `refreshScreen GC [left,top widthxheight]` in portrait screen pixels. The
+  `View` overload measures the view in its own window, which would put a popup's
+  rectangle at the screen's corner.
 
 The E-ink display settings page says which mode the app is in (from
 `InkDisplay.refreshMode()`) and recommends HD. Where a way to open E-ink Center

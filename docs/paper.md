@@ -811,7 +811,22 @@ Where the `:ink` code differs from the text above, and why:
 - Upstream's "Sticky publication date header" (off by default) pins the date
   divider (4.7) under the tabs on paper. While rows scroll under it, 12 dp of
   paper and a row hairline continue below it, drawn outside its bounds so
-  pinning never moves the list, and the row under it is cut cleanly.
+  pinning never moves the list, and the row under it is cut cleanly. The band
+  goes once the next day's divider is within it, so while that divider pushes
+  the pinned one off no hairline crosses its top padding.
+- Labels are upstream's translated strings wherever one means the same thing, so
+  some read differently from the mockups: the list overflow says "Options" (not
+  "Feed options…"), items that open a dialog carry no ellipsis, the filter is
+  "Unread" (not "All unread"), and the reader's toolbar and menus use upstream's
+  "Mark as starred", "Mark as unread", "Read aloud", "Next article", "Move to
+  group" and "Parse full content". The overflow's "Mark as read older than 1 / 3
+  / 7 days" items say what they do in full, so they have no "Mark as read" group
+  label, and "Mark all as read" (in the overflow and at the end of the list)
+  shows no count, as upstream's has none.
+- "Flash new popups once" refreshes the popup's rectangle with
+  `ViewUpdateHelper.refreshScreen` once the popup is on the panel and at rest,
+  not with `applyGCOnce`, which flashed the whole screen before the popup drew
+  (see [boox-epd.md](boox-epd.md#compose-implications)).
 
 ---
 
