@@ -30,7 +30,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntSize
@@ -74,6 +76,13 @@ data class ImageData(
 
 /** Paper: the most an image is enlarged. */
 private const val MaxZoomFactor = 4f
+
+/**
+ * The longest side, in pixels, an image is decoded at: enough for [MaxZoomFactor] on a phone, and
+ * small enough (64 MB at most) that a huge photo neither runs out of memory nor exceeds what a
+ * canvas can draw.
+ */
+private const val MaxDecodeSidePx = 4096
 
 /**
  * The image viewer, as Paper draws it (4.14, `17-image-viewer`): a window of its own over the whole
@@ -209,6 +218,16 @@ fun ReaderImageViewer(
 private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean) {
     val context = LocalContext.current
     val colors = InkTheme.colors
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current.density
+    // Decoded no larger than the screen at the most zoom ("actual size" never needs more), and
+    // never enlarged.
+    val decodeSize =
+        remember(configuration, density) {
+            fun side(dp: Int) =
+                (dp * density * MaxZoomFactor).toInt().coerceIn(1, MaxDecodeSidePx)
+            coil.size.Size(side(configuration.screenWidthDp), side(configuration.screenHeightDp))
+        }
     val zoomableState =
         rememberZoomableState(
             zoomSpec = ZoomSpec(maxZoomFactor = MaxZoomFactor, overzoomEffect = OverzoomEffect.Disabled)
@@ -218,9 +237,11 @@ private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean) {
             ImageRequest.Builder(context)
                 .addHeader("Referer", image.imageUrl.extractDomain() ?: "")
                 .data(data = image.imageUrl)
-                // E-ink: the image appears at once; and at its own size, for "actual size".
+                // E-ink: the image appears at once; and at its own size (up to what the most zoom
+                // shows), for "actual size".
                 .crossfade(false)
-                .size(coil.size.Size.ORIGINAL)
+                .size(decodeSize)
+                .precision(coil.size.Precision.INEXACT)
                 .build()
         )
     val colorFilter = remember(colors) { ImageDefaults.colorFilter(colors) }
