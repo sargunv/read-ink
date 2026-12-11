@@ -10,10 +10,12 @@ import dev.sargunv.ink.Dialog
 import dev.sargunv.ink.Text
 
 /**
- * Upstream's radio choice dialog. Paper has none: a value row opens an anchored menu of its values
- * with a check on the current one. Replace each call with [ChoiceMenuRow], which takes the same
- * [RadioDialogOption]s, or with [ChoicePage] where every option needs a line of explanation. Until
- * then this shows the options as checked choices in a Paper dialog.
+ * Upstream's radio choice dialog, kept so upstream changes that call it still compile; Read Ink
+ * itself no longer calls it. Paper has no choice dialog: a value row opens an anchored menu of its
+ * values with a check on the current one ([ChoiceMenuRow], which takes the same
+ * [RadioDialogOption]s), or a [ChoicePage] where every option needs a line of explanation. Should
+ * a merge bring a call back, this shows the options as checked choices in a Paper dialog; replace
+ * it with one of those.
  */
 @Composable
 fun RadioDialog(

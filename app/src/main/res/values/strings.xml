@@ -157,6 +157,8 @@
     <string name="sponsor">Sponsor</string>
     <string name="open_source_licenses">Open source licenses</string>
     <string name="github_link" translatable="false">https://github.com/sargunv/read-ink</string>
+    <!-- Read Ink: kept so upstream call sites compile; Read Ink has no Telegram group. -->
+    <string name="telegram_link" translatable="false">https://github.com/sargunv/read-ink</string>
     <!-- Read Ink: upstream's getting-started guide, kept on purpose; it covers the account and
          feed features Read Ink inherits, and Read Ink has no guide of its own. -->
     <string name="wiki_link" translatable="false">https://github.com/ReadYouApp/ReadYou/wiki/Getting-Started</string>
