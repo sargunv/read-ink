@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -115,15 +117,8 @@ fun ReadingPage(
     val hideToolbars = LocalReadingAutoHideToolbar.current.value
     val interfaceType = InkTheme.type
 
-    // The article the bars were summoned over. They stay across the Aa page and back, but every
-    // other article (and the same one opened again from the list) opens on the page alone.
-    var chromeSummonedFor by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(readerState.articleId) {
-        if (readerState.articleId == null) chromeSummonedFor = null
-    }
-    val isChromeSummoned =
-        readerState.articleId != null && chromeSummonedFor == readerState.articleId
-    val isChromeVisible = !hideToolbars || isChromeSummoned
+    val chromeSummons = rememberReaderChromeSummons(readerState.articleId)
+    val isChromeVisible = !hideToolbars || chromeSummons.isSummonedOver(readerState.articleId)
 
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
     // A tap on the top bar (not on its buttons) jumps back to the top of the article, as upstream.
@@ -142,11 +137,7 @@ fun ReadingPage(
         }
 
     val onPageTap: (Float) -> Unit = { xFraction ->
-        when {
-            isChromeVisible -> if (hideToolbars) chromeSummonedFor = null
-            ReaderChromeDefaults.isSummonTap(xFraction) ->
-                chromeSummonedFor = readerState.articleId
-        }
+        chromeSummons.onPageTap(xFraction, readerState.articleId, hideToolbars)
     }
 
     Box(modifier = Modifier.fillMaxSize().background(InkTheme.colors.paper)) {
@@ -349,6 +340,39 @@ fun ReadingPage(
             onDismissRequest = { showFullScreenImageViewer = false },
         )
     }
+}
+
+/**
+ * Whether the reader's bars are summoned, tied to the article they were summoned over. They stay
+ * across the Aa page and back, but every other article (and the same one opened again from the
+ * list, after the reader closed) opens on the page alone.
+ */
+@Stable
+internal class ReaderChromeSummons(private val summonedFor: MutableState<String?>) {
+    /** Whether the bars were summoned over [articleId]. */
+    fun isSummonedOver(articleId: String?): Boolean =
+        articleId != null && summonedFor.value == articleId
+
+    /**
+     * A tap on the page of [articleId], [xFraction] of the way across: with the bars showing it
+     * dismisses them (unless [hideToolbars] is off, which keeps them), and otherwise a tap in the
+     * middle third summons them.
+     */
+    fun onPageTap(xFraction: Float, articleId: String?, hideToolbars: Boolean) {
+        val visible = !hideToolbars || isSummonedOver(articleId)
+        when {
+            visible -> if (hideToolbars) summonedFor.value = null
+            ReaderChromeDefaults.isSummonTap(xFraction) -> summonedFor.value = articleId
+        }
+    }
+}
+
+/** The [ReaderChromeSummons] of the reader showing [articleId]; reset when the reader closes. */
+@Composable
+internal fun rememberReaderChromeSummons(articleId: String?): ReaderChromeSummons {
+    val summonedFor = rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(articleId) { if (articleId == null) summonedFor.value = null }
+    return remember(summonedFor) { ReaderChromeSummons(summonedFor) }
 }
 
 /** The page's margins: 72 dp under the status bar, and room for the footer at the bottom. */
