@@ -22,8 +22,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -45,6 +47,9 @@ import coil.request.ImageRequest
 import dev.sargunv.ink.IconButton
 import dev.sargunv.ink.ImageDefaults
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.PageDirection
+import dev.sargunv.ink.pageSwipes
+import dev.sargunv.ink.pageTurnKeys
 import dev.sargunv.ink.FullScreenWindow
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.icons.InkIcons
@@ -92,7 +97,8 @@ private const val MaxDecodeSidePx = 4096
  *
  * Double-tap and pinch zoom the image within its own rectangle, so the panel redraws only that,
  * and zooming snaps rather than animates. A single tap on the image closes the viewer, as
- * upstream's does.
+ * upstream's does. Read Ink: as the reader's pages turn (Paper 4.18), a swipe on an image that is
+ * not zoomed in, or a volume or page key, goes to the next or previous image.
  *
  * @param imageData the image that was tapped.
  * @param images the article's images, in order, which the arrows page through; [imageData] is one
@@ -115,6 +121,14 @@ fun ReaderImageViewer(
             }
         val image = gallery[index.coerceIn(0, gallery.lastIndex)]
         var actualSize by remember(index) { mutableStateOf(false) }
+        // Whether the image is zoomed in, when a swipe pans it rather than turning to another.
+        var zoomed by remember(index) { mutableStateOf(false) }
+        val turn: (PageDirection) -> Unit = { direction ->
+            index = when (direction) {
+                PageDirection.Forward -> index + 1
+                PageDirection.Backward -> index - 1
+            }.coerceIn(0, gallery.lastIndex)
+        }
 
         val launcher =
             rememberLauncherForActivityResult(
@@ -128,7 +142,7 @@ fun ReaderImageViewer(
                 },
             )
 
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().pageTurnKeys(onTurn = turn)) {
             InkTopBar(
                 title = {},
                 navigationIcon = {
@@ -178,11 +192,19 @@ fun ReaderImageViewer(
             )
 
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier =
+                    Modifier.weight(1f)
+                        .fillMaxWidth()
+                        .pageSwipes(enabled = gallery.size > 1 && !actualSize && !zoomed, onTurn = turn),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
             ) {
                 key(index) {
-                    ViewerImage(image = image, actualSize = actualSize, onTap = onDismissRequest)
+                    ViewerImage(
+                        image = image,
+                        actualSize = actualSize,
+                        onTap = onDismissRequest,
+                        onZoomedChange = { zoomed = it },
+                    )
                 }
             }
 
@@ -220,7 +242,12 @@ fun ReaderImageViewer(
  * pixel, to be panned there.
  */
 @Composable
-private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap: () -> Unit) {
+private fun ColumnScope.ViewerImage(
+    image: ImageData,
+    actualSize: Boolean,
+    onTap: () -> Unit,
+    onZoomedChange: (Boolean) -> Unit,
+) {
     val context = LocalContext.current
     val colors = InkTheme.colors
     val configuration = LocalConfiguration.current
@@ -258,6 +285,11 @@ private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap
             4f / 3f
         }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
+    val currentOnZoomedChange by rememberUpdatedState(onZoomedChange)
+    LaunchedEffect(zoomableState) {
+        snapshotFlow { (zoomableState.zoomFraction ?: 0f) > 0.01f }
+            .collect { currentOnZoomedChange(it) }
+    }
 
     // At fit, the image is scaled to fit its box, enlarging a small one. At actual size it is
     // drawn inside its box, so a small image shows unscaled, and a large one, scaled down to fit,

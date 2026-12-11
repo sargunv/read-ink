@@ -394,7 +394,9 @@ fun FlowPage(
                     pager.collectAsLazyPagingItems().also { currentPagingItems = it }
 
                 if (markAsReadOnScroll && filterState.filter.isUnread()) {
-                    LaunchedEffect(listState.isScrollInProgress) {
+                    // Read Ink: a page turn jumps without a frame of scrolling in progress, so the
+                    // page it lands on runs this too.
+                    LaunchedEffect(listState.isScrollInProgress, pagedState.currentPage) {
                         if (!listState.isScrollInProgress) {
                             val firstItemKey =
                                 listState.layoutInfo.visibleItemsInfo

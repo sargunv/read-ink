@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
@@ -167,6 +168,10 @@ fun Content(
             ReadingRendererPreference.WebView -> {
                 val pageEnd = remember { WebViewPageEnd() }
                 var webViewBounds by remember { mutableStateOf(Rect.Zero) }
+                // The page's and the WebView's places, to turn a tap's place across the WebView
+                // (which is at most the text's width) into its place across the page, as the page's
+                // own taps are measured.
+                val places = remember { TapPlaces() }
                 val paper = InkTheme.colors.paper
                 // Scrolling: where the paper cover over the line the page's bottom edge would cut
                 // starts, in the page's coordinates; null while scrolling or when no line is cut.
@@ -201,6 +206,7 @@ fun Content(
                         modifier
                             .fillMaxSize()
                             .onSizeChanged { viewportHeight = it.height }
+                            .onPlaced { places.page = it }
                             .drawWithContent {
                                 drawContent()
                                 val top = coverTop ?: return@drawWithContent
@@ -231,6 +237,7 @@ fun Content(
                             RYWebView(
                                 modifier = Modifier.fillMaxWidth().onPlaced {
                                     webViewBounds = Rect(it.positionInParent(), it.size.toSize())
+                                    places.webView = it
                                 },
                                 pageEnd = pageEnd,
                                 pageHeight = pageHeight,
@@ -239,7 +246,9 @@ fun Content(
                                 refererDomain = link.extractDomain(),
                                 baseUrl = link,
                                 onImageClick = onImageClick,
-                                onPageTap = onPageTap,
+                                onPageTap = onPageTap?.let { tap ->
+                                    { x -> tap(places.acrossPage(x)) }
+                                },
                             )
                             endOfArticle()
                         }
@@ -295,6 +304,20 @@ fun Content(
                 }
             }
         }
+    }
+}
+
+/** Where the reader's page and its WebView are, to place a tap on the WebView across the page. */
+private class TapPlaces {
+    var page: LayoutCoordinates? = null
+    var webView: LayoutCoordinates? = null
+
+    /** A tap [xFraction] of the way across the WebView, as a fraction of the page's width. */
+    fun acrossPage(xFraction: Float): Float {
+        val page = page?.takeIf { it.isAttached && it.size.width > 0 } ?: return xFraction
+        val webView = webView?.takeIf { it.isAttached } ?: return xFraction
+        val x = page.localPositionOf(webView, Offset(xFraction * webView.size.width, 0f)).x
+        return x / page.size.width
     }
 }
 

@@ -20,12 +20,14 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -37,6 +39,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -50,6 +53,8 @@ import dev.sargunv.ink.ErrorState
 import dev.sargunv.ink.Hairline
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.LazyListPagedState
+import dev.sargunv.ink.LocalPageTurns
+import dev.sargunv.ink.LocalPagingPolicy
 import dev.sargunv.ink.PagedState
 import dev.sargunv.ink.ScrollPagedState
 import dev.sargunv.ink.pageSwipes
@@ -64,10 +69,15 @@ import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.Text
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import me.ash.reader.R
 import me.ash.reader.domain.data.FilterState
 import me.ash.reader.infrastructure.android.TextToSpeechManager
@@ -138,6 +148,19 @@ fun ReadingPage(
 
     val chromeSummons = rememberReaderChromeSummons(readerState.articleId)
     val isChromeVisible = !hideToolbars || chromeSummons.isSummonedOver(readerState.articleId)
+    // The bars' heights, so that a page with the bars kept up ends between them.
+    var topBarHeight by remember { mutableStateOf(0.dp) }
+    var toolbarHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+
+    // Paper 4.18: a page turn, from a key, a swipe or a tap, dismisses the summoned bars with it,
+    // as on Kindle, so no line passes under them unread.
+    val pageTurns = LocalPageTurns.current
+    LaunchedEffect(pageTurns, hideToolbars) {
+        snapshotFlow { pageTurns.count }.drop(1).collect {
+            if (hideToolbars) chromeSummons.dismiss()
+        }
+    }
 
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
     // A tap on the top bar (not on its buttons) jumps back to the top of the article, as upstream.
@@ -166,7 +189,9 @@ fun ReadingPage(
             topBar = {
                 TopBar(
                     modifier =
-                        Modifier.clickable(
+                        Modifier.onSizeChanged {
+                            topBarHeight = with(density) { it.height.toDp() }
+                        }.clickable(
                             onClick = { bringToTop = true },
                             indication = null,
                             interactionSource = remember { MutableInteractionSource() },
@@ -182,6 +207,9 @@ fun ReadingPage(
             },
             toolbar = {
                 BottomBar(
+                    modifier = Modifier.onSizeChanged {
+                        toolbarHeight = with(density) { it.height.toDp() }
+                    },
                     isUnread = readingUiState.isUnread,
                     isStarred = readingUiState.isStarred,
                     isNextArticleAvailable = onNextArticle != null,
@@ -229,6 +257,17 @@ fun ReadingPage(
             // A new article or content state replaces the page at once, like a page turn, and
             // gets a fresh scroll position.
             key(readerState.articleId, readerState.content) {
+                // While it reads aloud, the volume keys set the speech's volume, as in Boox's
+                // Reader.
+                val pagingPolicy = LocalPagingPolicy.current
+                CompositionLocalProvider(
+                    LocalPagingPolicy provides
+                        if (ttsState is TextToSpeechManager.State.Reading) {
+                            pagingPolicy.copy(volumeKeys = false)
+                        } else {
+                            pagingPolicy
+                        }
+                ) {
                 with(readerState) {
                     val listState =
                         rememberSaveable(inputs = arrayOf(content), saver = LazyListState.Saver) {
@@ -244,7 +283,19 @@ fun ReadingPage(
                     val text = content.text ?: ""
                     val readingMinutes = rememberReadingMinutes(text)
                     val images = rememberArticleImages(text, link)
-                    val contentPadding = contentPadding(pagedState.isPaged)
+                    // Each page runs from under the status bar to the footer, or, turning pages
+                    // with the bars kept up, between the bars.
+                    val statusBarTop =
+                        WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                    val barsKeptUp = !hideToolbars && pagedState.isPaged
+                    val pageTop =
+                        if (barsKeptUp) maxOf(statusBarTop + PageTopInset, topBarHeight)
+                        else statusBarTop + PageTopInset
+                    val pageBottom =
+                        if (barsKeptUp) maxOf(footerTop(), toolbarHeight) else footerTop()
+                    val contentPadding =
+                        contentPadding(pagedState.isPaged, statusBarTop + PageTopMargin - pageTop)
+                    RestorePageAcrossVisits(renderer, scrollState, pagedState)
                     val endSlackPx =
                         with(LocalDensity.current) {
                             contentPadding.calculateBottomPadding().roundToPx()
@@ -308,12 +359,7 @@ fun ReadingPage(
                                 }
                     ) {
                         Content(
-                            // Each page runs from under the status bar to the footer.
-                            modifier = Modifier.padding(
-                                top = WindowInsets.statusBars.asPaddingValues()
-                                    .calculateTopPadding() + PageTopInset,
-                                bottom = footerTop(),
-                            ),
+                            modifier = Modifier.padding(top = pageTop, bottom = pageBottom),
                             content = text,
                             feedName = feedName,
                             title = title.orEmpty(),
@@ -381,6 +427,7 @@ fun ReadingPage(
                         )
                     }
                 }
+                }
             }
         }
     }
@@ -416,6 +463,11 @@ internal class ReaderChromeSummons(private val summonedFor: MutableState<String?
     fun isSummonedOver(articleId: String?): Boolean =
         articleId != null && summonedFor.value == articleId
 
+    /** Dismisses the bars if they are summoned. */
+    fun dismiss() {
+        summonedFor.value = null
+    }
+
     /**
      * A tap on the page of [articleId], [xFraction] of the way across: with the bars showing it
      * dismisses them (unless [hideToolbars] is off, which keeps them), and otherwise a tap in the
@@ -439,20 +491,60 @@ internal fun rememberReaderChromeSummons(articleId: String?): ReaderChromeSummon
 }
 
 /**
- * The article's margins inside the page, which starts [PageTopInset] under the status bar and ends
- * at the footer: the head starts at the 72 dp top margin, and, scrolling, the last line can clear
- * the toolbar. Turning pages there is no bottom margin: it would make a page of its own.
+ * The article's margins inside the page, which starts [top] above the head's place, 72 dp under
+ * the status bar (usually [PageTopInset] under it), and ends at the footer: the head starts at the
+ * 72 dp top margin, and, scrolling, the last line can clear the toolbar. Turning pages there is no
+ * bottom margin: it would make a page of its own.
  */
 @Composable
-private fun contentPadding(isPaged: Boolean): PaddingValues {
+private fun contentPadding(isPaged: Boolean, top: Dp): PaddingValues {
     val bottom =
         if (isPaged) 0.dp
         else {
             WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
                 PageBottomMargin - footerTop()
         }
-    return PaddingValues(top = PageTopMargin - PageTopInset, bottom = bottom.coerceAtLeast(0.dp))
+    return PaddingValues(top = top.coerceAtLeast(0.dp), bottom = bottom.coerceAtLeast(0.dp))
 }
+
+/**
+ * Keeps the WebView renderer's place when the reader leaves and comes back (the Aa page and back):
+ * the WebView loads its page again and is short until it has, so the column's own saved position
+ * would be cut to its top. The place is saved as the reader settles, and scrolled back to once the
+ * page is tall enough again and its lines are measured (the page count has stopped changing), or
+ * after a few seconds, as far as it goes; the column then settles on the page there. The native
+ * renderer's list keeps its own place.
+ */
+@OptIn(FlowPreview::class)
+@Composable
+private fun RestorePageAcrossVisits(
+    renderer: ReadingRendererPreference,
+    scrollState: ScrollState,
+    pagedState: PagedState,
+) {
+    if (renderer != ReadingRendererPreference.WebView) return
+    val saved = rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(scrollState) {
+        val target = saved.intValue
+        if (target > 0) {
+            withTimeoutOrNull(RestoreTimeoutMillis) {
+                snapshotFlow { scrollState.maxValue to pagedState.pageCount }
+                    .debounce(RestoreQuietMillis)
+                    .first { (max, _) -> max >= target }
+            }
+            scrollState.scrollTo(target.coerceAtMost(scrollState.maxValue))
+        }
+        snapshotFlow { if (scrollState.isScrollInProgress) null else scrollState.value }
+            .filterNotNull()
+            .collect { saved.intValue = it }
+    }
+}
+
+/** How long a reader coming back waits for its WebView's page to be tall enough to restore. */
+private const val RestoreTimeoutMillis = 5_000L
+
+/** How long the page's height and count must hold still before a returning reader restores. */
+private const val RestoreQuietMillis = 300L
 
 /**
  * What the page shows in place of the body when full text has nothing to show (Paper 4.12): an

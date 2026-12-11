@@ -497,8 +497,9 @@ text and Hide toolbars as switches.
 A full-screen window (content, not a popup), paper background. Top bar: close at
 the start; fit / actual size (`fit`), save and share at the end. The image fits
 the width, centred, caption below in Sans italic 15. Bottom bar, Kindle-style:
-previous arrow, "2 of 3" centred as a status, next arrow. Double-tap and pinch
-zoom too, redrawing only the image's rectangle.
+previous arrow, "2 of 3" centred as a status, next arrow; a swipe, or a volume
+or page key, goes to the next or previous image as it turns a page (4.18).
+Double-tap and pinch zoom too, redrawing only the image's rectangle.
 
 ### 4.15 Dark mode
 
@@ -614,6 +615,8 @@ the native one, page the same way.
   It changes in the same frame as the page.
 - A tap on a link or an image goes to it wherever it is on the page. A tap that
   only clears a text selection turns nothing. A long press still selects text.
+- A turn by any means dismisses summoned bars with it, as on Kindle. With "Hide
+  toolbars while reading" off, the bars stay and each page runs between them.
 - A reader left between two page starts (its text restyled from the Aa page)
   moves to the start of the page it is on; one left scrolled to its end shows
   the last page.
@@ -925,33 +928,55 @@ Where the `:ink` code differs from the text above, and why:
 - Pages (4.18) are `rememberPagedState` with `Modifier.paged` (a `LazyColumn`)
   or `Modifier.pagedVerticalScroll` (a `Column`), and `PageFooter`. Rows are the
   `rowBoundary` elements; in a lazy list an item with no row inside is one row.
-  To count pages a lazy list measures every item once, between two frames, by
-  scrolling itself from its top to its end and back with `dispatchRawDelta`;
-  nothing is drawn meanwhile. The article list counts only once its last page of
-  articles has loaded (until then it shows "3" alone), since measuring it all
-  would load it all.
+  To count pages a lazy list measures every item once, between two frames: it
+  jumps to its top with `scrollToItem` (which measures and places the items at
+  once; a small scroll back that keeps the same items shown would leave their
+  rows at their old places until the next frame, and record them shifted), steps
+  to its end with `dispatchRawDelta`, and jumps back; nothing is drawn
+  meanwhile. The article list counts only once its last page of articles has
+  loaded (until then it shows "3" alone), since measuring it all would load it
+  all.
 - A page draws nothing below its last whole row, so the top of the next page's
   first row never shows at its foot (the space reads as the paper under a short
-  page). A section heading or date divider never ends a page while a row follows
-  it: it starts the next page with its first row, as a book keeps a heading with
-  its text.
+  page), and takes no taps there either: the clip is a `graphicsLayer` clip,
+  which hit testing respects, inside the node that takes swipes, so a swipe that
+  starts there still turns the page. A section heading or date divider (or an
+  app's heading with `rowBoundary(keepWithNext = true)`) never ends a page while
+  a row follows it: it starts the next page with its first row, as a book keeps
+  a heading with its text.
 - The last page is drawn shifted up past the end of the list's scroll range (a
   `graphicsLayer` translation, clipped to the list), so it starts on a row
   without pulling earlier rows back. A list left between two page starts (a
   position restored from scrolling, rows changed above it) moves to the start of
-  the page it is on once it settles.
+  the page it is on once it settles. Rows added to a shifted last page (a group
+  expanded there) end the shift, so the list scrolls to the page's start and
+  composes them; rows removed from it keep the page on its first item, which the
+  list's own pull back into its range would otherwise move to the page before.
 - Swipes are taken before the list's own scrolling and its rows' clicks see
   them, once past the touch slop, so nothing scrolls or flings and a swipe that
   starts on a row does not press it. A finger held still past the long-press
   timeout is left to the row's long press. The mouse wheel turns a page per
   notch.
-- Keys are caught with `ViewCompat.addOnUnhandledKeyEventListener` on ink's
-  window, after the focused view (a text field keeps its Page Down) and before
-  the activity's volume handling, and go to the paged list attached or touched
-  last. A held key turns one page. Android eats the first Page Down or Page Up
-  after a touch to leave touch mode (`ViewRootImpl`, before any view sees it),
-  so on a keyboard the first press after a tap does nothing; the volume keys are
-  not navigation keys and always turn.
+- Keys are caught by wrapping ink's window's `Window.Callback`, before the view
+  hierarchy, and go to the paged list attached or touched last. Compose would
+  take Page Down and Page Up first: with nothing focused, the next presses after
+  a touch move focus into the page, and with focus inside a list its scrollable
+  scrolls a raw screen (and Page Up, snapped back, went two pages). A focused
+  text field keeps them (its cursor moves a page); keys it leaves, and the
+  volume keys, still reach the list through
+  `ViewCompat.addOnUnhandledKeyEventListener`, before the activity's volume
+  handling. A held key turns one page. Android eats the first Page Down or Page
+  Up after a touch to leave touch mode (`ViewRootImpl`, before any view sees
+  it), so on a keyboard the first press after a tap does nothing; the volume
+  keys are not navigation keys and always turn. The page in front decides about
+  the volume keys: one that leaves them alone leaves them to the system, not to
+  a page behind it.
+- With pages off, the keys move one screen from wherever the list is, to the
+  first row the screen cuts (back: the first row that fits whole above), not to
+  the nearest page start counted from the top, which may be pixels away.
+- The page footer pads for the keyboard too (`imeAnimationTarget`, so it jumps
+  once to where the keyboard ends up), so while searching the list's pages end
+  at the keyboard's top and no row is turned past unseen.
 - While a list is paged it takes the navigation bar's inset away from its
   content (the footer keeps clear of the bar instead), so a list's trailing
   navigation-bar spacer is not a page of its own. The footer's empty strip shows
@@ -990,6 +1015,30 @@ Where the `:ink` code differs from the text above, and why:
 - A swipe on the reader's margins (above the text, the footer) turns it too:
   `pageSwipes` on the whole reader, and the paged column inside leaves a swipe
   the reader took.
+- Any turn (a key, a swipe, a tap in an edge zone) dismisses summoned bars, as
+  on Kindle, so no line passes under them unseen. With "Automatically hide
+  toolbars" off the bars stay, and the page runs between them instead: from
+  under the top bar to the toolbar's top, the head still 72 dp under the status
+  bar where it can be.
+- The WebView renderer keeps its place across the Aa page and back: the WebView
+  loads again and is short until it has, which would cut the column's saved
+  position to its top, so the reader saves its place as it settles and scrolls
+  back once the page has its height and lines again. The native renderer's list
+  keeps its own. Switching renderers starts the article on its first page, as
+  the two lay it out differently.
+- A page turn clears a WebView text selection, so the next tap is a tap and not
+  one that only clears a selection no longer shown. The WebView reports a tap's
+  place across itself; the reader turns it into a place across the page before
+  choosing a zone, as the WebView is at most the text's width.
+- `inkLines()` groups text boxes into lines by where they start (a box starting
+  above the middle of the line before is on it) and ends each line where the
+  next begins: a text box spans its font's whole height, which at a tight line
+  height overlaps the next line, and merging by overlap made a paragraph one
+  line.
+- While it reads aloud the reader gives the volume keys back to the speech
+  (`PagingPolicy.copy(volumeKeys = false)`), as Boox's Reader does.
+- The image viewer turns between images as the reader turns pages: a swipe on an
+  image that is not zoomed in, and the volume and page keys.
 - On the Palma in HD a WebView turn draws the whole new page in its first frame,
   then Chromium posts two or three more frames as its tiles settle, with the
   same pixels; the SDM trace shows two W255 partial updates about 200 ms apart

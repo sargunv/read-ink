@@ -49,11 +49,15 @@ internal suspend fun WebView.pageLines(): List<IntRange>? {
         if (json != "null") {
             return runCatching {
                 val lines = JSONArray(json)
+                val tops = IntArray(lines.length()) {
+                    floor(lines.getJSONArray(it).getDouble(0) * density).toInt()
+                }
                 List(lines.length()) { index ->
-                    val line = lines.getJSONArray(index)
-                    val top = floor(line.getDouble(0) * density).toInt()
-                    val bottom = ceil(line.getDouble(1) * density).toInt()
-                    top until bottom
+                    val bottom = ceil(lines.getJSONArray(index).getDouble(1) * density).toInt()
+                    // The script's lines do not overlap: rounding out to whole pixels must not
+                    // make two of them overlap, or the page would take them as one.
+                    val next = tops.getOrNull(index + 1)
+                    tops[index] until (if (next != null) minOf(bottom, next) else bottom)
                 }
             }.getOrNull()
         }

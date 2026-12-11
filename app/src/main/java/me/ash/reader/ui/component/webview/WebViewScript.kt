@@ -155,35 +155,59 @@ function inkPageEnd(limit, top) {
 
 // Read Ink: the page's lines, for turning pages on whole lines (Paper 4.18): each line of text, and
 // each image, video slot and rule, as [top, bottom] in CSS px from the top of the page, in order,
-// with boxes that overlap (the words of one line, an image beside text) merged into one. Null while
-// the page's fonts are still loading, as lines move when they arrive.
+// with boxes that overlap (an image beside text) merged into one. Null while the page's fonts are
+// still loading, as lines move when they arrive.
+//
+// A text box spans its font's whole height, which at a tight line height reaches into the lines
+// above and below, so text boxes are grouped into lines by where they start: a box that starts
+// above the middle of the line before it is on that line (a word of it), and one that starts below
+// starts a line of its own. Each line then ends where the next begins.
 function inkLines() {
     if (document.fonts && document.fonts.status !== "loaded") return null;
     inkFitImages();
-    var boxes = [];
     var scroll = window.scrollY;
-    function add(r) {
-        if (r.height > 0 && r.width > 0) boxes.push([r.top + scroll, r.bottom + scroll]);
+    function box(r) {
+        return r.height > 0 && r.width > 0 ? [r.top + scroll, r.bottom + scroll] : null;
     }
+    function byTop(a, b) { return a[0] - b[0]; }
+    var texts = [];
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     var range = document.createRange();
     for (var node = walker.nextNode(); node; node = walker.nextNode()) {
         if (!node.nodeValue.trim()) continue;
         range.selectNodeContents(node);
         var rects = range.getClientRects();
-        for (var i = 0; i < rects.length; i++) add(rects[i]);
+        for (var i = 0; i < rects.length; i++) {
+            var t = box(rects[i]);
+            if (t) texts.push(t);
+        }
     }
-    document.querySelectorAll("img, svg, canvas, .ink-video, hr").forEach(function(el) {
-        add(el.getBoundingClientRect());
-    });
-    boxes.sort(function(a, b) { return a[0] - b[0]; });
-    var lines = [];
-    for (var j = 0; j < boxes.length; j++) {
-        var last = lines.length ? lines[lines.length - 1] : null;
-        if (last && boxes[j][0] < last[1]) {
-            if (boxes[j][1] > last[1]) last[1] = boxes[j][1];
+    texts.sort(byTop);
+    var textLines = [];
+    for (var j = 0; j < texts.length; j++) {
+        var line = textLines.length ? textLines[textLines.length - 1] : null;
+        if (line && texts[j][0] < (line[0] + line[1]) / 2) {
+            if (texts[j][1] > line[1]) line[1] = texts[j][1];
         } else {
-            lines.push([boxes[j][0], boxes[j][1]]);
+            textLines.push([texts[j][0], texts[j][1]]);
+        }
+    }
+    for (var k = 0; k + 1 < textLines.length; k++) {
+        if (textLines[k][1] > textLines[k + 1][0]) textLines[k][1] = textLines[k + 1][0];
+    }
+    var boxes = textLines;
+    document.querySelectorAll("img, svg, canvas, .ink-video, hr").forEach(function(el) {
+        var b = box(el.getBoundingClientRect());
+        if (b) boxes.push(b);
+    });
+    boxes.sort(byTop);
+    var lines = [];
+    for (var m = 0; m < boxes.length; m++) {
+        var last = lines.length ? lines[lines.length - 1] : null;
+        if (last && boxes[m][0] < last[1]) {
+            if (boxes[m][1] > last[1]) last[1] = boxes[m][1];
+        } else {
+            lines.push([boxes[m][0], boxes[m][1]]);
         }
     }
     return lines;

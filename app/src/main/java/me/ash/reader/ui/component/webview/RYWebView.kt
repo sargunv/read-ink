@@ -11,7 +11,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.runtime.snapshotFlow
+import dev.sargunv.ink.LocalPageTurns
 import dev.sargunv.ink.pageLines
+import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
@@ -145,6 +148,15 @@ fun RYWebView(
         // After the frame that applies a restyle in the view's update.
         withFrameNanos {}
         webView.pageLines()?.let { lines = it }
+    }
+
+    // Read Ink: a page turn takes a text selection away with the page it was on, so the next tap
+    // on the new page is a tap, not one that only clears a selection no longer shown.
+    val pageTurns = LocalPageTurns.current
+    LaunchedEffect(webView, pageTurns) {
+        snapshotFlow { pageTurns.count }.drop(1).collect {
+            webView.evaluateJavascript("window.getSelection().removeAllRanges();", null)
+        }
     }
 
     AndroidView(
