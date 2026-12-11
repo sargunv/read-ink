@@ -273,23 +273,23 @@ constructor(
         viewModelScope.launch {
             val snapshotList = articleListUseCase.itemSnapshotList
 
+            // Read Ink: the index is only a hint. The list may have changed since it was taken
+            // (the article just read drops out of Unread), so an item at that index with another
+            // id is a different article: the one asked for is found by its id instead.
             val itemByIndex =
-                listIndex?.let { snapshotList.getOrNull(it) as? ArticleFlowItem.Article }
+                listIndex
+                    ?.let { snapshotList.getOrNull(it) as? ArticleFlowItem.Article }
+                    ?.takeIf { it.articleWithFeed.article.id == articleId }
 
             val itemFromList =
-                if (itemByIndex != null && itemByIndex.articleWithFeed.article.id != articleId) {
-                    itemByIndex
-                } else {
-                    snapshotList.find { item ->
+                itemByIndex
+                    ?: snapshotList.find { item ->
                         item is ArticleFlowItem.Article &&
                             item.articleWithFeed.article.id == articleId
                     } as? ArticleFlowItem.Article
-                }
 
             val item =
-                itemByIndex?.articleWithFeed
-                    ?: (itemFromList?.articleWithFeed
-                        ?: rssService.get().findArticleById(articleId)!!)
+                itemFromList?.articleWithFeed ?: rssService.get().findArticleById(articleId)!!
 
             if (diffMapHolder.checkIfUnread(item)) {
                 diffMapHolder.updateDiff(item, isUnread = false)
