@@ -21,8 +21,10 @@ import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.SettingsRow
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingTextAlign
+import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
 import me.ash.reader.infrastructure.preference.LocalReadingTextLetterSpacing
 import me.ash.reader.infrastructure.preference.ReadingTextAlignPreference
+import me.ash.reader.infrastructure.preference.ReadingTextHorizontalPaddingPreference
 import me.ash.reader.infrastructure.preference.ReadingTextLetterSpacingPreference
 import me.ash.reader.infrastructure.preference.ReadingThemePreference
 import me.ash.reader.ui.component.base.BackIconButton
@@ -33,9 +35,9 @@ import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.component.base.einkScrollCleanup
 
 /**
- * The body text's finer settings: every alignment (the Reading view has only "Justify text") and
- * letter spacing. Text size, line spacing and "Bolder text" are on the Reading view; Paper's
- * reader keeps its 24 dp margins, so the horizontal padding has no control (it stays stored).
+ * The body text's finer settings: every alignment (the Reading view has only "Justify text"),
+ * letter spacing, and the horizontal padding (Paper's 24 dp margins by default). Text size, line
+ * spacing and "Bolder text" are on the Reading view.
  */
 @Composable
 fun ReadingTextPage(
@@ -46,9 +48,12 @@ fun ReadingTextPage(
 
     val letterSpacing = LocalReadingTextLetterSpacing.current
     val align = LocalReadingTextAlign.current
+    val horizontalPadding = LocalReadingTextHorizontalPadding.current
 
     var letterSpacingDialogVisible by remember { mutableStateOf(false) }
     var letterSpacingValue: String? by remember { mutableStateOf(letterSpacing.toString()) }
+    var horizontalPaddingDialogVisible by remember { mutableStateOf(false) }
+    var horizontalPaddingValue: Int? by remember { mutableStateOf(horizontalPadding) }
 
     val listState = rememberLazyListState()
 
@@ -83,6 +88,14 @@ fun ReadingTextPage(
                         letterSpacingDialogVisible = true
                     },
                     description = "${letterSpacing}sp",
+                )
+                SettingsRow(
+                    title = stringResource(R.string.horizontal_padding),
+                    onClick = {
+                        horizontalPaddingValue = horizontalPadding
+                        horizontalPaddingDialogVisible = true
+                    },
+                    description = "${horizontalPadding}dp",
                     showHairline = false,
                 )
             }
@@ -112,6 +125,24 @@ fun ReadingTextPage(
             )
             ReadingThemePreference.Custom.put(context, scope)
             letterSpacingDialogVisible = false
+        }
+    )
+
+    TextFieldDialog(
+        visible = horizontalPaddingDialogVisible,
+        title = stringResource(R.string.horizontal_padding),
+        value = (horizontalPaddingValue ?: "").toString(),
+        placeholder = stringResource(R.string.value),
+        onValueChange = {
+            horizontalPaddingValue = it.filter { it.isDigit() }.toIntOrNull()
+        },
+        onDismissRequest = {
+            horizontalPaddingDialogVisible = false
+        },
+        onConfirm = {
+            ReadingTextHorizontalPaddingPreference.put(context, scope, horizontalPaddingValue ?: 0)
+            ReadingThemePreference.Custom.put(context, scope)
+            horizontalPaddingDialogVisible = false
         }
     )
 }

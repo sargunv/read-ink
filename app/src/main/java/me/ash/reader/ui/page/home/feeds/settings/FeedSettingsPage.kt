@@ -12,12 +12,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.Button
 import dev.sargunv.ink.ButtonKind
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.MenuDivider
+import dev.sargunv.ink.MenuItem
 import dev.sargunv.ink.SectionHeading
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
@@ -25,11 +28,16 @@ import dev.sargunv.ink.Text
 import me.ash.reader.R
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.group.Group
+import me.ash.reader.infrastructure.preference.LocalOpenLink
+import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
 import me.ash.reader.ui.component.base.ValueMenuRow
 import me.ash.reader.ui.component.base.einkScrollCleanup
+import me.ash.reader.ui.component.menu.LongPressMenuBox
 import me.ash.reader.ui.ext.collectAsStateValue
+import me.ash.reader.ui.ext.copyLink
+import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.page.home.feeds.FeedOptionView
 import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionDialogs
 import me.ash.reader.ui.page.home.feeds.drawer.feed.FeedOptionViewModel
@@ -38,8 +46,10 @@ import me.ash.reader.ui.page.home.feeds.drawer.feed.GroupChoiceMenuItems
 /**
  * A feed's settings page (Paper's `18-feed-settings`), opened from the feed's long-press menu and
  * the article list's "Feed options…" through `Route.FeedSettings(feedId)`: its address (which opens
- * the edit address dialog), its group (a value row with a menu), the reading switches, clearing
- * its articles, and unsubscribing at the foot. Unsubscribing goes back.
+ * the edit address dialog; a long press opens a menu to open it in the browser, copy it, or reload
+ * the feed's icon, which upstream's sheet did on a tap of the address and of the icon), its group
+ * (a value row with a menu), the reading switches, clearing its articles, and unsubscribing at the
+ * foot. Unsubscribing goes back.
  */
 @Composable
 fun FeedSettingsPage(
@@ -50,6 +60,9 @@ fun FeedSettingsPage(
 ) {
     LaunchedEffect(feedId) { feedOptionViewModel.fetchFeed(feedId) }
 
+    val context = LocalContext.current
+    val openLink = LocalOpenLink.current
+    val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
     val feedOptionUiState = feedOptionViewModel.feedOptionUiState.collectAsStateValue()
     val rssService = feedOptionViewModel.rssService.get()
 
@@ -61,6 +74,9 @@ fun FeedSettingsPage(
         canUnsubscribe = rssService.deleteSubscription,
         onBack = onBack,
         onEditAddress = { feedOptionViewModel.showFeedUrlDialog() },
+        onOpenAddress = { context.openURL(it.url, openLink, openLinkSpecificBrowser) },
+        onCopyAddress = { context.copyLink(it.name, it.url) },
+        onReloadIcon = { feedOptionViewModel.reloadIcon() },
         onSelectGroup = { feedOptionViewModel.selectedGroup(it) },
         onNewGroup = { feedOptionViewModel.showNewGroupDialog() },
         onToggleFullContent = { feedOptionViewModel.changeParseFullContentPreset() },
@@ -86,6 +102,9 @@ fun FeedSettingsPageContent(
     canUnsubscribe: Boolean,
     onBack: () -> Unit = {},
     onEditAddress: () -> Unit = {},
+    onOpenAddress: (Feed) -> Unit = {},
+    onCopyAddress: (Feed) -> Unit = {},
+    onReloadIcon: () -> Unit = {},
     onSelectGroup: (groupId: String) -> Unit = {},
     onNewGroup: () -> Unit = {},
     onToggleFullContent: () -> Unit = {},
@@ -102,12 +121,42 @@ fun FeedSettingsPageContent(
     ) {
         if (feed == null) return@RYScaffold
         Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {
-            SettingsRow(
-                title = stringResource(R.string.read_ink_feeds_address),
-                description = feed.url,
-                end = if (canEditAddress) SettingsRowEnd.Chevron else SettingsRowEnd.None,
-                onClick = if (canEditAddress) onEditAddress else null,
-            )
+            LongPressMenuBox(
+                menu = { dismiss ->
+                    MenuItem(
+                        text = stringResource(R.string.open_in_browser),
+                        onClick = {
+                            dismiss()
+                            onOpenAddress(feed)
+                        },
+                    )
+                    MenuItem(
+                        text = stringResource(R.string.read_ink_reader_copy_link),
+                        onClick = {
+                            dismiss()
+                            onCopyAddress(feed)
+                        },
+                    )
+                    MenuDivider()
+                    MenuItem(
+                        text = stringResource(R.string.read_ink_feeds_reload_icon),
+                        onClick = {
+                            dismiss()
+                            onReloadIcon()
+                        },
+                    )
+                },
+            ) { selected, openMenu ->
+                SettingsRow(
+                    title = stringResource(R.string.read_ink_feeds_address),
+                    description = feed.url,
+                    end = if (canEditAddress) SettingsRowEnd.Chevron else SettingsRowEnd.None,
+                    // Where the address can't be edited, a tap opens what a long press does.
+                    onClick = if (canEditAddress) onEditAddress else openMenu,
+                    inverted = selected,
+                    onLongClick = openMenu,
+                )
+            }
             ValueMenuRow(
                 title = stringResource(R.string.read_ink_feeds_group),
                 value = groups.firstOrNull { it.id == feed.groupId }?.name.orEmpty(),

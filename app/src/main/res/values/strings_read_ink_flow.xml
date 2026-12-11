@@ -12,8 +12,9 @@
     <!-- The search field's placeholder, with the group or feed it searches in. -->
     <string name="read_ink_flow_search_in">Search %1$s</string>
 
-    <!-- The overflow menu. "Mark as read" is a label over the three items that follow it. -->
+    <!-- The overflow menu. "Mark as read" is a label over the items that follow it. -->
     <string name="read_ink_flow_older_than_a_day">Older than a day</string>
+    <string name="read_ink_flow_older_than_three_days">Older than 3 days</string>
     <string name="read_ink_flow_older_than_a_week">Older than a week</string>
     <string name="read_ink_flow_newest_first">Newest first</string>
     <string name="read_ink_flow_oldest_first">Oldest first</string>

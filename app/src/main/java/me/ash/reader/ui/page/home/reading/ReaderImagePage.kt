@@ -91,7 +91,8 @@ private const val MaxDecodeSidePx = 4096
  * under it; and, for an article with several images, a bottom bar of previous, "2 of 3" and next.
  *
  * Double-tap and pinch zoom the image within its own rectangle, so the panel redraws only that,
- * and zooming snaps rather than animates.
+ * and zooming snaps rather than animates. A single tap on the image closes the viewer, as
+ * upstream's does.
  *
  * @param imageData the image that was tapped.
  * @param images the article's images, in order, which the arrows page through; [imageData] is one
@@ -180,7 +181,9 @@ fun ReaderImageViewer(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
             ) {
-                key(index) { ViewerImage(image = image, actualSize = actualSize) }
+                key(index) {
+                    ViewerImage(image = image, actualSize = actualSize, onTap = onDismissRequest)
+                }
             }
 
             if (gallery.size > 1) {
@@ -215,7 +218,7 @@ fun ReaderImageViewer(
  * under it. Zooming stays inside the image's rectangle.
  */
 @Composable
-private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean) {
+private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap: () -> Unit) {
     val context = LocalContext.current
     val colors = InkTheme.colors
     val configuration = LocalConfiguration.current
@@ -293,6 +296,7 @@ private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean) {
                     .zoomable(
                         state = zoomableState,
                         clipToBounds = true,
+                        onClick = { onTap() },
                         onDoubleClick = SnapDoubleClickToZoom,
                     ),
             alignment = Alignment.Center,

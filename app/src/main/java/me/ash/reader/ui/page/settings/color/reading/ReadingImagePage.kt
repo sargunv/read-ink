@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -17,19 +21,22 @@ import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
+import me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding
 import me.ash.reader.infrastructure.preference.LocalReadingImageMaximize
+import me.ash.reader.infrastructure.preference.ReadingImageHorizontalPaddingPreference
 import me.ash.reader.infrastructure.preference.LocalReadingRenderer
 import me.ash.reader.infrastructure.preference.ReadingRendererPreference
 import me.ash.reader.infrastructure.preference.ReadingThemePreference
 import me.ash.reader.infrastructure.preference.not
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
+import me.ash.reader.ui.component.base.TextFieldDialog
 import me.ash.reader.ui.component.base.einkScrollCleanup
 
 /**
- * How the reader sizes article images. Paper sets images square-cornered within the reader's
- * margins, so upstream's rounded corners and horizontal padding have no controls (they stay
- * stored); "Maximize" applies only to the native component renderer and says so when unavailable.
+ * How the reader sizes article images: their horizontal padding, and "Maximize", which applies
+ * only to the native component renderer and says so when unavailable. Paper sets images
+ * square-cornered (2.4), so upstream's rounded corners have no control (they stay stored).
  */
 @Composable
 fun ReadingImagePage(
@@ -39,6 +46,9 @@ fun ReadingImagePage(
     val scope = rememberCoroutineScope()
 
     val maximize = LocalReadingImageMaximize.current
+    val horizontalPadding = LocalReadingImageHorizontalPadding.current
+    var horizontalPaddingDialogVisible by remember { mutableStateOf(false) }
+    var horizontalPaddingValue: Int? by remember { mutableStateOf(horizontalPadding) }
     val renderer = LocalReadingRenderer.current
 
     val listState = rememberLazyListState()
@@ -55,6 +65,14 @@ fun ReadingImagePage(
                 .padding(top = 8.dp)
         ) {
             item {
+                SettingsRow(
+                    title = stringResource(R.string.horizontal_padding),
+                    onClick = {
+                        horizontalPaddingValue = horizontalPadding
+                        horizontalPaddingDialogVisible = true
+                    },
+                    description = "${horizontalPadding}dp",
+                )
                 SettingsRow(
                     title = stringResource(R.string.maximize),
                     onClick = {
@@ -73,4 +91,22 @@ fun ReadingImagePage(
             }
         }
     }
+
+    TextFieldDialog(
+        visible = horizontalPaddingDialogVisible,
+        title = stringResource(R.string.horizontal_padding),
+        value = (horizontalPaddingValue ?: "").toString(),
+        placeholder = stringResource(R.string.value),
+        onValueChange = {
+            horizontalPaddingValue = it.filter { it.isDigit() }.toIntOrNull()
+        },
+        onDismissRequest = {
+            horizontalPaddingDialogVisible = false
+        },
+        onConfirm = {
+            ReadingImageHorizontalPaddingPreference.put(context, scope, horizontalPaddingValue ?: 0)
+            ReadingThemePreference.Custom.put(context, scope)
+            horizontalPaddingDialogVisible = false
+        }
+    )
 }

@@ -555,6 +555,10 @@ internal fun FlowOverflowMenu(
                 onClick = choose { onMarkAsRead(MarkAsReadConditions.OneDay) },
             )
             MenuItem(
+                text = stringResource(R.string.read_ink_flow_older_than_three_days),
+                onClick = choose { onMarkAsRead(MarkAsReadConditions.ThreeDays) },
+            )
+            MenuItem(
                 text = stringResource(R.string.read_ink_flow_older_than_a_week),
                 onClick = choose { onMarkAsRead(MarkAsReadConditions.SevenDays) },
             )

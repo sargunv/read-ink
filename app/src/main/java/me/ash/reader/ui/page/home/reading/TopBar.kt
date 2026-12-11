@@ -1,9 +1,5 @@
 package me.ash.reader.ui.page.home.reading
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,8 +25,8 @@ import me.ash.reader.infrastructure.preference.LocalOpenLink
 import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalSharedContent
 import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.ui.ext.copyLink
 import me.ash.reader.ui.ext.openURL
-import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.page.adaptive.NavigationAction
 import dev.sargunv.ink.TopBar as InkTopBar
 
@@ -42,6 +38,9 @@ import dev.sargunv.ink.TopBar as InkTopBar
  *
  * In two panes the navigation icon shows or hides the article list instead of going back
  * ([NavigationAction]).
+ *
+ * The reading page makes a tap elsewhere on the bar jump to the top of the article, through
+ * [modifier], as upstream's bar does.
  *
  * @param destination the name of where back goes: the group or feed, or the filter ("All unread").
  * @param onPreviousArticle opens the article before this one in the list, or null when there is
@@ -150,14 +149,5 @@ fun TopBar(
                 )
             }
         }
-    }
-}
-
-/** Copies [link] to the clipboard, saying so where the system does not (before Android 13). */
-private fun Context.copyLink(title: String?, link: String) {
-    val clipboard = getSystemService(ClipboardManager::class.java) ?: return
-    clipboard.setPrimaryClip(ClipData.newPlainText(title ?: link, link))
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-        showToast(getString(R.string.read_ink_reader_link_copied))
     }
 }

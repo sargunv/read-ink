@@ -4,6 +4,8 @@ import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -70,8 +72,9 @@ import me.ash.reader.ui.page.settings.accounts.AccountViewModel
  * The feeds home (Paper's `06-feeds`): a table of contents under the masthead and the Unread /
  * Starred / All tabs. "All unread" opens every article; then each group, with a chevron that folds
  * it, its name that opens it, and its feeds indented beneath. A long-press on a feed or a group
- * opens its action menu. The masthead opens the account menu, and the bar holds sync, subscribe
- * and settings.
+ * opens its action menu, which also expands or collapses every group. The masthead opens the
+ * account menu, the bar holds sync, subscribe and settings, and a tap elsewhere on the bar jumps to
+ * the top of the contents.
  */
 @Composable
 fun FeedsPage(
@@ -107,6 +110,7 @@ fun FeedsPage(
 
     val listState =
         if (groupWithFeedList.isNotEmpty()) feedsUiState.listState else rememberLazyListState()
+    val isExpanded: (Group) -> Boolean = { groupsVisible[it.id] ?: groupListExpand.value }
 
     val owner = LocalLifecycleOwner.current
 
@@ -154,7 +158,7 @@ fun FeedsPage(
         filter = filterState.filter,
         importantCount = feedsUiState.importantCount,
         groupWithFeedList = groupWithFeedList,
-        isExpanded = { groupsVisible[it.id] ?: groupListExpand.value },
+        isExpanded = isExpanded,
         listState = listState,
         showSubscribe = subscribeViewModel.rssService.get().addSubscription,
         topBarTonalElevation = topBarTonalElevation.value.dp,
@@ -163,6 +167,11 @@ fun FeedsPage(
         filterBarTonalElevation = filterBarTonalElevation.value.dp,
         isAccountMenuOpen = accountTabVisible,
         onMastheadClick = { accountTabVisible = true },
+        onTopBarClick = {
+            scope.launch {
+                if (listState.firstVisibleItemIndex != 0) listState.scrollToItem(0)
+            }
+        },
         // The sync glyph stays the same while a sync runs, so nothing blinks; the status line says
         // it is running, and another tap does nothing.
         onSync = { if (!isSyncing) doSync() },
@@ -209,6 +218,10 @@ fun FeedsPage(
                 groupOptionViewModel = groupOptionViewModel,
                 dismiss = dismiss,
                 onOpenSettings = { navigateToGroupSettings(group.id) },
+                anyGroupExpanded = groupWithFeedList.any { isExpanded(it.group) },
+                onSetAllExpanded = { expanded ->
+                    groupWithFeedList.forEach { groupsVisible[it.group.id] = expanded }
+                },
             )
         },
         feedMenu = { feed, dismiss ->
@@ -248,6 +261,7 @@ fun FeedsPageContent(
     filterBarTonalElevation: Dp = 0.dp,
     isAccountMenuOpen: Boolean = false,
     onMastheadClick: () -> Unit = {},
+    onTopBarClick: () -> Unit = {},
     onSync: () -> Unit = {},
     onSubscribe: () -> Unit = {},
     onSettings: () -> Unit = {},
@@ -267,6 +281,13 @@ fun FeedsPageContent(
         topBarTonalElevation = topBarTonalElevation,
         topBar = {
             TopBar(
+                // Tapping the bar jumps to the top of the contents, as upstream's bar does.
+                modifier =
+                    Modifier.clickable(
+                        onClick = onTopBarClick,
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                    ),
                 title = {
                     TopBarMasthead(
                         text = masthead,

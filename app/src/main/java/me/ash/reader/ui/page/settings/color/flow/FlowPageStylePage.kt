@@ -18,6 +18,7 @@ import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.FlowArticleListDescPreference
+import me.ash.reader.infrastructure.preference.LocalFlowArticleListDateStickyHeader
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListDesc
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListFeedIcon
 import me.ash.reader.infrastructure.preference.LocalFlowArticleListFeedName
@@ -37,10 +38,10 @@ import me.ash.reader.ui.page.settings.color.feeds.feedsListSettings
  * Article list: what each article row shows and the order of unread articles, then the feeds
  * list's settings (folded in from the feeds page style, which Paper reduces to two switches).
  *
- * Paper has no tonal surfaces, filter bar styles, pull to load, greyed-out read articles (weight
- * alone marks unread) or sticky date headers (dividers always scroll between days), so those
- * settings have no controls; their preferences stay stored. Summaries are two lines at most, so
- * the summary length is a switch: a stored "long" counts as on.
+ * Paper has no tonal surfaces, filter bar styles, pull to load or greyed-out read articles (weight
+ * alone marks unread, Paper 4.1), so those settings have no controls; their preferences stay
+ * stored. Summaries are two lines at most, so the summary length is a switch: a stored "long"
+ * counts as on.
  */
 @Composable
 fun FlowPageStylePage(
@@ -52,6 +53,7 @@ fun FlowPageStylePage(
     val articleListImage = LocalFlowArticleListImage.current
     val articleListDesc = LocalFlowArticleListDesc.current
     val articleListTime = LocalFlowArticleListTime.current
+    val articleListDateStickyHeader = LocalFlowArticleListDateStickyHeader.current
     val sortUnreadArticles = LocalSortUnreadArticles.current
 
     val scope = rememberCoroutineScope()
@@ -103,6 +105,11 @@ fun FlowPageStylePage(
                     title = stringResource(R.string.read_ink_settings_dates),
                     onClick = { (!articleListTime).put(context, scope) },
                     end = SettingsRowEnd.Switch(articleListTime.value),
+                )
+                SettingsRow(
+                    title = stringResource(R.string.article_date_sticky_header),
+                    onClick = { (!articleListDateStickyHeader).put(context, scope) },
+                    end = SettingsRowEnd.Switch(articleListDateStickyHeader.value),
                 )
                 ChoiceMenuRow(
                     title = stringResource(R.string.read_ink_settings_unread_order),

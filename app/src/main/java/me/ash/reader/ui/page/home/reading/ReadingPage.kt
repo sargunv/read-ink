@@ -2,7 +2,9 @@ package me.ash.reader.ui.page.home.reading
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -116,6 +119,8 @@ fun ReadingPage(
     val isChromeVisible = !hideToolbars || isChromeSummoned
 
     var showFullScreenImageViewer by remember { mutableStateOf(false) }
+    // A tap on the top bar (not on its buttons) jumps back to the top of the article, as upstream.
+    var bringToTop by remember { mutableStateOf(false) }
     var currentImageData by remember { mutableStateOf(ImageData()) }
     var currentImages by remember { mutableStateOf(emptyList<ImageData>()) }
 
@@ -143,6 +148,12 @@ fun ReadingPage(
             visible = isChromeVisible,
             topBar = {
                 TopBar(
+                    modifier =
+                        Modifier.clickable(
+                            onClick = { bringToTop = true },
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() },
+                        ),
                     title = readerState.title,
                     link = readerState.link,
                     destination = destination,
@@ -216,6 +227,20 @@ fun ReadingPage(
                     val progress by
                         rememberReadingProgress(renderer, listState, scrollState, endSlackPx)
                     val currentOnPageTap by rememberUpdatedState(onPageTap)
+
+                    LaunchedEffect(bringToTop) {
+                        if (bringToTop) {
+                            // At once rather than animated: e-ink draws the top in one update.
+                            if (scrollState.value != 0) {
+                                scrollState.scrollTo(0)
+                            } else if (listState.firstVisibleItemIndex != 0 ||
+                                listState.firstVisibleItemScrollOffset != 0
+                            ) {
+                                listState.scrollToItem(0)
+                            }
+                            bringToTop = false
+                        }
+                    }
 
                     Box(
                         modifier =

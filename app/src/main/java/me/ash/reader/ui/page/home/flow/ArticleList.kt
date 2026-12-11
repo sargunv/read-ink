@@ -1,6 +1,10 @@
 package me.ash.reader.ui.page.home.flow
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import dev.sargunv.ink.InkTheme
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
@@ -13,9 +17,13 @@ import me.ash.reader.domain.model.article.ArticleWithFeed
  * drawn above a date divider, and the last article gets one only when [isLastHairlineShown]
  * (something follows the list).
  *
- * Date dividers scroll with the list (Paper has no sticky header), so [isShowStickyHeader] is
- * ignored; [articleListTonalElevation] too, as e-ink has no tonal surfaces. Each row reads the
- * feed icon preference itself, so dividers ignore [isShowFeedIcon].
+ * With [isShowStickyHeader] (upstream's "Sticky publication date header", off by default), each
+ * date divider stays at the top of the list, on paper, until the next day's pushes it off. As
+ * upstream warns, that needs every loaded item peeked to place the headers. Otherwise dividers
+ * scroll with the list. [articleListTonalElevation] is ignored, as e-ink has no tonal surfaces,
+ * and each row reads the feed icon preference itself, so dividers ignore [isShowFeedIcon].
+ *
+ * Either way there is one list item per paging item, so list and paging indices stay equal.
  *
  * @param selectedArticleId the article open beside the list in a two-pane layout, whose row stays
  *   inverted; null for none.
@@ -25,7 +33,7 @@ fun LazyListScope.ArticleList(
     pagingItems: LazyPagingItems<ArticleFlowItem>,
     diffMap: Map<String, Diff>,
     isShowFeedIcon: Boolean,
-    @Suppress("UNUSED_PARAMETER") isShowStickyHeader: Boolean,
+    isShowStickyHeader: Boolean,
     articleListTonalElevation: Int,
     selectedArticleId: String? = null,
     isLastHairlineShown: Boolean = false,
@@ -38,12 +46,8 @@ fun LazyListScope.ArticleList(
     onShare: ((ArticleWithFeed) -> Unit)? = null,
     onOpenInBrowser: ((ArticleWithFeed) -> Unit)? = null,
 ) {
-    items(
-        count = pagingItems.itemCount,
-        key = pagingItems.itemKey(::key),
-        contentType = pagingItems.itemContentType(::contentType),
-    ) { index ->
-        when (val item = pagingItems[index]) {
+    val itemContent: @Composable (index: Int, item: ArticleFlowItem?) -> Unit = { index, item ->
+        when (item) {
             is ArticleFlowItem.Article -> {
                 val article = item.articleWithFeed.article
                 val isLast = index == pagingItems.itemCount - 1
@@ -73,10 +77,44 @@ fun LazyListScope.ArticleList(
                     isShowFeedIcon = isShowFeedIcon,
                     articleListTonalElevation = articleListTonalElevation,
                     isFirst = !item.showSpacer,
+                    // A pinned divider covers the rows that scroll under it.
+                    modifier =
+                        if (isShowStickyHeader) Modifier.background(InkTheme.colors.paper)
+                        else Modifier,
                 )
             }
 
             else -> {}
+        }
+    }
+
+    if (!isShowStickyHeader) {
+        items(
+            count = pagingItems.itemCount,
+            key = pagingItems.itemKey(::key),
+            contentType = pagingItems.itemContentType(::contentType),
+        ) { index ->
+            itemContent(index, pagingItems[index])
+        }
+    } else {
+        // https://issuetracker.google.com/issues/193785330: sticky headers with paging-compose
+        // have to peek every item to find where the headers go. Getting the item in its content
+        // (rather than peeking) still asks the pager to load the next page.
+        for (index in 0 until pagingItems.itemCount) {
+            when (val item = pagingItems.peek(index)) {
+                is ArticleFlowItem.Date ->
+                    stickyHeader(key = key(item), contentType = contentType(item)) {
+                        itemContent(index, pagingItems[index])
+                    }
+
+                is ArticleFlowItem.Article ->
+                    item(key = key(item), contentType = contentType(item)) {
+                        itemContent(index, pagingItems[index])
+                    }
+
+                // Not loaded yet: a placeholder, so indices still match the pager's.
+                null -> item(contentType = contentType(null)) { itemContent(index, pagingItems[index]) }
+            }
         }
     }
 }
@@ -88,12 +126,14 @@ private fun key(item: ArticleFlowItem): String {
     }
 }
 
-private fun contentType(item: ArticleFlowItem): Int {
+private fun contentType(item: ArticleFlowItem?): Int {
     return when (item) {
         is ArticleFlowItem.Article -> CONTENT_TYPE_ARTICLE
         is ArticleFlowItem.Date -> CONTENT_TYPE_DATE_HEADER
+        null -> CONTENT_TYPE_PLACEHOLDER
     }
 }
 
 const val CONTENT_TYPE_ARTICLE = 1
 const val CONTENT_TYPE_DATE_HEADER = 2
+private const val CONTENT_TYPE_PLACEHOLDER = 4

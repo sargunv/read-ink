@@ -40,7 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The feeds home and its popups and pages, from their stateless parts with the mockups' data.
  * Compare with `design/paper2/png/`: 06-feeds, 15-feeds-dark, 14-feed-actions, 10-dialog-subscribe
- * and 18-feed-settings.
+ * and 18-feed-settings. The group's menu and the address's menu have no mockup.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -61,6 +61,15 @@ class FeedsHomeScreenshotTest {
         rule.capturePalmaScreen(
             "app-feeds-home-feed-actions",
             beforeCapture = { onNodeWithText("The Verge").performTouchInput { longClick() } },
+        ) {
+            FeedsHome(withMenus = true)
+        }
+
+    @Test
+    fun groupActions() =
+        rule.capturePalmaScreen(
+            "app-feeds-home-group-actions",
+            beforeCapture = { onNodeWithText("Technology").performTouchInput { longClick() } },
         ) {
             FeedsHome(withMenus = true)
         }
@@ -150,6 +159,23 @@ class FeedsHomeScreenshotTest {
                 canUnsubscribe = true,
             )
         }
+
+    @Test
+    fun feedAddressActions() =
+        rule.capturePalmaScreen(
+            "app-feed-settings-address-actions",
+            beforeCapture = { onNodeWithText("Address").performTouchInput { longClick() } },
+        ) {
+            FeedSettingsPageContent(
+                feed =
+                    feed("verge", "The Verge", 24, "tech")
+                        .copy(url = "theverge.com/rss/index.xml", isNotification = true),
+                groups = Groups.map { it.group },
+                canEditAddress = true,
+                canMove = true,
+                canUnsubscribe = true,
+            )
+        }
 }
 
 @Composable
@@ -202,6 +228,20 @@ private fun FeedsHome(status: String? = "Synced 10:40", withMenus: Boolean = fal
                         MenuDivider()
                         MenuItem("Feed settings", onClick = dismiss)
                     }
+                }
+            } else {
+                null
+            },
+        groupMenu =
+            if (withMenus) {
+                { _, dismiss ->
+                    MenuItem("Rename…", onClick = dismiss)
+                    MenuItem("Clear articles…", onClick = dismiss)
+                    MenuItem("Delete…", onClick = dismiss)
+                    MenuDivider()
+                    MenuItem("Collapse all", onClick = dismiss)
+                    MenuDivider()
+                    MenuItem("Group settings", onClick = dismiss)
                 }
             } else {
                 null

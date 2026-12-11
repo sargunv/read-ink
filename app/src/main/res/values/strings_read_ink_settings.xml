@@ -72,8 +72,8 @@
     <string name="read_ink_settings_renderer_webview_desc">Shows articles as a web page. Needed for bold characters.</string>
     <string name="read_ink_settings_renderer_native_desc">Draws articles with the app\'s own text. Needed to maximize images.</string>
     <string name="read_ink_settings_bold_characters_webview_only">Only with the WebView renderer</string>
-    <string name="read_ink_settings_reading_text_desc">Alignment and letter spacing</string>
-    <string name="read_ink_settings_reading_images_desc">Image size</string>
+    <string name="read_ink_settings_reading_text_desc">Alignment, letter spacing and horizontal padding</string>
+    <string name="read_ink_settings_reading_images_desc">Horizontal padding and image size</string>
     <string name="read_ink_settings_maximize_native_only">Only with the native component renderer</string>
     <string name="read_ink_settings_not_available_yet">Not available yet</string>
 

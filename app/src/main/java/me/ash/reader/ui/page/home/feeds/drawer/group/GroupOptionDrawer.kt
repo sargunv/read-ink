@@ -15,9 +15,13 @@ import me.ash.reader.ui.ext.getDefaultGroupId
 import me.ash.reader.ui.ext.showToast
 
 /**
- * A group's long-press menu: Rename…, Clear articles…, Delete…, then Group settings, where the
- * switches for all of its feeds are. Items the account's service does not support are left out,
- * and the default group cannot be deleted. This replaces upstream's group options sheet.
+ * A group's long-press menu: Rename…, Clear articles…, Delete…; then "Collapse all" (or "Expand
+ * all" when every group is folded), upstream's fold toggle above the group list; then Group
+ * settings, where the switches for all of its feeds are. Items the account's service does not
+ * support are left out, and the default group cannot be deleted. This replaces upstream's group
+ * options sheet.
+ *
+ * [onSetAllExpanded] is null where the groups cannot be folded, which leaves the fold item out.
  *
  * Call it in a [me.ash.reader.ui.component.menu.LongPressMenuBox] whose row selected [group] in
  * [groupOptionViewModel] ([GroupOptionViewModel.selectGroup]); show [GroupOptionDialogs] on the page
@@ -29,6 +33,8 @@ fun ColumnScope.GroupOptionMenu(
     groupOptionViewModel: GroupOptionViewModel,
     dismiss: () -> Unit,
     onOpenSettings: () -> Unit,
+    anyGroupExpanded: Boolean = false,
+    onSetAllExpanded: ((expanded: Boolean) -> Unit)? = null,
 ) {
     val rssService = groupOptionViewModel.rssService.get()
     if (rssService.updateSubscription) {
@@ -53,6 +59,17 @@ fun ColumnScope.GroupOptionMenu(
             onClick = {
                 dismiss()
                 groupOptionViewModel.showDeleteDialog()
+            },
+        )
+    }
+    if (onSetAllExpanded != null) {
+        MenuDivider()
+        MenuItem(
+            text =
+                stringResource(if (anyGroupExpanded) R.string.unfold_less else R.string.unfold_more),
+            onClick = {
+                dismiss()
+                onSetAllExpanded(!anyGroupExpanded)
             },
         )
     }

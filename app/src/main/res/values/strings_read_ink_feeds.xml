@@ -56,6 +56,8 @@
 
     <!-- Feed and group settings pages. -->
     <string name="read_ink_feeds_address">Address</string>
+    <!-- In the long-press menu of a feed's address: fetch the site's icon again. -->
+    <string name="read_ink_feeds_reload_icon">Reload icon</string>
     <string name="read_ink_feeds_group">Group</string>
     <string name="read_ink_feeds_full_article_text">Full article text</string>
     <string name="read_ink_feeds_full_article_text_desc">Fetch whole pages for summary-only feeds</string>
