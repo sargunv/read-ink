@@ -10,6 +10,7 @@
     <!-- "Aa" in the reader bar, set as type; it opens the reading view settings. -->
     <string name="ink_reader_aa">Aa</string>
     <string name="ink_reader_reading_view">Reading view</string>
+    <string name="ink_reader_previous_article">Previous article</string>
     <string name="ink_reader_copy_link">Copy link</string>
     <string name="ink_reader_link_copied">Link copied</string>
     <string name="ink_reader_hide_list">Hide list</string>
@@ -26,6 +27,13 @@
     <string name="ink_reader_stop_progress">Stop · %1$d%%</string>
     <string name="ink_reader_next">Next</string>
     <string name="ink_reader_tts_failed">Text to speech couldn\'t start</string>
+
+    <!-- Full text, when it could not be fetched or held no text. -->
+    <string name="ink_reader_full_text_failed">Couldn\'t load the full text</string>
+    <string name="ink_reader_full_text_failed_desc">Check the connection and try again, or read the summary.</string>
+    <string name="ink_reader_try_again">Try again</string>
+    <string name="ink_reader_full_text_empty">Read Ink couldn\'t find the article text on this page.</string>
+    <string name="ink_reader_show_summary">Show summary</string>
 
     <!-- The article's byline: "Mara Lindqvist · Dec 10 · 9 min read". -->
     <string name="ink_reader_byline_separator">" · "</string>

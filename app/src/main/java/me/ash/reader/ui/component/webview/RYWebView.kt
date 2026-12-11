@@ -1,6 +1,7 @@
 package me.ash.reader.ui.component.webview
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,6 +38,8 @@ import me.ash.reader.ui.ext.openURL
  * @param baseUrl the article's address, against which its relative links and images resolve.
  * @param onPageTap called with where a tap landed, as a fraction of the page's width, when it did
  *   not land on a link, an image or a video.
+ * @param pageEnd asks the page where its lines end, so the reader can end its page on a whole line.
+ * @param onPageDrawn called once each loaded page has drawn.
  */
 @Suppress("DEPRECATION")
 @Composable
@@ -47,6 +50,8 @@ fun RYWebView(
     baseUrl: String? = null,
     onImageClick: ((imgUrl: String, altText: String) -> Unit)? = null,
     onPageTap: ((xFraction: Float) -> Unit)? = null,
+    pageEnd: WebViewPageEnd? = null,
+    onPageDrawn: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val openLink = LocalOpenLink.current
@@ -60,6 +65,7 @@ fun RYWebView(
     }
     val currentOnImageClick by rememberUpdatedState(onImageClick)
     val currentOnPageTap by rememberUpdatedState(onPageTap)
+    val currentOnPageDrawn by rememberUpdatedState(onPageDrawn)
 
     val webView =
         remember(refererDomain) {
@@ -70,12 +76,19 @@ fun RYWebView(
                         context = context,
                         refererDomain = refererDomain,
                         onOpenLink = { url -> currentOnOpenLink(url) },
+                        onPageVisible = { currentOnPageDrawn() },
                     ),
                 onImageClick = { url, alt -> currentOnImageClick?.invoke(url, alt) },
                 onPageTap = { x -> currentOnPageTap?.invoke(x) },
             )
         }
     val loaded = remember(webView) { LoadedPage() }
+    if (pageEnd != null) {
+        DisposableEffect(webView, pageEnd) {
+            pageEnd.webView = webView
+            onDispose { if (pageEnd.webView === webView) pageEnd.webView = null }
+        }
+    }
 
     AndroidView(
         modifier = modifier,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
@@ -35,12 +36,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.sargunv.ink.EmptyState
+import dev.sargunv.ink.ErrorState
 import dev.sargunv.ink.Hairline
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.ReaderChrome
 import dev.sargunv.ink.ReaderChromeDefaults
 import dev.sargunv.ink.ReaderFooter
+import dev.sargunv.ink.ReaderFooterDefaults
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.Text
@@ -55,7 +60,6 @@ import me.ash.reader.infrastructure.android.TextToSpeechManager
 import me.ash.reader.infrastructure.preference.LocalReadingAutoHideToolbar
 import me.ash.reader.infrastructure.preference.LocalReadingRenderer
 import me.ash.reader.infrastructure.preference.ReadingRendererPreference
-import me.ash.reader.ui.component.base.EinkFullRefreshEveryEffect
 import me.ash.reader.ui.component.reader.LocalTextContentWidth
 import me.ash.reader.ui.component.reader.articleImages
 import me.ash.reader.ui.ext.collectAsStateValue
@@ -84,7 +88,10 @@ private val EndOfArticleSpacing = 24.dp
  *
  * The article ends with a "Next in Technology" block instead of a pull to switch articles. The app
  * never asks the panel for a full refresh here, except the user's own "Refresh screen" and the
- * opt-in "Full refresh every N screens", which counts each article.
+ * opt-in "Full refresh every N screens", which counts each article once it has drawn
+ * ([onArticleDrawn]).
+ *
+ * @param onArticleDrawn called with an article's id once its body has drawn.
  */
 @Composable
 fun ReadingPage(
@@ -94,6 +101,7 @@ fun ReadingPage(
     onLoadArticle: (String, Int) -> Unit,
     onNavAction: (NavigationAction) -> Unit,
     onNavigateToStylePage: () -> Unit,
+    onArticleDrawn: (articleId: String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val readingUiState = viewModel.readingUiState.collectAsStateValue()
@@ -116,9 +124,10 @@ fun ReadingPage(
     val nextTitle = nextArticle?.title
     val onNextArticle: (() -> Unit)? =
         nextArticle?.let { next -> { onLoadArticle(next.articleId, next.index) } }
-
-    // The opt-in "Full refresh every N screens" counts each article the reader shows.
-    EinkFullRefreshEveryEffect(readerState.articleId)
+    val onPreviousArticle: (() -> Unit)? =
+        readerState.previousArticle?.let { previous ->
+            { onLoadArticle(previous.articleId, previous.index) }
+        }
 
     val onPageTap: (Float) -> Unit = { xFraction ->
         when {
@@ -140,6 +149,7 @@ fun ReadingPage(
                     navigationAction = navigationAction,
                     onNavButtonClick = onNavAction,
                     onNavigateToStylePage = onNavigateToStylePage,
+                    onPreviousArticle = onPreviousArticle,
                 )
             },
             toolbar = {
@@ -200,7 +210,11 @@ fun ReadingPage(
                     val text = content.text ?: ""
                     val readingMinutes = rememberReadingMinutes(text)
                     val images = rememberArticleImages(text, link)
-                    val progress by rememberReadingProgress(renderer, listState, scrollState)
+                    val pageEndInset = footerTop()
+                    val endSlackPx =
+                        with(LocalDensity.current) { pagePadding().calculateBottomPadding().roundToPx() }
+                    val progress by
+                        rememberReadingProgress(renderer, listState, scrollState, endSlackPx)
                     val currentOnPageTap by rememberUpdatedState(onPageTap)
 
                     Box(
@@ -244,6 +258,13 @@ fun ReadingPage(
                                 showFullScreenImageViewer = true
                             },
                             onPageTap = onPageTap,
+                            onBodyDrawn = { articleId?.let(onArticleDrawn) },
+                            pageEndInset = pageEndInset,
+                            bodyState = bodyState(
+                                content = content,
+                                onRetry = viewModel::renderFullContent,
+                                onShowSummary = viewModel::renderDescriptionContent,
+                            ),
                             endOfArticle = {
                                 InkTheme(type = interfaceType) {
                                     EndOfArticle(
@@ -253,6 +274,15 @@ fun ReadingPage(
                                     )
                                 }
                             },
+                        )
+                        // The status bar is transparent: keep the page's text from scrolling under
+                        // its clock and icons. It never changes, so it adds no panel updates.
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .windowInsetsTopHeight(WindowInsets.statusBars)
+                                .background(InkTheme.colors.paper)
                         )
                         ReaderFooter(
                             modifier = Modifier.align(Alignment.BottomCenter),
@@ -293,6 +323,60 @@ private fun pagePadding(): PaddingValues {
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     return PaddingValues(top = top + PageTopMargin, bottom = bottom + PageBottomMargin)
 }
+
+/**
+ * What the page shows in place of the body when full text has nothing to show (Paper 4.12): an
+ * error with "Try again" when it could not be fetched, or a note with "Show summary" when the page
+ * held no article text. Null when there is a body to show.
+ */
+@Composable
+private fun bodyState(
+    content: ReaderState.ContentState,
+    onRetry: () -> Unit,
+    onShowSummary: () -> Unit,
+): (@Composable () -> Unit)? {
+    val isBlankFullText =
+        content is ReaderState.FullContent &&
+            remember(content) {
+                val document = Jsoup.parse(content.content)
+                document.text().isBlank() && document.select("img, video, iframe").isEmpty()
+            }
+    val interfaceType = InkTheme.type
+    return when {
+        content is ReaderState.Error -> {
+            {
+                InkTheme(type = interfaceType) {
+                    ErrorState(
+                        summary = stringResource(R.string.ink_reader_full_text_failed),
+                        explanation = stringResource(R.string.ink_reader_full_text_failed_desc),
+                        actionLabel = stringResource(R.string.ink_reader_try_again),
+                        onAction = onRetry,
+                    )
+                }
+            }
+        }
+
+        isBlankFullText -> {
+            {
+                InkTheme(type = interfaceType) {
+                    EmptyState(
+                        message = stringResource(R.string.ink_reader_full_text_empty),
+                        actionLabel = stringResource(R.string.ink_reader_show_summary),
+                        onAction = onShowSummary,
+                    )
+                }
+            }
+        }
+
+        else -> null
+    }
+}
+
+/** How far above the bottom of the page the footer's top is: where the page's text must end. */
+@Composable
+private fun footerTop(): Dp =
+    ReaderFooterDefaults.Height +
+        ReaderFooterDefaults.windowInsets.asPaddingValues().calculateBottomPadding()
 
 /**
  * The name of where the reader's back arrow goes: the group or feed the articles come from, or the
@@ -410,19 +494,22 @@ private fun rememberArticleImages(html: String, baseUrl: String?): List<ReaderIm
 /**
  * How far into the article the page is, in percent, counting what has passed the bottom of the
  * page. It changes only once the page has settled after a scroll, so the footer is redrawn at most
- * once per scroll; null until the page is laid out.
+ * once per scroll; null until the page is laid out. It is 100 once no more than [endSlackPx] (the
+ * page's empty bottom margin) is left below the page, including when the article fits on it.
  */
 @Composable
 private fun rememberReadingProgress(
     renderer: ReadingRendererPreference,
     listState: LazyListState,
     scrollState: ScrollState,
+    endSlackPx: Int,
 ): State<Int?> =
-    produceState<Int?>(null, renderer, listState, scrollState) {
+    produceState<Int?>(null, renderer, listState, scrollState, endSlackPx) {
         snapshotFlow {
                 when (renderer) {
                     ReadingRendererPreference.WebView ->
-                        if (scrollState.isScrollInProgress) null else scrollState.progressPercent()
+                        if (scrollState.isScrollInProgress) null
+                        else scrollState.progressPercent(endSlackPx)
                     ReadingRendererPreference.NativeComponent ->
                         if (listState.isScrollInProgress) null else listState.progressPercent()
                 }
@@ -438,6 +525,8 @@ private fun LazyListState.progressPercent(): Int? {
     val last = info.visibleItemsInfo.lastOrNull() ?: return null
     if (total == 0) return null
     if (!canScrollForward) return 100
+    val end = info.viewportEndOffset - info.afterContentPadding
+    if (last.index == total - 1 && last.offset + last.size <= end) return 100
     val shown =
         ((info.viewportEndOffset - info.afterContentPadding - last.offset).toFloat() /
                 last.size.coerceAtLeast(1))
@@ -445,9 +534,9 @@ private fun LazyListState.progressPercent(): Int? {
     return ((last.index + shown) / total * 100).toInt().coerceIn(0, 99)
 }
 
-private fun ScrollState.progressPercent(): Int? {
+private fun ScrollState.progressPercent(endSlackPx: Int): Int? {
     if (viewportSize == 0) return null
-    if (!canScrollForward) return 100
+    if (maxValue - value <= endSlackPx) return 100
     val total = maxValue + viewportSize
     return ((value + viewportSize).toFloat() / total * 100).toInt().coerceIn(0, 99)
 }

@@ -15,6 +15,28 @@ import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.toSize
+import dev.sargunv.ink.InkTheme
+import kotlinx.coroutines.flow.collectLatest
+import me.ash.reader.ui.component.webview.WebViewPageEnd
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +71,14 @@ private val HeadSpacing = 24.dp
  * @param onPageTap called with where a tap on the WebView renderer's page landed, as a fraction of
  *   its width, when it did not land on a link or an image. Taps on the native renderer reach the
  *   page's own tap handler.
+ * @param onBodyDrawn called once the body (or [bodyState]) has drawn: for the WebView renderer,
+ *   once its page has loaded and drawn.
+ * @param bodyState drawn in place of the body when it has nothing to show (full text that failed or
+ *   held no text), or null to draw the body.
+ * @param pageEndInset how far above the bottom of the page the text must end: the top of the
+ *   footer. Once a scroll settles, the WebView renderer covers the line the footer would cut with
+ *   paper, so the page ends on a whole line (Paper 4.13), in one update. The native renderer does
+ *   not yet do this.
  */
 @Composable
 fun Content(
@@ -66,9 +96,13 @@ fun Content(
     readingMinutes: Int? = null,
     onImageClick: ((imgUrl: String, altText: String) -> Unit)? = null,
     onPageTap: ((xFraction: Float) -> Unit)? = null,
+    pageEndInset: Dp = 0.dp,
+    bodyState: (@Composable () -> Unit)? = null,
+    onBodyDrawn: () -> Unit = {},
     endOfArticle: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val currentOnBodyDrawn by rememberUpdatedState(onBodyDrawn)
     val renderer = LocalReadingRenderer.current
 
     val textContentWidth = LocalTextContentWidth.current
@@ -92,13 +126,65 @@ fun Content(
             }
         }
 
+    // The WebView says when its page has drawn; anything else has drawn a frame after composing.
+    val drawsWebView =
+        renderer == ReadingRendererPreference.WebView && !isLoading && bodyState == null
+    LaunchedEffect(content, isLoading, drawsWebView) {
+        if (!isLoading && !drawsWebView) {
+            withFrameNanos {}
+            currentOnBodyDrawn()
+        }
+    }
+
     ReadingTheme {
         when (renderer) {
             ReadingRendererPreference.WebView -> {
+                val pageEnd = remember { WebViewPageEnd() }
+                var webViewBounds by remember { mutableStateOf(Rect.Zero) }
+                var viewportHeight by remember { mutableIntStateOf(0) }
+                val pageEndInsetPx = with(LocalDensity.current) { pageEndInset.toPx() }
+                val paper = InkTheme.colors.paper
+                // Where the paper cover over the line the footer would cut starts, in the page's
+                // coordinates; null while scrolling or when no line is cut.
+                var coverTop by remember { mutableStateOf<Float?>(null) }
+                LaunchedEffect(pageEnd, pageEndInsetPx, isLoading) {
+                    if (pageEndInsetPx <= 0f || isLoading) return@LaunchedEffect
+                    snapshotFlow {
+                        if (scrollState.isScrollInProgress) null
+                        else Triple(scrollState.value, webViewBounds, viewportHeight)
+                    }.collectLatest { settled ->
+                        if (settled == null) {
+                            coverTop = null
+                            return@collectLatest
+                        }
+                        val (scroll, bounds, height) = settled
+                        val footerTop = height - pageEndInsetPx
+                        val webViewTop = bounds.top - scroll
+                        val limit = footerTop - webViewTop
+                        coverTop =
+                            if (bounds.height <= 0f || limit <= 0f || limit >= bounds.height) {
+                                null
+                            } else {
+                                pageEnd.pageEnd(limit)
+                                    ?.let { webViewTop + it }
+                                    ?.takeIf { it < footerTop }
+                            }
+                    }
+                }
                 Column(
                     modifier =
                         modifier
                             .fillMaxSize()
+                            .onSizeChanged { viewportHeight = it.height }
+                            .drawWithContent {
+                                drawContent()
+                                val top = coverTop ?: return@drawWithContent
+                                drawRect(
+                                    color = paper,
+                                    topLeft = Offset(0f, top),
+                                    size = Size(size.width, size.height - pageEndInsetPx - top),
+                                )
+                            }
                             .einkScrollCleanup(scrollState)
                             .verticalScroll(scrollState),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -108,9 +194,15 @@ fun Content(
                         headline()
                         if (isLoading) {
                             Loading()
+                        } else if (bodyState != null) {
+                            bodyState()
                         } else {
                             RYWebView(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().onPlaced {
+                                    webViewBounds = Rect(it.positionInParent(), it.size.toSize())
+                                },
+                                pageEnd = pageEnd,
+                                onPageDrawn = { currentOnBodyDrawn() },
                                 content = content,
                                 refererDomain = link.extractDomain(),
                                 baseUrl = link,
@@ -138,6 +230,8 @@ fun Content(
 
                         if (isLoading) {
                             item { Loading() }
+                        } else if (bodyState != null) {
+                            item { bodyState() }
                         } else {
                             Reader(
                                 context = context,

@@ -85,5 +85,37 @@ document.addEventListener("click", function(event) {
     var width = Math.max(1, window.innerWidth);
     window.${JavaScriptInterface.NAME}.onPageTap(event.clientX / width);
 });
+
+// Read Ink: where the page should end so that it ends on a whole line above the reader's footer
+// (Paper 4.13), in CSS px from the top of the page, given the footer's top [limit]: the bottom of
+// the last line of text (or image) that ends above the limit, plus a little room for descenders,
+// but never into a line the limit cuts. The limit itself when it cuts nothing; -1 while the
+// page's fonts are still loading, as lines move when they arrive.
+function inkPageEnd(limit) {
+    if (document.fonts && document.fonts.status !== "loaded") return -1;
+    var last = 0;
+    var cutTop = Infinity;
+    function consider(r) {
+        if (r.height <= 0 || r.width <= 0) return;
+        if (r.bottom <= limit) {
+            if (r.bottom > last) last = r.bottom;
+        } else if (r.top < limit && r.top < cutTop) {
+            cutTop = r.top;
+        }
+    }
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    var range = document.createRange();
+    for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.nodeValue.trim()) continue;
+        range.selectNodeContents(node);
+        var rects = range.getClientRects();
+        for (var i = 0; i < rects.length; i++) consider(rects[i]);
+    }
+    document.querySelectorAll("img, .ink-video, hr").forEach(function(el) {
+        consider(el.getBoundingClientRect());
+    });
+    if (cutTop === Infinity) return limit;
+    return Math.min(last + 4, cutTop);
+}
 """
 }

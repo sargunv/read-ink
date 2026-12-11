@@ -21,6 +21,7 @@ class WebViewClient(
     private val context: Context,
     private val refererDomain: String?,
     private val onOpenLink: (url: String) -> Unit,
+    private val onPageVisible: () -> Unit = {},
 ) : WebViewClient() {
 
     /**
@@ -77,6 +78,12 @@ class WebViewClient(
             }
         }
         return super.shouldInterceptRequest(view, request)
+    }
+
+    /** Read Ink: the loaded page has drawn, for the opt-in "Full refresh every N screens". */
+    override fun onPageCommitVisible(view: WebView?, url: String?) {
+        super.onPageCommitVisible(view, url)
+        onPageVisible()
     }
 
     override fun onPageFinished(view: WebView?, url: String?) {

@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -26,21 +25,27 @@ import dev.sargunv.ink.Text
 import dev.sargunv.ink.TopBarLabel
 import dev.sargunv.ink.icons.InkIcons
 import me.ash.reader.R
+import me.ash.reader.infrastructure.preference.LocalOpenLink
+import me.ash.reader.infrastructure.preference.LocalOpenLinkSpecificBrowser
 import me.ash.reader.infrastructure.preference.LocalSharedContent
 import me.ash.reader.ui.component.base.FeedbackIconButton
+import me.ash.reader.ui.ext.openURL
 import me.ash.reader.ui.ext.showToast
 import me.ash.reader.ui.page.adaptive.NavigationAction
 import dev.sargunv.ink.TopBar as InkTopBar
 
 /**
  * The reader's top bar, as Paper draws it when summoned (4.2): back plus the name of where it goes
- * ("← Technology"), then "Aa" (the reading view settings), share, and more (open in browser, copy
- * link, refresh screen).
+ * ("← Technology"), then "Aa" (the reading view settings), share, and more (previous article, open
+ * in browser, copy link, and on a Boox panel refresh screen). Paper has no pull to switch
+ * articles: the next article follows the body, and the previous one is in this menu.
  *
  * In two panes the navigation icon shows or hides the article list instead of going back
  * ([NavigationAction]).
  *
  * @param destination the name of where back goes: the group or feed, or the filter ("All unread").
+ * @param onPreviousArticle opens the article before this one in the list, or null when there is
+ *   none.
  */
 @Composable
 fun TopBar(
@@ -51,10 +56,12 @@ fun TopBar(
     modifier: Modifier = Modifier,
     onNavButtonClick: (NavigationAction) -> Unit = {},
     onNavigateToStylePage: () -> Unit,
+    onPreviousArticle: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val sharedContent = LocalSharedContent.current
-    val uriHandler = LocalUriHandler.current
+    val openLink = LocalOpenLink.current
+    val openLinkSpecificBrowser = LocalOpenLinkSpecificBrowser.current
     val display = LocalInkDisplay.current
     var showMenu by remember { mutableStateOf(false) }
 
@@ -108,12 +115,21 @@ fun TopBar(
             onDismissRequest = { showMenu = false },
             anchor = MenuAnchor.BelowTabsAtEnd,
         ) {
+            if (onPreviousArticle != null) {
+                MenuItem(
+                    text = stringResource(R.string.ink_reader_previous_article),
+                    onClick = {
+                        showMenu = false
+                        onPreviousArticle()
+                    },
+                )
+            }
             MenuItem(
                 text = stringResource(R.string.open_in_browser),
                 enabled = !link.isNullOrBlank(),
                 onClick = {
                     showMenu = false
-                    link?.let { uriHandler.openUri(it) }
+                    link?.let { context.openURL(it, openLink, openLinkSpecificBrowser) }
                 },
             )
             MenuItem(
@@ -124,13 +140,15 @@ fun TopBar(
                     link?.let { context.copyLink(title, it) }
                 },
             )
-            MenuItem(
-                text = stringResource(R.string.ink_refresh_screen),
-                onClick = {
-                    showMenu = false
-                    display.requestFullRefresh()
-                },
-            )
+            if (display.isEink) {
+                MenuItem(
+                    text = stringResource(R.string.ink_refresh_screen),
+                    onClick = {
+                        showMenu = false
+                        display.requestFullRefresh()
+                    },
+                )
+            }
         }
     }
 }
