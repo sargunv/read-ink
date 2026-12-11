@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rometools.rome.feed.synd.SyndFeed
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
 import java.io.InputStream
+import java.net.URI
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -25,6 +27,7 @@ import me.ash.reader.infrastructure.android.AndroidStringsHelper
 import me.ash.reader.infrastructure.di.ApplicationScope
 import me.ash.reader.infrastructure.rss.RssHelper
 import me.ash.reader.ui.ext.formatUrl
+import timber.log.Timber
 
 @HiltViewModel
 class SubscribeViewModel
@@ -170,7 +173,9 @@ constructor(
                                 )
                         }
                         .onFailure {
-                            _subscribeState.value = currentState.copy(errorMessage = it.message)
+                            Timber.w(it, "Find feed failed for $feedLink")
+                            _subscribeState.value =
+                                currentState.copy(errorMessage = findFeedError(feedLink, it))
                         }
                 }
 
@@ -220,13 +225,27 @@ constructor(
             .invokeOnCompletion { searchFeed() }
     }
 
+    /**
+     * Read Ink: a short, plain sentence for why Find feed failed (Paper 4.10), rather than the
+     * exception's message; the exception itself goes to the log.
+     */
+    private fun findFeedError(feedLink: String, th: Throwable): String =
+        if (th is IOException) {
+            val host = runCatching { URI(feedLink).host }.getOrNull() ?: feedLink
+            androidStringsHelper.getString(R.string.ink_feeds_unreachable, host)
+        } else {
+            androidStringsHelper.getString(R.string.ink_feeds_no_feed_found)
+        }
+
     fun showDrawer() {
+        _subscribeUiState.update { it.copy(newGroupDialogVisible = false, newGroupContent = "") }
         _subscribeState.value =
             SubscribeState.Idle(importFromOpmlEnabled = rssService.get().importSubscription)
     }
 
     fun hideDrawer() {
         cancelSearch()
+        _subscribeUiState.update { it.copy(newGroupDialogVisible = false, newGroupContent = "") }
         _subscribeState.value = SubscribeState.Hidden
     }
 

@@ -50,6 +50,9 @@
     <string name="ink_feeds_import_opml_link">Import an OPML file</string>
     <string name="ink_feeds_find_feed">Find feed</string>
     <string name="ink_feeds_finding">Finding…</string>
+    <!-- Find feed failed: the site could not be reached ("Couldn't reach hnrss.org"). -->
+    <string name="ink_feeds_unreachable">Couldn\'t reach %1$s</string>
+    <string name="ink_feeds_no_feed_found">No feed found here</string>
 
     <!-- Feed and group settings pages. -->
     <string name="ink_feeds_address">Address</string>

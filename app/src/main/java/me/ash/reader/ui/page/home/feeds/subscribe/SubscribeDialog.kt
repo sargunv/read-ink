@@ -3,6 +3,7 @@ package me.ash.reader.ui.page.home.feeds.subscribe
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -51,10 +53,14 @@ import me.ash.reader.ui.page.home.feeds.drawer.feed.GroupChoiceMenuItems
  * 1. A field for a site or feed address, its help line, a link to import an OPML file instead, and
  *    "Cancel" and "Find feed". While searching, the button keeps its place as a disabled
  *    "Finding…".
- * 2. The feed found: its name, its group (a value row with a menu, which ends in "New group…"),
- *    and the reading switches, then "Cancel" and "Subscribe".
+ * 2. The feed found: its name and its group (a value row with a menu, which ends in "New
+ *    group…"), then "Cancel" and "Subscribe". Its reading switches (full text, open in browser,
+ *    notifications) are on the feed's settings page, as Paper puts per-feed switches (3.4).
  * 3. From "New group…": a field for the group's name, then "Cancel" (back to step 2) and "Create
- *    group".
+ *    group". Back does the same.
+ *
+ * The box never resizes between steps (Paper 7): its content is as tall as the tallest step from
+ * the start, so a step change redraws only the box.
  */
 @Composable
 fun SubscribeDialog(
@@ -108,9 +114,6 @@ fun SubscribeDialog(
                 subscribeViewModel.inputNewGroup(it)
                 subscribeViewModel.addNewGroup()
             },
-            onToggleFullContent = { subscribeViewModel.toggleParseFullContentPreset() },
-            onToggleBrowser = { subscribeViewModel.toggleOpenInBrowserPreset() },
-            onToggleNotification = { subscribeViewModel.toggleAllowNotificationPreset() },
             onSubscribe = { name ->
                 focusManager.clearFocus()
                 if (name.isNotBlank()) {
@@ -139,9 +142,6 @@ fun SubscribeDialogBox(
     onNewGroup: () -> Unit = {},
     onCancelNewGroup: () -> Unit = {},
     onCreateGroup: (name: String) -> Unit = {},
-    onToggleFullContent: () -> Unit = {},
-    onToggleBrowser: () -> Unit = {},
-    onToggleNotification: () -> Unit = {},
     onSubscribe: (name: String) -> Unit = {},
 ) {
     val configure = state as? SubscribeState.Configure
@@ -154,7 +154,8 @@ fun SubscribeDialogBox(
     val canSearch = state is SubscribeState.Idle && state.linkState.text.isNotBlank()
 
     Dialog(
-        onDismissRequest = onDismissRequest,
+        // Back from the new group step goes back to the feed found.
+        onDismissRequest = if (creatingGroup) onCancelNewGroup else onDismissRequest,
         dismissOnClickOutside = false,
         title = {
             Text(
@@ -198,55 +199,96 @@ fun SubscribeDialogBox(
             }
         },
     ) {
-        when {
-            creatingGroup -> {
-                RYTextField2(
-                    state = newGroupState,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = stringResource(R.string.ink_feeds_group_name),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    onKeyboardAction = KeyboardActionHandler {
-                        if (newGroupState.text.isNotBlank()) {
-                            onCreateGroup(newGroupState.text.toString())
-                        }
-                    },
-                )
-            }
+        StepContent(reserve = { TallestStep() }) {
+            when {
+                creatingGroup -> {
+                    RYTextField2(
+                        state = newGroupState,
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = stringResource(R.string.ink_feeds_group_name),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        onKeyboardAction = KeyboardActionHandler {
+                            if (newGroupState.text.isNotBlank()) {
+                                onCreateGroup(newGroupState.text.toString())
+                            }
+                        },
+                    )
+                }
 
-            configure != null -> {
-                ConfigureStep(
-                    state = configure,
-                    nameState = nameState,
-                    onSelectGroup = onSelectGroup,
-                    onNewGroup = onNewGroup,
-                    onToggleFullContent = onToggleFullContent,
-                    onToggleBrowser = onToggleBrowser,
-                    onToggleNotification = onToggleNotification,
-                )
-            }
+                configure != null -> {
+                    ConfigureStep(
+                        state = configure,
+                        nameState = nameState,
+                        onSelectGroup = onSelectGroup,
+                        onNewGroup = onNewGroup,
+                    )
+                }
 
-            state is SubscribeState.Input -> {
-                RYTextField2(
-                    state = state.linkState,
-                    modifier = Modifier.fillMaxWidth(),
-                    readOnly = state is SubscribeState.Fetching,
-                    placeholder = stringResource(R.string.ink_feeds_subscribe_placeholder),
-                    help = stringResource(R.string.ink_feeds_subscribe_help),
-                    errorMessage = (state as? SubscribeState.Idle)?.errorMessage.orEmpty(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Uri,
-                        imeAction = ImeAction.Search,
-                    ),
-                    onKeyboardAction = KeyboardActionHandler { if (canSearch) onSearch() },
-                )
-                if (showImportOpml) {
-                    Spacer(modifier = Modifier.height(DialogDefaults.LinkSpacing))
-                    ImportOpmlLink(onClick = onImportOpml)
+                state is SubscribeState.Input -> {
+                    RYTextField2(
+                        state = state.linkState,
+                        modifier = Modifier.fillMaxWidth(),
+                        readOnly = state is SubscribeState.Fetching,
+                        placeholder = stringResource(R.string.ink_feeds_subscribe_placeholder),
+                        help = stringResource(R.string.ink_feeds_subscribe_help),
+                        errorMessage = (state as? SubscribeState.Idle)?.errorMessage.orEmpty(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Search,
+                        ),
+                        onKeyboardAction = KeyboardActionHandler { if (canSearch) onSearch() },
+                    )
+                    if (showImportOpml) {
+                        Spacer(modifier = Modifier.height(DialogDefaults.LinkSpacing))
+                        ImportOpmlLink(onClick = onImportOpml)
+                    }
                 }
             }
         }
     }
 }
+
+/**
+ * Lays out [content] at least as tall as [reserve], which is measured but never drawn, so a dialog
+ * whose steps change keeps one size.
+ */
+@Composable
+private fun StepContent(
+    reserve: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shownContent = @Composable { Column(content = content) }
+    Layout(contents = listOf(reserve, shownContent)) { (reserved, shown), constraints ->
+        val loose = constraints.copy(minHeight = 0)
+        val reservedHeight = reserved.maxOfOrNull { it.measure(loose).height } ?: 0
+        val placeables = shown.map { it.measure(loose) }
+        val width = placeables.maxOfOrNull { it.width } ?: constraints.minWidth
+        val height = maxOf(reservedHeight, placeables.maxOfOrNull { it.height } ?: 0)
+            .coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(width, height) { placeables.forEach { it.place(0, 0) } }
+    }
+}
+
+/**
+ * The tallest step, the feed found, with stand-in text: what [StepContent] reserves. The address
+ * step with a two-line error is shorter.
+ */
+@Composable
+private fun TallestStep() {
+    Column {
+        RYTextField2(
+            state = remember { TextFieldState("Feed") },
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.name),
+            autoFocus = false,
+        )
+        Spacer(modifier = Modifier.height(ConfigureRowSpacing))
+        DialogRow(title = stringResource(R.string.ink_feeds_group), onClick = {}, end = DialogRowEnd.Value("Group"))
+    }
+}
+
+/** The space between the feed's name and its group. */
+private val ConfigureRowSpacing = 12.dp
 
 @Composable
 private fun ImportOpmlLink(onClick: () -> Unit) {
@@ -272,9 +314,6 @@ private fun ColumnScope.ConfigureStep(
     nameState: TextFieldState,
     onSelectGroup: (groupId: String) -> Unit,
     onNewGroup: () -> Unit,
-    onToggleFullContent: () -> Unit,
-    onToggleBrowser: () -> Unit,
-    onToggleNotification: () -> Unit,
 ) {
     RYTextField2(
         state = nameState,
@@ -283,7 +322,7 @@ private fun ColumnScope.ConfigureStep(
         autoFocus = false,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
     )
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(ConfigureRowSpacing))
     DialogValueRow(
         title = stringResource(R.string.ink_feeds_group),
         value = state.groups.firstOrNull { it.id == state.selectedGroupId }?.name.orEmpty(),
@@ -301,21 +340,6 @@ private fun ColumnScope.ConfigureStep(
             },
         )
     }
-    DialogSwitchRow(
-        title = stringResource(R.string.ink_feeds_full_article_text),
-        checked = state.fullContent,
-        onToggle = onToggleFullContent,
-    )
-    DialogSwitchRow(
-        title = stringResource(R.string.open_in_browser),
-        checked = state.browser,
-        onToggle = onToggleBrowser,
-    )
-    DialogSwitchRow(
-        title = stringResource(R.string.notifications),
-        checked = state.notification,
-        onToggle = onToggleNotification,
-    )
 }
 
 /**
@@ -345,9 +369,4 @@ private fun DialogValueRow(
     }
 }
 
-/** A switch row inside a dialog: the option's name and a switch; the whole row toggles. */
-@Composable
-private fun DialogSwitchRow(title: String, checked: Boolean, onToggle: () -> Unit) {
-    DialogRow(title = title, onClick = onToggle, end = DialogRowEnd.Switch(checked))
-}
 

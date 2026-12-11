@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -383,13 +384,19 @@ private fun FieldColumn(
     }
     field()
     if (error != null) {
-      Row(
-        Modifier.padding(top = TextFieldDefaults.HelpGap),
-        verticalAlignment = Alignment.CenterVertically,
-      ) {
-        Icon(InkIcons.Alert, contentDescription = null, size = InkTheme.size.iconInline)
+      val errorStyle = type.meta.copy(fontWeight = FontWeight.SemiBold)
+      val glyph = InkTheme.size.iconInline
+      // The glyph sits on the first line, centred in its line box, however many lines follow.
+      val glyphTop = with(LocalDensity.current) { (errorStyle.lineHeight.toDp() - glyph) / 2 }
+      Row(Modifier.padding(top = TextFieldDefaults.HelpGap)) {
+        Icon(
+          InkIcons.Alert,
+          contentDescription = null,
+          modifier = Modifier.padding(top = glyphTop.coerceAtLeast(0.dp)),
+          size = glyph,
+        )
         Spacer(Modifier.width(TextFieldDefaults.ErrorGlyphGap))
-        Text(error, style = type.meta.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
+        Text(error, style = errorStyle, color = colors.ink)
       }
     } else if (help != null) {
       Text(
