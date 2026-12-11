@@ -215,7 +215,8 @@ fun ReaderImageViewer(
 
 /**
  * One image of the viewer, fit to the width (or to the height, for a tall one) with its caption
- * under it. Zooming stays inside the image's rectangle.
+ * under it. Double-tap and pinch zoom stay inside the image's rectangle; at [actualSize] the image
+ * takes the whole space between the bars, to be panned there.
  */
 @Composable
 private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap: () -> Unit) {
@@ -265,8 +266,11 @@ private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap
         }
     }
     LaunchedEffect(actualSize, intrinsic, boxSize) {
-        if (actualSize && intrinsic.isSpecified && boxSize.width > 0) {
-            val factor = (intrinsic.width / boxSize.width).coerceIn(1f, MaxZoomFactor)
+        if (actualSize && intrinsic.isSpecified && boxSize.width > 0 && boxSize.height > 0) {
+            // One image pixel to one screen pixel: the inverse of the scale that fits it.
+            val fitScale =
+                minOf(boxSize.width / intrinsic.width, boxSize.height / intrinsic.height)
+            val factor = (1f / fitScale).coerceIn(1f, MaxZoomFactor)
             zoomableState.zoomTo(
                 zoomFactor = factor,
                 centroid = Offset(boxSize.width / 2f, boxSize.height / 2f),
@@ -279,9 +283,8 @@ private fun ColumnScope.ViewerImage(image: ImageData, actualSize: Boolean, onTap
 
     Box(
         modifier =
-            Modifier.weight(1f, fill = false)
-                .fillMaxWidth()
-                .aspectRatio(aspectRatio)
+            (if (actualSize) Modifier.weight(1f).fillMaxWidth()
+            else Modifier.weight(1f, fill = false).fillMaxWidth().aspectRatio(aspectRatio))
                 .onSizeChanged { boxSize = it }
                 .then(
                     if (painter.state is AsyncImagePainter.State.Success) Modifier
