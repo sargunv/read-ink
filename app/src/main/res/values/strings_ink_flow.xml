@@ -51,5 +51,9 @@
     <string name="ink_flow_empty_all_in">No articles in %1$s.</string>
     <string name="ink_flow_empty_all">No articles yet.</string>
     <string name="ink_flow_empty_search">Nothing matches “%1$s”.</string>
+    <!-- A search on the Unread or Starred tab names that tab, since the field covers the tabs. -->
+    <string name="ink_flow_empty_search_unread">No unread article matches “%1$s”.</string>
+    <string name="ink_flow_empty_search_starred">Nothing starred matches “%1$s”.</string>
+    <string name="ink_flow_search_all_articles">Search all articles</string>
     <string name="ink_flow_show_all_articles">Show all articles</string>
 </resources>

@@ -605,8 +605,13 @@ private fun FlowEmptyState(filterState: FilterState, onShowAll: () -> Unit) {
     val name = filterState.group?.name ?: filterState.feed?.name
     val search = filterState.searchContent
     val filter = filterState.filter
+    // The search field covers the tabs, so a search that a tab narrows says which tab.
     val message =
         when {
+            !search.isNullOrBlank() && filter.isUnread() ->
+                stringResource(R.string.ink_flow_empty_search_unread, search)
+            !search.isNullOrBlank() && filter.isStarred() ->
+                stringResource(R.string.ink_flow_empty_search_starred, search)
             !search.isNullOrBlank() -> stringResource(R.string.ink_flow_empty_search, search)
             filter.isUnread() && name != null ->
                 stringResource(R.string.ink_flow_empty_unread_in, name)
@@ -617,10 +622,13 @@ private fun FlowEmptyState(filterState: FilterState, onShowAll: () -> Unit) {
             name != null -> stringResource(R.string.ink_flow_empty_all_in, name)
             else -> stringResource(R.string.ink_flow_empty_all)
         }
-    val offersAll = search.isNullOrBlank() && !filter.isAll()
     EmptyState(
         message = message,
-        actionLabel = if (offersAll) stringResource(R.string.ink_flow_show_all_articles) else null,
+        actionLabel = when {
+            filter.isAll() -> null
+            search.isNullOrBlank() -> stringResource(R.string.ink_flow_show_all_articles)
+            else -> stringResource(R.string.ink_flow_search_all_articles)
+        },
         onAction = onShowAll,
     )
 }
