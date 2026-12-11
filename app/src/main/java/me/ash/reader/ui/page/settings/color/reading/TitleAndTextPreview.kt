@@ -29,23 +29,23 @@ import me.ash.reader.infrastructure.preference.LocalReadingTextLineHeight
 import me.ash.reader.infrastructure.preference.ReadingTextFontSizePreference
 import me.ash.reader.ui.theme.ReadingTheme
 
-/** The most lines of the reader's default 18/28 body the specimen paragraph's box holds. */
+/** The most lines of the reader's body at its default size the specimen paragraph's box holds. */
 private const val SpecimenBodyMaxLines = 3
 
-/** The reader's default body size and line height, which the specimen's box is measured in. */
+/** The reader's default body size, which the specimen's box is measured in. */
 private val DefaultBodySize = ReadingTextFontSizePreference.default.sp
-private val DefaultBodyLineHeight = 28.sp
 
 /**
  * The reading view's specimen (Paper `13-settings-reading`): a source line, a headline and a
  * paragraph set as the reader sets articles, in the chosen face, size, line spacing, alignment,
  * hyphenation and "Bold", with a hairline under it. It redraws in place as a setting
- * changes, and keeps its height: the paragraph shows as many whole lines as fit in a fixed box, so
- * a step of the text size slider redraws only the specimen and the slider, not the page below.
- * The box is as tall as the paragraph set in the chosen face at the reader's default size and
- * line spacing (at most [SpecimenBodyMaxLines] lines), so the size and line spacing sliders never
- * change it, and at a small system font scale, where the short sample needs fewer lines, it leaves
- * no empty band. Choosing another face or "Bold" may change it by a line.
+ * changes, and keeps its height while the text size changes: the paragraph shows as many whole
+ * lines as fit in a box, so a step of the text size slider redraws only the specimen and the
+ * slider, not the page below. The box is as tall as the paragraph set in the chosen face and line
+ * spacing at the reader's default size (at most [SpecimenBodyMaxLines] lines), so at that size
+ * the paragraph fills it exactly, with no cut-off line and no empty band, whatever the face, the
+ * line spacing or the system font scale. Choosing another face, line spacing or "Bold" may change
+ * its height.
  */
 @Composable
 fun TitleAndTextPreview(modifier: Modifier = Modifier) {
@@ -80,9 +80,10 @@ fun TitleAndTextPreview(modifier: Modifier = Modifier) {
                 textAlign = align.toTextAlign(),
                 hyphens = if (hyphenation) Hyphens.Auto else Hyphens.None,
             )
+            val defaultBodyLineHeight = (DefaultBodySize.value * (28f / 18f) * lineHeight).sp
             val defaultBody = bodyStyle.copy(
                 fontSize = DefaultBodySize,
-                lineHeight = DefaultBodyLineHeight,
+                lineHeight = defaultBodyLineHeight,
             )
             BoxWithConstraints {
                 val width = constraints.maxWidth
@@ -95,7 +96,7 @@ fun TitleAndTextPreview(modifier: Modifier = Modifier) {
                 }
                 // In whole pixels, as ink's Text sets each line: 3 lines of 23.8 dp are 3 lines of
                 // 45 px on a Palma, not 133.9 px, which would leave room for only 2.
-                val boxPx = density.linePx(DefaultBodyLineHeight) * boxLines
+                val boxPx = density.linePx(defaultBodyLineHeight) * boxLines
                 Box(modifier = Modifier.height(with(density) { boxPx.toDp() })) {
                     Text(
                         text = desc,

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -17,6 +18,7 @@ import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
+import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
 import me.ash.reader.infrastructure.preference.not
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
@@ -48,9 +50,12 @@ fun BoldCharactersPage(
         ) {
             item {
                 Specimen {
-                    RYWebView(
-                        content = stringResource(R.string.bold_characters_preview),
-                    )
+                    // The specimen already sets the text on the gutter: no reading margin inside.
+                    CompositionLocalProvider(LocalReadingTextHorizontalPadding provides 0) {
+                        RYWebView(
+                            content = stringResource(R.string.bold_characters_preview),
+                        )
+                    }
                 }
             }
 
