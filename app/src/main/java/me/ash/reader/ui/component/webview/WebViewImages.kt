@@ -7,6 +7,7 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.io.SequenceInputStream
 
 /**
  * Read Ink: keeps the WebView reader from playing animated images. An animated GIF, WebP or PNG
@@ -36,8 +37,14 @@ object WebViewImages {
         input.reset()
         if (!isAnimated(head)) return WebResourceResponse(contentType, null, input)
         val bytes = input.readUpTo(MAX_DECODE_BYTES)
+        // If it can't be decoded, serve it whole: what was read, then the rest of the stream.
         val frame = firstFramePng(bytes)
-            ?: return WebResourceResponse(contentType, null, ByteArrayInputStream(bytes))
+            ?: return WebResourceResponse(
+                contentType,
+                null,
+                SequenceInputStream(ByteArrayInputStream(bytes), input),
+            )
+        input.close()
         return WebResourceResponse("image/png", null, ByteArrayInputStream(frame))
     }
 
