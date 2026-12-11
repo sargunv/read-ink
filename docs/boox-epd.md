@@ -388,8 +388,10 @@ The policy ink follows, grounded in the traces above:
   new popup's rectangle after its first frame.
 
 The E-ink display settings page says which mode the app is in (from
-`InkDisplay.refreshMode()`), recommends HD, and opens E-ink Center
-(`InkDisplay.openRefreshSettings()`).
+`InkDisplay.refreshMode()`) and recommends HD. Where a way to open E-ink Center
+is confirmed (`InkDisplay.canOpenRefreshSettings`), it offers an "Open E-ink
+Center" row that calls `InkDisplay.openRefreshSettings()`; no intent is
+confirmed yet, so for now the row is plain text that says where the setting is.
 
 App code never calls `EpdController` directly.
 

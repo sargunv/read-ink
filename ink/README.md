@@ -120,7 +120,11 @@ and back on shortly after the last one closes, as Onyx's own dialogs do.
   nearest row boundary (`rowBoundary`), so the top border never cuts a row's
   text. Change what a dialog shows for a second step; never stack dialogs.
 - **Toasts** sit 16 dp above the bottom, take no focus and block nothing, and
-  stay at least 5 s (longer when accessibility services ask).
+  stay at least 5 s (longer when accessibility services ask). A bar fixed to the
+  bottom of the screen applies `Modifier.toastClearance()` (`Toolbar` and
+  `BottomBar` do it themselves), and toasts then sit 16 dp above it instead. A
+  toast shows over the window in front: while a `FullScreenWindow` is open, the
+  activity's toasts are drawn over it, clear of its bar.
 
 `LocalPopupPolicy` can turn on `flashOnShow`, an experiment for Boox's Speed
 mode: one full refresh limited to a new popup's rectangle once it has drawn.
@@ -153,17 +157,23 @@ val display = LocalInkDisplay.current
 // A user-invoked "Refresh screen" action. Never for navigation or content changes.
 TextAction(onClick = { display.requestFullRefresh() }) { Text("Refresh screen") }
 
-// An E-ink display settings page: say which mode the app is in, recommend HD.
+// An E-ink display settings page: say which mode the app is in, recommend HD,
+// and link to Boox's settings only where a confirmed way to open them exists.
 val mode by produceState(InkRefreshMode.Unknown, display) { value = display.refreshMode() }
 if (mode == InkRefreshMode.Speed) {
   Text("This app is in Speed mode. HD draws gray text and images better.")
-  if (!display.openRefreshSettings()) Text("Control Center › EinkWise › Refresh Mode")
+}
+if (display.canOpenRefreshSettings) {
+  TextAction(onClick = { display.openRefreshSettings() }) { Text("Open E-ink Center") }
+} else {
+  Text("Control Center › EinkWise › Refresh Mode")
 }
 
 // Opt-in settings: clean up after long scrolls in Speed, and a full refresh
-// every N screens.
+// every N screens, counted when a new screen's content has drawn (here, the id
+// of the article whose page last finished loading).
 LazyColumn(Modifier.cleanUpAfterLongScroll(listState, enabled = cleanUp), listState) { … }
-FullRefreshEveryEffect(screens = everyN, screenKey = articleId)
+FullRefreshEveryEffect(screens = everyN, screenKey = drawnArticleId)
 ```
 
 - `requestFullRefresh()` waits until the current content has been drawn and the
@@ -174,8 +184,10 @@ FullRefreshEveryEffect(screens = everyN, screenKey = articleId)
   `Speed` (the app's own fast mode, 1-bit A2 for every update), `SystemSpeed`,
   or `Unknown`. Read it again when it matters (it is the user's setting), not
   once.
-- `openRefreshSettings()` opens Boox's per-app E-ink settings where a confirmed
-  way exists, and otherwise returns false so the app can say where they are.
+- `canOpenRefreshSettings` tells whether a confirmed way to open Boox's per-app
+  E-ink settings exists on this device; `openRefreshSettings()`, called from a
+  click, opens them, and otherwise returns false so the app can say where they
+  are.
 - `awaitUpdateFinished()` suspends until the panel finishes its update, for
   short-lived UI that should not vanish mid-update.
 - `isEink` tells whether a Boox panel is present. On other devices every call is
