@@ -67,6 +67,13 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
         if (backStack.size == 1) backStack[0] = Route.Feeds else backStack.removeLastOrNull()
     }
 
+    // After a feed or group is deleted from its settings page, an article list opened on it
+    // would show a name and articles that no longer exist: go back past it too.
+    val onDeletedFromSettings: () -> Unit = {
+        backStack.removeLastOrNull()
+        while (backStack.size > 1 && backStack.last() is Route.Reading) backStack.removeLastOrNull()
+    }
+
     // What each entry shows inside itself, for the full refresh count; kept per entry, so coming
     // back to an entry is one screen change, not two.
     val screenDetails = remember { mutableStateMapOf<NavKey, Any?>() }
@@ -104,9 +111,21 @@ fun AppEntry(backStack: NavBackStack<NavKey>) {
                     }
                 }
                 is Route.FeedSettings ->
-                    NavEntry(key) { FeedSettingsPage(feedId = key.feedId, onBack = onBack) }
+                    NavEntry(key) {
+                        FeedSettingsPage(
+                            feedId = key.feedId,
+                            onBack = onBack,
+                            onDeleted = onDeletedFromSettings,
+                        )
+                    }
                 is Route.GroupSettings ->
-                    NavEntry(key) { GroupSettingsPage(groupId = key.groupId, onBack = onBack) }
+                    NavEntry(key) {
+                        GroupSettingsPage(
+                            groupId = key.groupId,
+                            onBack = onBack,
+                            onDeleted = onDeletedFromSettings,
+                        )
+                    }
                 is Route.Reading -> {
                     val route = key
                     NavEntry(key) {

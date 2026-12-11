@@ -45,6 +45,7 @@ import me.ash.reader.ui.page.home.feeds.drawer.feed.GroupChoiceMenuItems
 fun FeedSettingsPage(
     feedId: String,
     onBack: () -> Unit,
+    onDeleted: () -> Unit = onBack,
     feedOptionViewModel: FeedOptionViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(feedId) { feedOptionViewModel.fetchFeed(feedId) }
@@ -69,7 +70,7 @@ fun FeedSettingsPage(
         onUnsubscribe = { feedOptionViewModel.showDeleteDialog() },
     )
 
-    FeedOptionDialogs(feedOptionViewModel = feedOptionViewModel, onDeleted = onBack)
+    FeedOptionDialogs(feedOptionViewModel = feedOptionViewModel, onDeleted = onDeleted)
 }
 
 /**

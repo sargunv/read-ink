@@ -50,6 +50,7 @@ import me.ash.reader.ui.page.home.feeds.drawer.group.canDeleteGroup
 fun GroupSettingsPage(
     groupId: String,
     onBack: () -> Unit,
+    onDeleted: () -> Unit = onBack,
     groupOptionViewModel: GroupOptionViewModel = hiltViewModel(),
 ) {
     LaunchedEffect(groupId) { groupOptionViewModel.fetchGroup(groupId) }
@@ -86,7 +87,7 @@ fun GroupSettingsPage(
         onDelete = { groupOptionViewModel.showDeleteDialog() },
     )
 
-    GroupOptionDialogs(groupOptionViewModel = groupOptionViewModel, onDeleted = onBack)
+    GroupOptionDialogs(groupOptionViewModel = groupOptionViewModel, onDeleted = onDeleted)
 }
 
 /**
