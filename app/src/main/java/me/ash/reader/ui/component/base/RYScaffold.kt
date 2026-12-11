@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.Page
+import dev.sargunv.ink.PageFooter
+import dev.sargunv.ink.PagedState
 import dev.sargunv.ink.TopBar
 import dev.sargunv.ink.TopBarTitle
 
@@ -31,6 +33,10 @@ import dev.sargunv.ink.TopBarTitle
  *   rule of its own; the tabs carry it. An overflow menu hangs from the tabs: call `Menu(anchor =
  *   MenuAnchor.BelowTabsAtEnd)` from inside this slot (or from [topBar] when there are no tabs).
  * - [bottomBar] is a Paper `Toolbar` or `BottomBar`.
+ * - [pagedState] is the paged state of the page's list (ink's `rememberPagedState`, applied to the
+ *   list with `Modifier.paged` or `Modifier.pagedVerticalScroll`). While pages are on, its
+ *   [PageFooter] ("2 of 7") sits at the foot of the page, under the list, when there is no
+ *   [bottomBar]; while scrolling continuously it takes no space.
  * - [content] is laid out between the bars, already below the status bar and clear of the side
  *   insets; it is not padded at the bottom, so a list scrolls under the navigation bar and should
  *   end with `Modifier.navigationBarsPadding()` space.
@@ -53,6 +59,7 @@ fun RYScaffold(
     topBar: (@Composable () -> Unit)? = null,
     tabs: (@Composable () -> Unit)? = null,
     bottomBar: (@Composable () -> Unit)? = null,
+    pagedState: PagedState? = null,
     content: @Composable () -> Unit = {},
 ) {
     Page(
@@ -69,7 +76,9 @@ fun RYScaffold(
             }
         },
         tabs = tabs,
-        bottomBar = { bottomBar?.invoke() },
+        bottomBar = {
+            if (bottomBar != null) bottomBar() else if (pagedState != null) PageFooter(pagedState)
+        },
     ) { padding ->
         val layoutDirection = LocalLayoutDirection.current
         Column(

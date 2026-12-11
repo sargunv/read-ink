@@ -87,6 +87,8 @@ data class Settings(
     val einkScrollCleanup: EinkScrollCleanupPreference = EinkScrollCleanupPreference.default,
     val einkFullRefreshEvery: EinkFullRefreshEveryPreference = EinkFullRefreshEveryPreference.default,
     val einkFlashPopups: EinkFlashPopupsPreference = EinkFlashPopupsPreference.default,
+    val einkPaging: EinkPagingPreference = EinkPagingPreference.default,
+    val einkVolumeKeys: EinkVolumeKeysPreference = EinkVolumeKeysPreference.default,
     val readingHyphenation: ReadingHyphenationPreference = ReadingHyphenationPreference.default,
     val feedsFeedIcon: FeedsFeedIconPreference = FeedsFeedIconPreference.default,
 )

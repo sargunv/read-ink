@@ -35,6 +35,7 @@ import androidx.work.WorkManager
 import dagger.hilt.android.AndroidEntryPoint
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.Page
+import dev.sargunv.ink.PageFooter
 import dev.sargunv.ink.SectionHeading
 import dev.sargunv.ink.SectionHeadingDefaults
 import dev.sargunv.ink.SettingsRow
@@ -42,6 +43,8 @@ import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextAction
 import dev.sargunv.ink.TopBar
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -92,10 +95,12 @@ class WidgetConfigActivity : ComponentActivity() {
                     val dataSources =
                         repository.getCurrentDataSources().collectAsStateValue(emptyList())
                     val listState = rememberLazyListState()
+                    val pagedState = rememberPagedState(listState)
 
                     // Paper has no floating action button: the page's one committing action is
                     // "Done" at the end of the top bar, as on the account's sync page.
                     Page(
+                        bottomBar = { PageFooter(pagedState) },
                         topBar = {
                             TopBar(
                                 title = stringResource(R.string.widget_settings),
@@ -112,7 +117,10 @@ class WidgetConfigActivity : ComponentActivity() {
                         },
                     ) { padding ->
                         LazyColumn(
-                            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+                            modifier =
+                                Modifier.fillMaxSize()
+                                    .einkScrollCleanup(listState)
+                                    .paged(pagedState),
                             state = listState,
                             contentPadding = padding,
                         ) {

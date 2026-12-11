@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.RYScaffold
@@ -27,8 +29,10 @@ fun ReadingVideoPage(
     onBack: () -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.videos),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
@@ -38,6 +42,7 @@ fun ReadingVideoPage(
                 .fillMaxSize()
                 .einkScrollCleanup(listState)
                 .padding(top = 8.dp)
+                .paged(pagedState)
         ) {
             item {
                 SettingsRow(

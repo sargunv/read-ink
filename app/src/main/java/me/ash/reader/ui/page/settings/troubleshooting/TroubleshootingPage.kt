@@ -42,6 +42,8 @@ import dev.sargunv.ink.SectionHeadingDefaults
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.Text
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import java.util.Date
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -72,6 +74,7 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
     val uiState = viewModel.troubleshootingUiState.collectAsStateValue()
     var byteArray by remember { mutableStateOf(ByteArray(0)) }
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     val syncLogList = remember { mutableStateListOf<Log>() }
 
@@ -112,11 +115,12 @@ fun TroubleshootingPage(onBack: () -> Unit, viewModel: TroubleshootingViewModel 
     val workerInfos = onetimeWorkerInfos + periodicWorkerInfos
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.troubleshooting),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState).paged(pagedState),
             state = listState,
         ) {
             item {

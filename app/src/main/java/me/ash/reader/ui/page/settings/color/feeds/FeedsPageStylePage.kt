@@ -17,6 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalFeedsFeedIcon
 import me.ash.reader.infrastructure.preference.LocalFeedsGroupListExpand
@@ -37,8 +39,10 @@ fun FeedsPageStylePage(
     onBack: () -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.feeds_page),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
@@ -48,6 +52,7 @@ fun FeedsPageStylePage(
                 .fillMaxSize()
                 .einkScrollCleanup(listState)
                 .padding(top = 8.dp)
+                .paged(pagedState)
         ) {
             feedsListSettings()
             item {

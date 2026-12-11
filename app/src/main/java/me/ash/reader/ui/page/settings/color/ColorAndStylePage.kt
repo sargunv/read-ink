@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.DarkThemePreference
 import me.ash.reader.infrastructure.preference.LanguagesPreference
@@ -52,14 +54,17 @@ fun ColorAndStylePage(
     val languages = LocalLanguages.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.appearance),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .einkScrollCleanup(listState),
+                .einkScrollCleanup(listState)
+                .paged(pagedState),
             state = listState,
         ) {
             item {

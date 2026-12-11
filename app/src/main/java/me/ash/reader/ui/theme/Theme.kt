@@ -5,11 +5,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import dev.sargunv.ink.InkTheme
+import dev.sargunv.ink.LocalPagingPolicy
 import dev.sargunv.ink.LocalPopupPolicy
+import dev.sargunv.ink.PagingPolicy
 import dev.sargunv.ink.PopupPolicy
 import dev.sargunv.ink.darkInk
 import dev.sargunv.ink.lightInk
 import me.ash.reader.infrastructure.preference.LocalEinkFlashPopups
+import me.ash.reader.infrastructure.preference.LocalEinkPaging
+import me.ash.reader.infrastructure.preference.LocalEinkVolumeKeys
 import me.ash.reader.infrastructure.preference.LocalReadingFonts
 import me.ash.reader.infrastructure.preference.LocalReadingTextBold
 
@@ -26,7 +30,9 @@ import me.ash.reader.infrastructure.preference.LocalReadingTextBold
  * changes to it merge cleanly. The system bar icons follow [useDarkTheme] through [InkTheme].
  *
  * The "Flash new popups once" experiment ([LocalEinkFlashPopups]) is passed to ink as its
- * [PopupPolicy].
+ * [PopupPolicy], and "Turn pages instead of scrolling" ([LocalEinkPaging]) and "Turn pages with
+ * volume keys" ([LocalEinkVolumeKeys]) as its [PagingPolicy], so every paged list and the reader
+ * follow them.
  */
 @Composable
 fun AppTheme(
@@ -35,12 +41,19 @@ fun AppTheme(
 ) {
     val flashPopups = LocalEinkFlashPopups.current.value
     val popupPolicy = remember(flashPopups) { PopupPolicy(flashOnShow = flashPopups) }
+    val paged = LocalEinkPaging.current.value
+    val volumeKeys = LocalEinkVolumeKeys.current.value
+    val pagingPolicy = remember(paged, volumeKeys) { PagingPolicy(paged, volumeKeys) }
 
     InkTheme(
         colors = if (useDarkTheme) darkInk() else lightInk(),
         type = AppInkType,
     ) {
-        CompositionLocalProvider(LocalPopupPolicy provides popupPolicy, content = content)
+        CompositionLocalProvider(
+            LocalPopupPolicy provides popupPolicy,
+            LocalPagingPolicy provides pagingPolicy,
+            content = content,
+        )
     }
 }
 

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +21,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.pagedVerticalScroll
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.OpenLinkPreference
 import me.ash.reader.ui.component.base.BackIconButton
@@ -57,12 +58,14 @@ fun TipsAndSupportPage(
     }
 
     val scrollState = rememberScrollState()
+    val pagedState = rememberPagedState(scrollState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.tips_and_support),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
-        Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {
+        Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).pagedVerticalScroll(pagedState)) {
             SettingsRow(
                 title = stringResource(R.string.read_ink_about_version),
                 onClick =

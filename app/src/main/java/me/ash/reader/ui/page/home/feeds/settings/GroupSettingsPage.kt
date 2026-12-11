@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -24,6 +23,8 @@ import dev.sargunv.ink.SectionHeading
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.Text
+import dev.sargunv.ink.pagedVerticalScroll
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.domain.model.feed.Feed
 import me.ash.reader.domain.model.group.Group
@@ -110,13 +111,15 @@ fun GroupSettingsPageContent(
     onDelete: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
+    val pagedState = rememberPagedState(scrollState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = group?.name ?: stringResource(R.string.options),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         if (group == null) return@RYScaffold
-        Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).verticalScroll(scrollState)) {
+        Column(modifier = Modifier.fillMaxSize().einkScrollCleanup(scrollState).pagedVerticalScroll(pagedState)) {
             FeedOptionView(
                 selectedAllowNotificationPreset =
                     feeds.isNotEmpty() && feeds.all { it.isNotification },

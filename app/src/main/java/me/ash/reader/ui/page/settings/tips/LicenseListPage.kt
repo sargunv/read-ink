@@ -28,6 +28,8 @@ import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextAction
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ash.reader.R
@@ -54,13 +56,15 @@ fun LicenseListPage(
     }
     var selectedLibrary by remember { mutableStateOf<Library?>(null) }
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.open_source_licenses),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState).paged(pagedState),
             state = listState,
         ) {
             val list = libraries

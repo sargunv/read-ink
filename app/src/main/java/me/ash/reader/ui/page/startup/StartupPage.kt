@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +34,8 @@ import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.InlineLink
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextAction
+import dev.sargunv.ink.pagedVerticalScroll
+import dev.sargunv.ink.rememberPagedState
 import kotlinx.coroutines.launch
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.RYScaffold
@@ -64,13 +65,14 @@ fun StartupPage(
     }
 
     val scrollState = rememberScrollState()
+    val pagedState = rememberPagedState(scrollState)
 
-    RYScaffold {
+    RYScaffold(pagedState = pagedState) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .einkScrollCleanup(scrollState)
-                .verticalScroll(scrollState)
+                .pagedVerticalScroll(pagedState)
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp)
         ) {

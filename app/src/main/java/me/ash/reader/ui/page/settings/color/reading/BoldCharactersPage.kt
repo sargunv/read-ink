@@ -16,6 +16,8 @@ import androidx.compose.ui.res.stringResource
 import dev.sargunv.ink.Specimen
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
 import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
@@ -39,13 +41,15 @@ fun BoldCharactersPage(
     val boldCharacters = LocalReadingBoldCharacters.current
 
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.bold_characters),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState).paged(pagedState),
             state = listState,
         ) {
             item {

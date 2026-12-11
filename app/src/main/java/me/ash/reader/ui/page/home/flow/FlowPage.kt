@@ -46,6 +46,8 @@ import dev.sargunv.ink.TextAction
 import dev.sargunv.ink.TopBar
 import dev.sargunv.ink.TopBarTitle
 import dev.sargunv.ink.icons.InkIcons
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -232,6 +234,15 @@ fun FlowPage(
 
     var currentPagingItems: LazyPagingItems<ArticleFlowItem>? by remember { mutableStateOf(null) }
 
+    // Read Ink: pages (Paper 4.18). The list measures every page for its count only once its
+    // last article has loaded; until then measuring it all would load it all.
+    val pagedState =
+        rememberPagedState(
+            listState,
+            countAllPages =
+                currentPagingItems?.loadState?.append?.endOfPaginationReached == true,
+        )
+
     if (isTwoPane) {
         LaunchedEffect(readerState) {
             if (readerState.articleId != null) {
@@ -245,7 +256,11 @@ fun FlowPage(
                     } ?: -1
 
                 if (index != -1) {
-                    listState.scrollToItem(index.toListIndex(), scrollOffset = -200)
+                    if (pagedState.isPaged) {
+                        pagedState.showItem(index.toListIndex())
+                    } else {
+                        listState.scrollToItem(index.toListIndex(), scrollOffset = -200)
+                    }
                 }
             }
         }
@@ -262,7 +277,11 @@ fun FlowPage(
                     } ?: -1
 
                 if (index != -1) {
-                    listState.requestScrollToItem(index.toListIndex(), scrollOffset = -400)
+                    if (pagedState.isPaged) {
+                        pagedState.showItem(index.toListIndex())
+                    } else {
+                        listState.requestScrollToItem(index.toListIndex(), scrollOffset = -400)
+                    }
                 }
             }
         }
@@ -274,6 +293,7 @@ fun FlowPage(
 
     RYScaffold(
         containerTonalElevation = articleListTonalElevation.value.dp,
+        pagedState = pagedState,
         topBar = {
             TopBar(
                 // Tapping the bar jumps to the top of the list, as upstream's bar does.
@@ -439,14 +459,16 @@ fun FlowPage(
                     modifier =
                         // Paper draws no scroll indicator: hiding one would be one more panel
                         // update after the system's (or the clean-up's) refresh.
-                        Modifier.fillMaxSize().einkScrollCleanup(listState),
+                        Modifier.fillMaxSize().einkScrollCleanup(listState).paged(pagedState),
                     state = listState,
                 ) {
                     ArticleList(
                         pagingItems = pagingItems,
                         diffMap = diffMap,
                         isShowFeedIcon = articleListFeedIcon.value,
-                        isShowStickyHeader = articleListDateStickyHeader.value,
+                        // A pinned divider would cover the first row of every page.
+                        isShowStickyHeader =
+                            articleListDateStickyHeader.value && !pagedState.isPaged,
                         articleListTonalElevation = articleListTonalElevation.value,
                         selectedArticleId = if (isTwoPane) readerState.articleId else null,
                         listState = listState,

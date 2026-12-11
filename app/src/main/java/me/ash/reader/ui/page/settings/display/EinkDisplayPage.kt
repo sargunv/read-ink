@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -19,12 +18,16 @@ import dev.sargunv.ink.SectionHeading
 import dev.sargunv.ink.SectionHeadingDefaults
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.pagedVerticalScroll
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.EinkFullRefreshEveryPreference
 import me.ash.reader.infrastructure.preference.EinkScrollCleanupPreference
 import me.ash.reader.infrastructure.preference.LocalEinkFlashPopups
 import me.ash.reader.infrastructure.preference.LocalEinkFullRefreshEvery
+import me.ash.reader.infrastructure.preference.LocalEinkPaging
 import me.ash.reader.infrastructure.preference.LocalEinkScrollCleanup
+import me.ash.reader.infrastructure.preference.LocalEinkVolumeKeys
 import me.ash.reader.infrastructure.preference.not
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.ChoiceMenuRow
@@ -36,7 +39,8 @@ import me.ash.reader.ui.ext.showToastLong
 
 /**
  * Read Ink's E-ink display settings (Paper section 7): which Boox refresh mode Read Ink is in, with
- * HD recommended and a way to E-ink Center; the opt-in refreshes ("Clean up after long scrolls",
+ * HD recommended and a way to E-ink Center; page turning ("Turn pages instead of scrolling", "Turn
+ * pages with volume keys", Paper 4.18); the opt-in refreshes ("Clean up after long scrolls",
  * "Full refresh every N screens", "Refresh screen"); and the "Flash new popups once" experiment.
  *
  * Nothing here refreshes the panel on its own except the settings the reader turns on and the
@@ -52,9 +56,13 @@ fun EinkDisplayPage(onBack: () -> Unit) {
     val scrollCleanup = LocalEinkScrollCleanup.current
     val fullRefreshEvery = LocalEinkFullRefreshEvery.current
     val flashPopups = LocalEinkFlashPopups.current
+    val paging = LocalEinkPaging.current
+    val volumeKeys = LocalEinkVolumeKeys.current
     val scrollState = rememberScrollState()
+    val pagedState = rememberPagedState(scrollState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.read_ink_eink_display),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
@@ -62,7 +70,7 @@ fun EinkDisplayPage(onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .einkScrollCleanup(scrollState)
-                .verticalScroll(scrollState)
+                .pagedVerticalScroll(pagedState)
         ) {
             SectionHeading(
                 text = stringResource(R.string.read_ink_mode),
@@ -126,6 +134,22 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                 }
             }
 
+            // Pages (Paper 4.18) work on any display, so these rows are never disabled.
+            SectionHeading(text = stringResource(R.string.read_ink_pages))
+            SettingsRow(
+                title = stringResource(R.string.read_ink_turn_pages),
+                onClick = { (!paging).put(context, scope) },
+                description = stringResource(R.string.read_ink_turn_pages_desc),
+                end = SettingsRowEnd.Switch(paging.value),
+            )
+            SettingsRow(
+                title = stringResource(R.string.read_ink_volume_keys),
+                onClick = { (!volumeKeys).put(context, scope) },
+                description = stringResource(R.string.read_ink_volume_keys_desc),
+                end = SettingsRowEnd.Switch(volumeKeys.value),
+                showHairline = false,
+            )
+
             SectionHeading(text = stringResource(R.string.read_ink_refresh))
             // Until the reader sets it, the clean-up follows the mode: on in Speed, off in every
             // other mode. Toggling it sets it for every mode.
@@ -139,9 +163,13 @@ fun EinkDisplayPage(onBack: () -> Unit) {
                     next.put(context, scope)
                 },
                 description = stringResource(R.string.read_ink_clean_up_after_long_scrolls_desc),
-                end = SettingsRowEnd.Switch(display.isEink && cleansUp),
-                enabled = display.isEink,
-                disabledReason = stringResource(R.string.read_ink_display_not_eink_short),
+                // It only applies to scrolling: a page turn is one jump, with nothing to clean up.
+                end = SettingsRowEnd.Switch(display.isEink && cleansUp && !paging.value),
+                enabled = display.isEink && !paging.value,
+                disabledReason = stringResource(
+                    if (display.isEink) R.string.read_ink_clean_up_paged_reason
+                    else R.string.read_ink_display_not_eink_short
+                ),
             )
             ChoiceMenuRow(
                 title = stringResource(R.string.read_ink_full_refresh_every),

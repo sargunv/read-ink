@@ -31,6 +31,8 @@ import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.Text
 import dev.sargunv.ink.TextAction
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import java.util.Date
 import me.ash.reader.R
 import me.ash.reader.domain.model.account.AccountType
@@ -69,6 +71,7 @@ fun AccountDetailsPage(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     val selectedAccount = uiState.selectedAccount.collectAsStateValue(initial = null)
 
@@ -95,6 +98,7 @@ fun AccountDetailsPage(
         }
 
     RYScaffold(
+        pagedState = pagedState,
         title = selectedAccount?.name ?: "",
         navigationIcon = { BackIconButton(onClick = onBack) },
         actions = {
@@ -109,7 +113,7 @@ fun AccountDetailsPage(
         },
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState).paged(pagedState),
             state = listState,
         ) {
             item {

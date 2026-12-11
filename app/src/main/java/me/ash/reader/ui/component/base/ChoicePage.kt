@@ -13,6 +13,8 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 
 /** One option of a [ChoicePage]: its [title], the line that explains it, and what choosing does. */
 @Immutable
@@ -42,13 +44,15 @@ fun ChoicePage(
     note: String? = null,
 ) {
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
     RYScaffold(
         modifier = modifier,
+        pagedState = pagedState,
         title = title,
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState).paged(pagedState),
             state = listState,
         ) {
             if (note != null) item { Tips(text = note) }

@@ -145,6 +145,8 @@ class SettingsProvider @Inject constructor(
             LocalEinkScrollCleanup provides settings.einkScrollCleanup,
             LocalEinkFullRefreshEvery provides settings.einkFullRefreshEvery,
             LocalEinkFlashPopups provides settings.einkFlashPopups,
+            LocalEinkPaging provides settings.einkPaging,
+            LocalEinkVolumeKeys provides settings.einkVolumeKeys,
             LocalReadingHyphenation provides settings.readingHyphenation,
             LocalFeedsFeedIcon provides settings.feedsFeedIcon,
         ) {

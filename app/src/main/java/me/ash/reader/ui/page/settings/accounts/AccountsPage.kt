@@ -18,6 +18,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.icons.InkIcons
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.ui.component.base.BackIconButton
 import me.ash.reader.ui.component.base.FeedbackIconButton
@@ -37,8 +39,10 @@ fun AccountsPage(
     val accounts = viewModel.accounts.collectAsStateValue(initial = emptyList())
     val feedCounts = viewModel.feedCounts.collectAsStateValue(initial = emptyMap())
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.accounts),
         navigationIcon = { BackIconButton(onClick = onBack) },
         actions = {
@@ -50,7 +54,7 @@ fun AccountsPage(
         },
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState).paged(pagedState),
             state = listState,
         ) {
             itemsIndexed(accounts, key = { _, account -> account.id ?: 0 }) { index, account ->

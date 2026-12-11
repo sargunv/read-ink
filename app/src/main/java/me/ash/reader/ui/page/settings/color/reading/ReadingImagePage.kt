@@ -20,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingImageHorizontalPadding
 import me.ash.reader.infrastructure.preference.LocalReadingImageMaximize
@@ -52,8 +54,10 @@ fun ReadingImagePage(
     val renderer = LocalReadingRenderer.current
 
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.images),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
@@ -63,6 +67,7 @@ fun ReadingImagePage(
                 .fillMaxSize()
                 .einkScrollCleanup(listState)
                 .padding(top = 8.dp)
+                .paged(pagedState)
         ) {
             item {
                 SettingsRow(

@@ -205,6 +205,8 @@ sealed interface PreferencesKey {
         const val einkScrollCleanup = "einkScrollCleanup"
         const val einkFullRefreshEvery = "einkFullRefreshEvery"
         const val einkFlashPopups = "einkFlashPopups"
+        const val einkPaging = "einkPaging"
+        const val einkVolumeKeys = "einkVolumeKeys"
         const val readingHyphenation = "readingHyphenation"
         const val feedsFeedIcon = "feedsFeedIcon"
 
@@ -286,6 +288,8 @@ sealed interface PreferencesKey {
                 BooleanKey(einkScrollCleanup),
                 IntKey(einkFullRefreshEvery),
                 BooleanKey(einkFlashPopups),
+                BooleanKey(einkPaging),
+                BooleanKey(einkVolumeKeys),
                 BooleanKey(readingHyphenation),
                 BooleanKey(feedsFeedIcon),
             )
@@ -380,6 +384,8 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
         const val einkScrollCleanup = "einkScrollCleanup"
         const val einkFullRefreshEvery = "einkFullRefreshEvery"
         const val einkFlashPopups = "einkFlashPopups"
+        const val einkPaging = "einkPaging"
+        const val einkVolumeKeys = "einkVolumeKeys"
         const val readingHyphenation = "readingHyphenation"
         const val feedsFeedIcon = "feedsFeedIcon"
 
@@ -540,6 +546,10 @@ data class DataStoreKey<T>(val key: Preferences.Key<T>, val type: Class<T>) {
                     DataStoreKey(intPreferencesKey(einkFullRefreshEvery), Int::class.java),
                 einkFlashPopups to
                     DataStoreKey(booleanPreferencesKey(einkFlashPopups), Boolean::class.java),
+                einkPaging to
+                    DataStoreKey(booleanPreferencesKey(einkPaging), Boolean::class.java),
+                einkVolumeKeys to
+                    DataStoreKey(booleanPreferencesKey(einkVolumeKeys), Boolean::class.java),
                 readingHyphenation to
                     DataStoreKey(booleanPreferencesKey(readingHyphenation), Boolean::class.java),
                 feedsFeedIcon to

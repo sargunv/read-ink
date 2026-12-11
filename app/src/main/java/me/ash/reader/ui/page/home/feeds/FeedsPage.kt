@@ -39,6 +39,8 @@ import androidx.work.WorkInfo
 import dev.sargunv.ink.TopBar
 import dev.sargunv.ink.TopBarMasthead
 import dev.sargunv.ink.icons.InkIcons
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import java.util.Date
 import kotlinx.coroutines.launch
 import me.ash.reader.R
@@ -276,8 +278,10 @@ fun FeedsPageContent(
     groupMenu: (@Composable ColumnScope.(Group, dismiss: () -> Unit) -> Unit)? = null,
     feedMenu: (@Composable ColumnScope.(Feed, dismiss: () -> Unit) -> Unit)? = null,
 ) {
+    val pagedState = rememberPagedState(listState)
     RYScaffold(
         modifier = modifier,
+        pagedState = pagedState,
         topBarTonalElevation = topBarTonalElevation,
         topBar = {
             TopBar(
@@ -333,7 +337,7 @@ fun FeedsPageContent(
         },
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState),
+            modifier = Modifier.fillMaxSize().einkScrollCleanup(listState).paged(pagedState),
             state = listState,
         ) {
             item(key = "all", contentType = "all") {

@@ -18,6 +18,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import dev.sargunv.ink.SectionHeading
 import dev.sargunv.ink.SectionHeadingDefaults
 import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.DarkThemePreference
 import me.ash.reader.infrastructure.preference.FlowArticleListDescPreference
@@ -74,15 +76,18 @@ fun SettingsPage(
     val currentVersion by remember { mutableStateOf(context.getCurrentVersion()) }
     val needUpdate = newVersion.whetherNeedUpdate(currentVersion, skipVersion)
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.settings),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .einkScrollCleanup(listState),
+                .einkScrollCleanup(listState)
+                .paged(pagedState),
             state = listState,
         ) {
             if (needUpdate) {

@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.InkTheme
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalDarkTheme
 import me.ash.reader.ui.component.base.BackIconButton
@@ -38,8 +40,10 @@ fun DarkThemePage(
     val options = themeOptions()
 
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.theme),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
@@ -49,6 +53,7 @@ fun DarkThemePage(
                 .fillMaxSize()
                 .einkScrollCleanup(listState)
                 .padding(top = 8.dp)
+                .paged(pagedState)
         ) {
             items(options) { (theme, name) ->
                 SettingsRow(

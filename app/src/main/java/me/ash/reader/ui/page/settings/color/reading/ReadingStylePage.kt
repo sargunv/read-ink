@@ -23,6 +23,8 @@ import dev.sargunv.ink.SectionHeading
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
 import dev.sargunv.ink.SliderRow
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingAutoHideToolbar
 import me.ash.reader.infrastructure.preference.LocalReadingBoldCharacters
@@ -88,6 +90,7 @@ fun ReadingStylePage(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     val fonts = LocalReadingFonts.current
     val fontSize = LocalReadingTextFontSize.current
@@ -130,13 +133,15 @@ fun ReadingStylePage(
     }
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.reading_page),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .einkScrollCleanup(listState),
+                .einkScrollCleanup(listState)
+                .paged(pagedState),
             state = listState,
         ) {
             item { TitleAndTextPreview() }

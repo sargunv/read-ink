@@ -17,6 +17,8 @@ import dev.sargunv.ink.SectionHeading
 import dev.sargunv.ink.SectionHeadingDefaults
 import dev.sargunv.ink.SettingsRow
 import dev.sargunv.ink.SettingsRowEnd
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.InitialFilterPreference
 import me.ash.reader.infrastructure.preference.InitialPagePreference
@@ -58,6 +60,7 @@ fun InteractionPage(
 
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
     val isOpenLinkSpecificBrowserItemEnabled = remember(openLink) {
         openLink == OpenLinkPreference.SpecificBrowser
     }
@@ -66,13 +69,15 @@ fun InteractionPage(
     }
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.interaction),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .einkScrollCleanup(listState),
+                .einkScrollCleanup(listState)
+                .paged(pagedState),
             state = listState,
         ) {
             item {

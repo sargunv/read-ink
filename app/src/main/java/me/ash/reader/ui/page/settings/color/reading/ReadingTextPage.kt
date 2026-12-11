@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.sargunv.ink.SettingsRow
+import dev.sargunv.ink.paged
+import dev.sargunv.ink.rememberPagedState
 import me.ash.reader.R
 import me.ash.reader.infrastructure.preference.LocalReadingTextAlign
 import me.ash.reader.infrastructure.preference.LocalReadingTextHorizontalPadding
@@ -56,8 +58,10 @@ fun ReadingTextPage(
     var horizontalPaddingValue: Int? by remember { mutableStateOf(horizontalPadding) }
 
     val listState = rememberLazyListState()
+    val pagedState = rememberPagedState(listState)
 
     RYScaffold(
+        pagedState = pagedState,
         title = stringResource(R.string.text),
         navigationIcon = { BackIconButton(onClick = onBack) },
     ) {
@@ -67,6 +71,7 @@ fun ReadingTextPage(
                 .fillMaxSize()
                 .einkScrollCleanup(listState)
                 .padding(top = 8.dp)
+                .paged(pagedState)
         ) {
             item {
                 ChoiceMenuRow(

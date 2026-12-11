@@ -26,6 +26,8 @@
     <!-- A heading over the panel refresh settings (not a feed sync, which is upstream's refresh). -->
     <string name="read_ink_refresh">Refresh</string>
     <string name="read_ink_experiments">Experiments</string>
+    <!-- A heading over the page turning settings (Paper 4.18). -->
+    <string name="read_ink_pages">Pages</string>
 
     <!-- Boox refresh modes, as a short name ("Speed mode, cleans up after long scrolls"). Boox
          doesn't tell apps whether its standard modes are HD or Regal. -->
@@ -51,9 +53,15 @@
     <string name="read_ink_open_eink_center_standard_desc">Read Ink\'s refresh mode is already right; change it here</string>
     <string name="read_ink_eink_center_standard_desc">Read Ink\'s refresh mode is already right. To change it, open the Boox control center and tap EinkWise (E-ink Center on some models).</string>
     <string name="read_ink_clean_up_after_long_scrolls">Clean up after long scrolls</string>
+    <string name="read_ink_turn_pages">Turn pages instead of scrolling</string>
+    <string name="read_ink_turn_pages_desc">Swipe to move a whole screen at a time</string>
+    <string name="read_ink_volume_keys">Turn pages with volume keys</string>
+    <string name="read_ink_volume_keys_desc">Volume down for the next page, volume up for the previous one</string>
     <string name="read_ink_clean_up_after_long_scrolls_desc">One full refresh after you scroll more than a screen. On by default in Speed mode only.</string>
+    <!-- Why "Clean up after long scrolls" is disabled while pages are turned. -->
+    <string name="read_ink_clean_up_paged_reason">Only when scrolling instead of turning pages</string>
     <string name="read_ink_full_refresh_every">Full refresh every</string>
-    <string name="read_ink_full_refresh_every_desc">Counts the pages and articles you open</string>
+    <string name="read_ink_full_refresh_every_desc">Counts the screens and articles you open and the pages you turn</string>
     <!-- Also an item in the article list's and the reader's menus. -->
     <string name="read_ink_refresh_screen">Refresh screen</string>
     <string name="read_ink_refresh_screen_desc">Clear ghosting now</string>
