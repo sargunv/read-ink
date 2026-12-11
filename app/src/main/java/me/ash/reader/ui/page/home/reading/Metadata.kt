@@ -1,5 +1,6 @@
 package me.ash.reader.ui.page.home.reading
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,9 @@ private val HeadlineSpacing = 12.dp
  * style preferences (bold, uppercase, alignment) are no longer applied: Paper's head is fixed.
  *
  * @param readingMinutes the article's reading time, or null while it is unknown.
+ * @param onLinkClick called when the source or byline line is tapped, to open the article's page
+ *   (upstream opens it from a tap anywhere on the head); null when there is no page. The headline
+ *   takes no taps, so a tap on it, often in the middle of the page, shows or hides the toolbars.
  */
 @Composable
 fun Metadata(
@@ -43,6 +47,7 @@ fun Metadata(
     modifier: Modifier = Modifier,
     author: String? = null,
     readingMinutes: Int? = null,
+    onLinkClick: (() -> Unit)? = null,
 ) {
     val colors = InkTheme.colors
     val type = InkTheme.type
@@ -67,10 +72,13 @@ fun Metadata(
         )
             .joinToString(separator)
 
+    // Only as wide as the text, so a tap beside a short line still reaches the page.
+    val linkModifier =
+        if (onLinkClick == null) Modifier else Modifier.clickable(onClick = onLinkClick)
     Column(modifier = modifier.fillMaxWidth()) {
         if (feedName.isNotBlank()) {
             Text(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = linkModifier,
                 text = feedName,
                 color = colors.ink2,
                 style = type.meta,
@@ -84,7 +92,7 @@ fun Metadata(
             style = type.display.applyTextDirection(requiresBidi = title.requiresBidi()),
         )
         Text(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = linkModifier,
             text = byline,
             color = colors.ink2,
             style = type.meta,

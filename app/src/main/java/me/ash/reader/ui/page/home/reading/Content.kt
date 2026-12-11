@@ -1,7 +1,6 @@
 package me.ash.reader.ui.page.home.reading
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -67,7 +66,9 @@ private val HeadSpacing = 24.dp
  * and the bottom margin keeps the last line clear of the footer and the toolbar.
  *
  * There is no scroll bar, and no pull to switch articles: [endOfArticle] (the "Next in…" block)
- * follows the body instead. A tap on the head ([Metadata]) opens [link], as upstream's does.
+ * follows the body instead. A tap on the head's source or byline line ([Metadata]) opens [link],
+ * as a tap on upstream's head does; the headline is left to page taps, which show and hide the
+ * toolbars.
  *
  * @param onPageTap called with where a tap on the WebView renderer's page landed, as a fraction of
  *   its width, when it did not land on a link or an image. Taps on the native renderer reach the
@@ -123,13 +124,10 @@ fun Content(
                     author = author,
                     publishedDate = publishedDate,
                     readingMinutes = readingMinutes,
-                    // A tap on the head opens the article's page, as upstream's does.
+                    onLinkClick = link?.takeIf { it.isNotBlank() }?.let { { uriHandler.openUri(it) } },
                     modifier =
                         Modifier.then(maxWidthModifier)
                             .padding(bottom = HeadSpacing)
-                            .clickable(enabled = !link.isNullOrBlank()) {
-                                link?.let { uriHandler.openUri(it) }
-                            }
                             .padding(horizontal = textHorizontalPadding().dp),
                 )
             }
