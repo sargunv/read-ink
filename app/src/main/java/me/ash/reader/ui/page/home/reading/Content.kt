@@ -165,9 +165,9 @@ fun Content(
                             if (bounds.height <= 0f || limit <= 0f || limit >= bounds.height) {
                                 null
                             } else {
-                                pageEnd.pageEnd(limit)
+                                pageEnd.pageEnd(limit, -webViewTop)
                                     ?.let { webViewTop + it }
-                                    ?.takeIf { it < footerTop }
+                                    ?.takeIf { it in 0f..<footerTop }
                             }
                     }
                 }

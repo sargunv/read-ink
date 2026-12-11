@@ -14,15 +14,15 @@ class WebViewPageEnd {
 
     /**
      * Where the page should end, in pixels from the WebView's top, given the footer's top [limitPx]
-     * in the same coordinates: the bottom of the last whole line above it, or [limitPx] when no
-     * line crosses it. Null when the WebView is gone or did not answer. Waits for the page's
+     * and the screen's top [topPx] in the same coordinates: the bottom of the last whole line above
+     * the footer, or [limitPx] when no line crosses it that could be shown whole. Null when the WebView is gone or did not answer. Waits for the page's
      * fonts, as lines move when they arrive. Call on the main thread.
      */
-    suspend fun pageEnd(limitPx: Float): Float? {
+    suspend fun pageEnd(limitPx: Float, topPx: Float): Float? {
         val view = webView ?: return null
         val density = view.resources.displayMetrics.density
         repeat(FontRetries) {
-            val css = evaluate(view, "inkPageEnd(${limitPx / density})") ?: return null
+            val css = evaluate(view, "inkPageEnd(${limitPx / density}, ${topPx / density})") ?: return null
             if (css >= 0f) return css * density
             delay(FontRetryDelayMillis)
         }
