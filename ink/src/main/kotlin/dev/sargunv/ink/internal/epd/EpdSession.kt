@@ -33,7 +33,7 @@ internal class EpdSession(
     get() = epd.isEink
 
   /**
-   * Records that a transient window (dialog, menu, sheet) is showing. The first one turns REGAL
+   * Records that a transient window (dialog, menu, toast) is showing. The first one turns REGAL
    * off, as Onyx's own dialogs do when they show.
    */
   fun transientWindowShown(reason: String) {
