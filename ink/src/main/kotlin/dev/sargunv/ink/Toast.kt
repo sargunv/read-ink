@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,7 +156,7 @@ public fun ToastHost(hostState: ToastHostState, modifier: Modifier = Modifier) {
   val layers = ToastLayers.of(LocalContext.current)
   val level = LocalFullScreenLevel.current
   val entry = remember(hostState, level) { ToastLayers.Host(hostState, level) }
-  entry.modifier = modifier
+  SideEffect { entry.modifier = modifier }
   DisposableEffect(layers, entry) {
     layers.hosts += entry
     onDispose { layers.hosts -= entry }
@@ -177,8 +179,10 @@ public fun ToastHost(hostState: ToastHostState, modifier: Modifier = Modifier) {
 }
 
 /**
- * Draws, over the [FullScreenWindow] at [level], the toasts of the hosts beneath it, while it is
- * the window in front. Call from inside that window's composition.
+ * Draws, over the [FullScreenWindow] at [level], the toast of the hosts beneath it, while it is the
+ * window in front. Toasts share one place above the bottom bar, so when several hosts beneath have
+ * one, only the nearest host's (the last placed at the highest level) is drawn, and the others wait
+ * their turn. Call from inside that window's composition.
  */
 @Composable
 internal fun ToastsOfHostsBeneath(level: Int) {
@@ -188,9 +192,12 @@ internal fun ToastsOfHostsBeneath(level: Int) {
     onDispose { layers.windows -= level }
   }
   if (layers.topLevel != level) return
-  for (host in layers.hosts) {
-    if (host.level < level) ToastWindowFor(host.state, host.modifier)
-  }
+  val host =
+    layers.hosts
+      .filter { it.level < level && it.state.current != null }
+      .sortedBy { it.level }
+      .lastOrNull() ?: return
+  key(host) { ToastWindowFor(host.state, host.modifier) }
 }
 
 /** The toast of [hostState], if any, in a window over the window this is composed in. */
