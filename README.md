@@ -29,8 +29,12 @@ on every push to `main`.
 
 To receive automatic updates:
 
-- **F-Droid client:** add the repo
-  `https://code.sargunv.dev/read-ink/repo?fingerprint=a88e601b5af550b7dd2837f70b2c3c1554a8a06c9a90ccd8d5ca59867c95d7d0`.
+- **F-Droid client:** open
+  [Read Ink's repo](https://code.sargunv.dev/read-ink/repo) on your device, or
+  scan its QR code with F-Droid:
+
+  <a href="https://code.sargunv.dev/read-ink/repo"><img src="https://code.sargunv.dev/read-ink/repo/index.png" width="160" alt="QR code that adds Read Ink's F-Droid repo"></a>
+
 - **Obtainium (releases):**
   [add Read Ink](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.sargunv.readink%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fsargunv%2Fread-ink%22%2C%22author%22%3A%22sargunv%22%2C%22name%22%3A%22Read%20Ink%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22releaseTitleAsVersion%5C%22%3Atrue%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5ERead-Ink-%28%3F%21F-Droid-%29.%2A%5C%5C%5C%5C.apk%24%5C%22%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22trackOnly%5C%22%3Afalse%7D%22%2C%22overrideSource%22%3Anull%7D).
 - **Obtainium (snapshots):**
